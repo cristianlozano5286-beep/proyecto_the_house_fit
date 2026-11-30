@@ -22,6 +22,7 @@ func init() {
 	beego.Router("/api/v1/auth/codigo", &controllers.AuthController{}, "post:PedirCodigo")
 	beego.Router("/api/v1/auth/verificar", &controllers.AuthController{}, "post:VerificarCodigo")
 	beego.Router("/api/v1/auth/recuperar", &controllers.AuthController{}, "post:Recuperar")
+	beego.Router("/api/v1/auth/recuperar/verificar", &controllers.AuthController{}, "post:VerificarRecuperacion")
 	beego.Router("/api/v1/auth/restablecer", &controllers.AuthController{}, "post:Restablecer")
 	beego.Router("/api/v1/auth/oauth/config", &controllers.AuthController{}, "get:OAuthConfig")
 	beego.Router("/api/v1/auth/oauth/google", &controllers.AuthController{}, "post:LoginGoogle")

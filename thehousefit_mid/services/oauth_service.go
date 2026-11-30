@@ -14,7 +14,21 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	beego "github.com/beego/beego/v2/server/web"
+	"os"
 )
+
+func primerValorOAuth(envKey string, confKey string) string {
+	if val := os.Getenv(envKey); strings.TrimSpace(val) != "" {
+		return val
+	}
+	if beego.AppConfig != nil {
+		if val, err := beego.AppConfig.String(confKey); err == nil {
+			return val
+		}
+	}
+	return ""
+}
 
 type IdentidadOAuth struct {
 	Proveedor        string
@@ -33,9 +47,9 @@ type ConfigOAuthPublica struct {
 
 func ObtenerConfigOAuthPublica() ConfigOAuthPublica {
 	return ConfigOAuthPublica{
-		GoogleClientID:   strings.TrimSpace(primerValor("THF_GOOGLE_CLIENT_ID", "google_client_id")),
-		AppleClientID:    strings.TrimSpace(primerValor("THF_APPLE_CLIENT_ID", "apple_client_id")),
-		AppleRedirectURI: strings.TrimSpace(primerValor("THF_APPLE_REDIRECT_URI", "apple_redirect_uri")),
+		GoogleClientID:   strings.TrimSpace(primerValorOAuth("THF_GOOGLE_CLIENT_ID", "google_client_id")),
+		AppleClientID:    strings.TrimSpace(primerValorOAuth("THF_APPLE_CLIENT_ID", "apple_client_id")),
+		AppleRedirectURI: strings.TrimSpace(primerValorOAuth("THF_APPLE_REDIRECT_URI", "apple_redirect_uri")),
 	}
 }
 
