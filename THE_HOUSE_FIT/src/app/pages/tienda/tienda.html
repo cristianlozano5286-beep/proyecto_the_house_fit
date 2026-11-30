@@ -1,812 +1,832 @@
-<section class="store-page" [class.modal-active]="hayModalAbierto" (click)="cerrarOrdenDropdown()">
+<section class="st-page" [class.st-modal-open]="hayModalAbierto">
+
   <!-- =====================================================================
-       HERO EDITORIAL: THE HOUSE FIT STORE
+       SUBNAV STICKY DE TIENDA (ESTILO APPLE STORE)
        ===================================================================== -->
-  <header class="store-hero">
-    <div class="hero-glow-orb orb-1"></div>
-    <div class="hero-glow-orb orb-2"></div>
-
-    <div class="hero-container">
-      <nav class="breadcrumb-row" aria-label="Ruta de navegación">
-        <a routerLink="/">Inicio</a>
-        <span class="sep">/</span>
-        <span class="current">Tienda</span>
-      </nav>
-
-      <div class="hero-split">
-        <div class="hero-copy">
-          <div class="eyebrow-pill">
-            <img src="assets/logo-icon-orange.png" alt="The House Fit" />
-            <span class="pulse-dot"></span>
-            <span>SUPLEMENTACIÓN · IMPLEMENTOS · APPAREL</span>
-          </div>
-
-          <h1 class="display-title">
-            THE HOUSE <span class="accent">STORE</span>
-          </h1>
-
-          <p class="page-desc">
-            Suplementos certificados, equipamiento de entrenamiento y prendas técnicas seleccionadas para alto rendimiento. Incluye pautas de consumo y pago inmediato.
-          </p>
-
-          <div class="trust-strip">
-            <span class="trust-chip">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              Garantía Oficial
-            </span>
-            <span class="trust-chip">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-              Guía Nutricional Incluida
-            </span>
-            <span class="trust-chip highlight">
-              Nequi · PayPal · PSE · Tarjetas
-            </span>
-          </div>
-        </div>
-
-        <!-- MÉTRICAS DE TIENDA -->
-        <div class="hero-stats-grid">
-          <div class="stat-card" (click)="toggleCarrito()" title="Abrir bolsa de compras">
-            <div class="stat-icon-wrap orange">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-            </div>
-            <div class="stat-info">
-              <span class="stat-number">{{ totalItemsCarrito }}</span>
-              <span class="stat-label">En tu bolsa</span>
-            </div>
-          </div>
-
-          <div class="stat-card" (click)="toggleSoloOfertas()" [class.active-stat]="soloOfertas" title="Ver productos en descuento">
-            <div class="stat-icon-wrap crimson">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            </div>
-            <div class="stat-info">
-              <span class="stat-number">{{ productosEnOferta }}</span>
-              <span class="stat-label">Ofertas hoy</span>
-            </div>
-          </div>
-
-          <div class="stat-card">
-            <div class="stat-icon-wrap emerald">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-            </div>
-            <div class="stat-info">
-              <span class="stat-number">{{ productosEnStock }}</span>
-              <span class="stat-label">Disponibles</span>
-            </div>
-          </div>
-
-          <div class="stat-card">
-            <div class="stat-icon-wrap slate">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-            </div>
-            <div class="stat-info">
-              <span class="stat-number">{{ totalProductos }}</span>
-              <span class="stat-label">Referencias</span>
-            </div>
-          </div>
-        </div>
+  <div class="st-subnav">
+    <div class="st-container st-subnav-inner">
+      <div class="st-subnav-brand">
+        <span class="st-subnav-title">The House Store</span>
+        <span class="st-subnav-badge">{{ productos.length }} productos</span>
       </div>
-    </div>
-  </header>
 
-  <!-- =====================================================================
-       CONTENEDOR PRINCIPAL DE TIENDA
-       ===================================================================== -->
-  <div class="store-main-container">
-    <!-- BARRA DE BÚSQUEDA, ORDEN Y RESUMEN DE BOLSA -->
-    <div class="tienda-command-bar">
-      <div class="command-left">
-        <div class="search-box">
-          <svg class="search-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <div class="st-subnav-actions">
+        <div class="st-search-pill">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
           <input
             type="text"
             [(ngModel)]="terminoBusqueda"
-            placeholder="Buscar por nombre o beneficio..."
             (input)="aplicarFiltros()"
+            placeholder="Buscar suplementos, pesas, ropa..."
+            aria-label="Buscar productos"
           />
-          <button
-            type="button"
-            class="clear-search-btn"
-            *ngIf="terminoBusqueda"
-            (click)="terminoBusqueda = ''; aplicarFiltros()"
-            title="Limpiar búsqueda"
-          >
-            ✕
-          </button>
-        </div>
-
-        <!-- Selector de orden -->
-        <div class="order-dropdown" (click)="$event.stopPropagation()">
-          <button type="button" class="order-dropdown-trigger" [class.open]="mostrarOrdenDropdown" (click)="toggleOrdenDropdown()">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="9" y2="18"/></svg>
-            <span class="order-label">{{ etiquetaOrdenActual }}</span>
-            <span class="order-chevron">▾</span>
-          </button>
-
-          <div class="order-dropdown-menu" *ngIf="mostrarOrdenDropdown">
-            <button
-              type="button"
-              class="order-dropdown-item"
-              *ngFor="let opcion of opcionesOrden"
-              [class.active]="ordenSeleccionado === opcion.valor"
-              (click)="seleccionarOrden(opcion.valor)"
-            >
-              <span>{{ opcion.etiqueta }}</span>
-              <span class="order-check" *ngIf="ordenSeleccionado === opcion.valor">✓</span>
+          @if (terminoBusqueda) {
+            <button type="button" class="st-search-clear" (click)="terminoBusqueda = ''; aplicarFiltros()" aria-label="Limpiar búsqueda">
+              ✕
             </button>
-          </div>
+          }
         </div>
-      </div>
 
-      <!-- Botón Bolsa de Compras -->
-      <button type="button" class="cart-trigger-btn" (click)="toggleCarrito()">
-        <div class="cart-trigger-icon-wrap">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" class="st-bag-btn" (click)="abrirBolsa()" aria-label="Abrir bolsa de compras">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
             <line x1="3" y1="6" x2="21" y2="6"></line>
             <path d="M16 10a4 4 0 0 1-8 0"></path>
           </svg>
-          <span class="cart-badge" *ngIf="totalItemsCarrito > 0">{{ totalItemsCarrito }}</span>
-        </div>
-        <div class="cart-trigger-text">
-          <span class="cart-trigger-label">Tu Bolsa</span>
-          <span class="cart-trigger-amount">{{ formatearPrecio(totalCarrito) }}</span>
-        </div>
-      </button>
-    </div>
-
-    <!-- FILTROS DE CATEGORÍA Y CONTADOR -->
-    <div class="filter-bar-row">
-      <div class="filter-tabs" role="tablist" aria-label="Categorías de productos">
-        <button type="button" class="tab" [class.active]="categoriaFiltro === ''" (click)="filtrar('')">
-          <span>Todos</span>
-          <span class="tab-count">{{ contarPorCategoria('') }}</span>
-        </button>
-
-        <button type="button" class="tab" [class.active]="categoriaFiltro === 'Suplemento'" (click)="filtrar('Suplemento')">
-          <span>Suplementos</span>
-          <span class="tab-count">{{ contarPorCategoria('Suplemento') }}</span>
-        </button>
-
-        <button type="button" class="tab" [class.active]="categoriaFiltro === 'Implemento'" (click)="filtrar('Implemento')">
-          <span>Implementos</span>
-          <span class="tab-count">{{ contarPorCategoria('Implemento') }}</span>
-        </button>
-
-        <button type="button" class="tab" [class.active]="categoriaFiltro === 'Ropa deportiva'" (click)="filtrar('Ropa deportiva')">
-          <span>Ropa Deportiva</span>
-          <span class="tab-count">{{ contarPorCategoria('Ropa deportiva') }}</span>
-        </button>
-
-        <button type="button" class="tab offer-tab" [class.active]="soloOfertas" (click)="toggleSoloOfertas()">
-          <span>Ofertas</span>
-          <span class="tab-count">{{ productosEnOferta }}</span>
-        </button>
-      </div>
-
-      <div class="result-count" *ngIf="productosFiltrados.length > 0">
-        Mostrando <strong>{{ productosFiltrados.length }}</strong> de {{ totalProductos }} artículos
-        <span *ngIf="terminoBusqueda" class="search-query-pill">· "{{ terminoBusqueda }}"</span>
-      </div>
-    </div>
-
-    <!-- =====================================================================
-         GRID DE PRODUCTOS
-         ===================================================================== -->
-    <div class="product-grid">
-      <article
-        class="product-card"
-        *ngFor="let p of productosFiltrados; let i = index"
-        [class.out-of-stock]="p.stock === 0"
-        [style.animation-delay.ms]="i * 40"
-      >
-        <!-- 1. ESCENARIO DE IMAGEN -->
-        <div class="product-stage" (click)="verDetalle(p)">
-          <div class="floating-badges-left">
-            <span class="badge oferta" *ngIf="p.oferta">Oferta</span>
-            <span class="badge nuevo" *ngIf="p.nuevo">Nuevo</span>
-            <span class="badge agotado" *ngIf="p.stock === 0">Agotado</span>
-            <span class="badge ultimas" *ngIf="p.stock > 0 && p.stock < 5">Últimas {{ p.stock }}</span>
-          </div>
-
-          <button
-            type="button"
-            class="floating-guide-pill"
-            *ngIf="p.guiaNutricional && p.guiaNutricional.length > 0"
-            (click)="$event.stopPropagation(); verGuia(p)"
-            title="Ver pauta nutricional"
-          >
-            Guía de uso
-          </button>
-
-          <img
-            [src]="getImagenUrl(p.imagen)"
-            [alt]="p.imagenAlt"
-            class="product-image"
-            loading="lazy"
-            (error)="p.imagenCargada = false"
-          />
-
-          <div class="stage-quick-overlay">
-            <span>Vista rápida</span>
-          </div>
-        </div>
-
-        <!-- 2. CABECERA DE TARJETA -->
-        <header class="card-header">
-          <div class="card-meta-row">
-            <span class="category-kicker">{{ p.categoria }}</span>
-            <span class="stock-status-pill" [class.low]="p.stock > 0 && p.stock < 5" [class.empty]="p.stock === 0">
-              <span class="status-dot"></span>
-              {{ p.stock === 0 ? 'Agotado' : p.stock + ' disponibles' }}
-            </span>
-          </div>
-          <h3 class="product-title" (click)="verDetalle(p)">{{ p.nombre }}</h3>
-        </header>
-
-        <!-- 3. CONTENIDO DE TARJETA -->
-        <div class="card-content">
-          <p class="product-desc">{{ p.descripcion }}</p>
-
-          <div class="price-stock-panel">
-            <div class="price-row">
-              <div class="price-col">
-                <span class="price-caption">Precio</span>
-                <span class="product-price">{{ formatearPrecio(p.precio) }}</span>
-              </div>
-              <span class="stock-pct-label">{{ p.stock > 0 ? 'Envío inmediato' : 'Sin unidades' }}</span>
-            </div>
-
-            <div class="stock-bar" title="Nivel de inventario">
-              <div
-                class="stock-fill"
-                [class.high]="getPorcentajeStock(p) > 60"
-                [class.medium]="getPorcentajeStock(p) >= 30 && getPorcentajeStock(p) <= 60"
-                [class.low]="getPorcentajeStock(p) < 30"
-                [style.width.%]="getPorcentajeStock(p)"
-              ></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 4. PIE DE TARJETA -->
-        <footer class="card-footer">
-          <button
-            type="button"
-            class="btn-primary-add"
-            (click)="agregarAlCarrito(p)"
-            [disabled]="p.stock === 0"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-              <line x1="3" y1="6" x2="21" y2="6"></line>
-              <path d="M16 10a4 4 0 0 1-8 0"></path>
-            </svg>
-            <span>{{ p.stock === 0 ? 'Agotado' : 'Añadir' }}</span>
-          </button>
-
-          <button
-            type="button"
-            class="btn-icon-secondary"
-            (click)="verDetalle(p)"
-            title="Ver especificaciones completas"
-          >
-            Ver ficha
-          </button>
-        </footer>
-      </article>
-
-      <!-- ESTADO VACÍO -->
-      <div class="empty-state" *ngIf="productosFiltrados.length === 0">
-        <div class="empty-icon-circle">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        </div>
-        <h3>Sin resultados para esta selección</h3>
-        <p>Prueba con otros términos o restablece los filtros del catálogo.</p>
-        <button type="button" class="btn-reset-filters" (click)="limpiarFiltros()">
-          Ver todo el catálogo
+          <span>Bolsa</span>
+          @if (unidadesBolsa > 0) {
+            <span class="st-bag-count">{{ unidadesBolsa }}</span>
+          }
         </button>
       </div>
     </div>
   </div>
 
   <!-- =====================================================================
-       MODAL 1: FICHA EDITORIAL DE PRODUCTO (SPLIT 2 COLUMNAS SIN LOOK IA)
+       1. HERO EDITORIAL APPLE STORE DARK
        ===================================================================== -->
-  <div class="modal-overlay" *ngIf="productoDetalle" (click)="cerrarDetalle()">
-    <div class="modal product-sheet-modal" (click)="$event.stopPropagation()">
-      <button type="button" class="sheet-close-floating" (click)="cerrarDetalle()" aria-label="Cerrar ventana">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-
-      <div class="product-sheet-grid">
-        <!-- COLUMNA IZQUIERDA: GALERÍA DE ESTUDIO -->
-        <div class="sheet-gallery-col">
-          <div class="sheet-stage">
-            <div class="floating-badges-left">
-              <span class="badge oferta" *ngIf="productoDetalle.oferta">Oferta especial</span>
-              <span class="badge nuevo" *ngIf="productoDetalle.nuevo">Nuevo lanzamiento</span>
-            </div>
-            <img [src]="getImagenUrl(productoDetalle.imagen)" [alt]="productoDetalle.imagenAlt" class="sheet-image" />
-          </div>
-
-          <div class="sheet-gallery-meta">
-            <div class="gallery-meta-item">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              <span>Producto 100% original garantizado</span>
-            </div>
-            <div class="gallery-meta-item">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-              <span>Despacho rápido a nivel nacional</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- COLUMNA DERECHA: INFORMACIÓN TÉCNICA Y COMPRA -->
-        <div class="sheet-info-col">
-          <div class="sheet-top-meta">
-            <span class="sheet-category">{{ productoDetalle.categoria }}</span>
-            <span class="sheet-stock-badge" [class.out]="productoDetalle.stock === 0">
-              <span class="status-dot"></span>
-              {{ productoDetalle.stock > 0 ? 'En stock · ' + productoDetalle.stock + ' unidades' : 'Agotado temporalmente' }}
-            </span>
-          </div>
-
-          <h2 class="sheet-title">{{ productoDetalle.nombre }}</h2>
-
-          <div class="sheet-price-block">
-            <span class="sheet-price">{{ formatearPrecio(productoDetalle.precio) }}</span>
-            <span class="sheet-tax-note">COP · IVA incluido</span>
-          </div>
-
-          <p class="sheet-description">{{ productoDetalle.descripcion }}</p>
-
-          <div class="sheet-divider"></div>
-
-          <!-- ESPECIFICACIONES Y BENEFICIOS -->
-          <div class="sheet-specs" *ngIf="productoDetalle.beneficios?.length">
-            <h4 class="sheet-section-label">Características destacadas</h4>
-            <ul class="sheet-spec-list">
-              <li *ngFor="let beneficio of productoDetalle.beneficios">
-                <svg class="spec-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>{{ beneficio }}</span>
-              </li>
-            </ul>
-          </div>
-
-          <!-- PAUTA NUTRICIONAL / MODO DE USO -->
-          <div class="sheet-usage-note" *ngIf="productoDetalle.guiaNutricional">
-            <div class="usage-note-header">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-              <span>Modo de uso recomendado</span>
-            </div>
-            <p>{{ productoDetalle.guiaNutricional }}</p>
-          </div>
-
-          <!-- ACCIÓN DE COMPRA -->
-          <div class="sheet-actions">
-            <button
-              type="button"
-              class="btn-sheet-buy"
-              [disabled]="productoDetalle.stock === 0"
-              (click)="agregarAlCarrito(productoDetalle); cerrarDetalle()"
-            >
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-                <line x1="3" y1="6" x2="21" y2="6"></line>
-                <path d="M16 10a4 4 0 0 1-8 0"></path>
-              </svg>
-              <span>{{ productoDetalle.stock === 0 ? 'Sin unidades disponibles' : 'Añadir a la bolsa — ' + formatearPrecio(productoDetalle.precio) }}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       MODAL 2: GUÍA DE USO Y NUTRICIÓN
-       ===================================================================== -->
-  <div class="modal-overlay" *ngIf="productoSeleccionado" (click)="cerrarGuia()">
-    <div class="modal guide-modal" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <div class="modal-title-group">
-          <span class="sheet-category">Ficha Nutricional</span>
-          <h2>{{ productoSeleccionado.nombre }}</h2>
-        </div>
-        <button type="button" class="modal-close-btn" (click)="cerrarGuia()">✕</button>
+  <header class="st-hero">
+    <div class="st-container st-hero-grid">
+      <div class="st-hero-copy">
+        <p class="st-eyebrow">THE HOUSE FIT · HARDWARE &amp; NUTRICIÓN</p>
+        <h1 class="st-hero-title">
+          <span class="st-hero-white">Tienda.</span>
+          <span class="st-hero-muted"> La mejor forma de equipar tu mejor versión.</span>
+        </h1>
+        <p class="st-hero-sub">
+          Suplementación clínica, equipamiento de fuerza y apparel técnico con envío gratis desde {{ formatearPrecio(umbralEnvioGratis) }}.
+        </p>
       </div>
 
-      <div class="modal-body">
-        <div class="guide-product-summary">
-          <img [src]="getImagenUrl(productoSeleccionado.imagen)" [alt]="productoSeleccionado.imagenAlt" class="guide-thumb" />
+      <div class="st-hero-aside">
+        <div class="st-trust-card">
+          <div class="st-trust-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
           <div>
-            <span class="sheet-category">{{ productoSeleccionado.categoria }}</span>
-            <div class="sheet-price" style="font-size: 20px; margin-top: 2px;">{{ formatearPrecio(productoSeleccionado.precio) }}</div>
+            <strong>Garantía oficial</strong>
+            <span>Productos originales certificados y guía de uso incluida.</span>
           </div>
         </div>
-
-        <div class="sheet-usage-note" style="margin-top: 0;">
-          <div class="usage-note-header">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-            <span>Indicaciones de consumo</span>
+        <div class="st-trust-card">
+          <div class="st-trust-icon accent">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
           </div>
-          <p>{{ productoSeleccionado.guiaNutricional }}</p>
+          <div>
+            <strong>Despacho inmediato</strong>
+            <span>Nequi, Daviplata, PSE, Tarjetas y PayPal sin recargos.</span>
+          </div>
         </div>
-
-        <button
-          type="button"
-          class="btn-sheet-buy"
-          style="margin-top: 20px;"
-          [disabled]="productoSeleccionado.stock === 0"
-          (click)="agregarAlCarrito(productoSeleccionado); cerrarGuia()"
-        >
-          <span>Añadir a la bolsa — {{ formatearPrecio(productoSeleccionado.precio) }}</span>
-        </button>
       </div>
     </div>
-  </div>
+
+    <!-- Riel de categorías estilo Apple Store -->
+    <div class="st-container">
+      <div class="st-cat-rail" role="tablist" aria-label="Categorías de la tienda">
+        @for (cat of categoriasRail; track cat.id) {
+          <button
+            type="button"
+            role="tab"
+            class="st-cat-tile"
+            [class.is-active]="categoriaActiva === cat.id"
+            (click)="seleccionarCategoria(cat.id)"
+          >
+            <div class="st-cat-thumb">
+              <svg class="st-studio-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                @for (d of iconos[cat.icono] || iconos['grid']; track d) {
+                  <path [attr.d]="d" />
+                }
+              </svg>
+            </div>
+            <span class="st-cat-name">{{ cat.etiqueta }}</span>
+            <span class="st-cat-qty">{{ contarCategoria(cat.id) }}</span>
+          </button>
+        }
+      </div>
+    </div>
+  </header>
 
   <!-- =====================================================================
-       MODAL 3: BOLSA DE COMPRAS Y CHECKOUT (EDITORIAL SPLIT 2 COLUMNAS)
+       2. SECCIÓN CURADA: "LO ÚLTIMO." (CARRUSEL HORIZONTAL)
        ===================================================================== -->
-  <div class="modal-overlay" *ngIf="mostrarCarrito" (click)="toggleCarrito()">
-    <div
-      class="modal cart-modal"
-      [class.cart-modal-split]="!carritoVacio && !pagoExitoso"
-      (click)="$event.stopPropagation()"
-    >
-      <button type="button" class="sheet-close-btn" (click)="toggleCarrito()" aria-label="Cerrar bolsa">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
+  @if (!terminoBusqueda && categoriaActiva === 'Todo') {
+    <section class="st-section" aria-labelledby="titulo-lo-ultimo">
+      <div class="st-container st-section-head">
+        <div>
+          <h2 id="titulo-lo-ultimo" class="st-section-title">
+            <span class="st-hero-white">Lo último.</span>
+            <span class="st-hero-muted"> Descubre lo más reciente en el catálogo.</span>
+          </h2>
+        </div>
+        <div class="st-rail-arrows">
+          <button type="button" class="st-arrow-btn" (click)="desplazar(railUltimo, -1)" aria-label="Anterior">‹</button>
+          <button type="button" class="st-arrow-btn" (click)="desplazar(railUltimo, 1)" aria-label="Siguiente">›</button>
+        </div>
+      </div>
 
-      <!-- ESTADO 1: CHECKOUT ACTIVO (2 COLUMNAS SIN SCROLL VERTICAL) -->
-      <div class="checkout-sheet-grid" *ngIf="!carritoVacio && !pagoExitoso">
-        <!-- COLUMNA IZQUIERDA: BOLSA Y DESGLOSE FINANCIERO -->
-        <div class="checkout-bag-col">
-          <div class="checkout-col-header">
-            <div class="checkout-eyebrow-row">
-              <span class="sheet-category">Resumen de pedido</span>
-              <span class="bag-count-pill">{{ totalItemsCarrito }} {{ totalItemsCarrito === 1 ? 'artículo' : 'artículos' }}</span>
+      <div class="st-shelf" #railUltimo>
+        @for (p of loUltimo; track p.slug; let i = $index) {
+          <article
+            class="st-shelf-card"
+            [class.is-featured]="i === 0"
+            (click)="abrirProducto(p)"
+          >
+            <div class="st-shelf-copy">
+              @if (p.etiqueta) {
+                <span class="st-kicker" [class.is-orange]="p.etiqueta === 'Nuevo' || p.etiqueta === 'Edición limitada'">
+                  {{ p.etiqueta | uppercase }}
+                </span>
+              }
+              <h3 class="st-shelf-title">{{ p.nombre }}</h3>
+              <p class="st-shelf-sub">{{ p.subtitulo }}</p>
+              <div class="st-shelf-price">
+                @if (tieneVariacionPrecio(p)) { Desde } {{ formatearPrecio(precioDesde(p)) }}
+              </div>
             </div>
-            <h2 class="checkout-col-title">Tu Bolsa de Compras</h2>
-          </div>
 
-          <div class="cart-items-list">
-            <div class="cart-item" *ngFor="let item of carrito">
-              <div class="cart-info">
-                <div class="cart-thumb-wrap">
-                  <img [src]="getImagenUrl(item.producto.imagen)" [alt]="item.producto.nombre" class="cart-image" />
+            <div class="st-shelf-stage" [class.is-dark-stage]="esFotoOscura(p.slug)">
+              @if (productosDeCombo(p).length > 0) {
+                <div class="st-combo-mosaic" [class.is-three]="productosDeCombo(p).length === 3">
+                  @for (sub of productosDeCombo(p); track sub.slug) {
+                    <div class="st-combo-cell">
+                      <img [src]="rutaImagen(sub)" [alt]="sub.nombre" loading="lazy" />
+                    </div>
+                  }
                 </div>
-                <div class="cart-details">
-                  <span class="cart-item-cat">{{ item.producto.categoria }}</span>
-                  <div class="cart-name">{{ item.producto.nombre }}</div>
-                  <div class="cart-price">
-                    {{ formatearPrecio(item.producto.precio) }} <span class="unit-label">c/u</span>
+              } @else {
+                @if (imagenLista(p.slug)) {
+                  <img
+                    [src]="rutaImagen(p)"
+                    [alt]="p.nombre"
+                    class="st-product-img"
+                    (load)="marcarImagen(p.slug, true)"
+                    (error)="marcarImagen(p.slug, false)"
+                    loading="lazy"
+                  />
+                } @else {
+                  <div class="st-svg-fallback" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+                      @for (d of iconos[p.icono] || iconos['tub']; track d) {
+                        <path [attr.d]="d" />
+                      }
+                    </svg>
                   </div>
+                }
+              }
+            </div>
+          </article>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- =====================================================================
+       3. CATÁLOGO COMPLETO CON FILTROS Y GRID APPLE STORE
+       ===================================================================== -->
+  <section id="st-catalogo" class="st-section" aria-labelledby="titulo-catalogo">
+    <div class="st-container">
+      <div class="st-catalog-bar">
+        <div>
+          <h2 id="titulo-catalogo" class="st-section-title">
+            <span class="st-hero-white">{{ categoriaActiva === 'Todo' ? 'Todos los productos.' : categoriaActiva + '.' }}</span>
+            <span class="st-hero-muted"> {{ productosFiltrados.length }} artículos.</span>
+          </h2>
+        </div>
+
+        <div class="st-catalog-controls">
+          <label class="st-sort-wrap">
+            <span class="sr-only">Ordenar productos</span>
+            <select [(ngModel)]="orden" (change)="aplicarFiltros()" class="st-sort-select">
+              @for (op of opcionesOrden; track op.valor) {
+                <option [value]="op.valor">{{ op.etiqueta }}</option>
+              }
+            </select>
+          </label>
+
+          @if (categoriaActiva !== 'Todo' || terminoBusqueda || orden !== 'destacados') {
+            <button type="button" class="st-reset-link" (click)="limpiarFiltros()">Restablecer</button>
+          }
+        </div>
+      </div>
+
+      @if (productosFiltrados.length > 0) {
+        <div class="st-grid">
+          @for (p of productosFiltrados; track p.slug) {
+            <article
+              class="st-card"
+              [class.is-soldout]="p.stock === 0"
+              (click)="abrirProducto(p)"
+            >
+              <div class="st-card-top">
+                @if (p.stock === 0) {
+                  <span class="st-pill soldout">Agotado</span>
+                } @else if (p.stock < 5) {
+                  <span class="st-pill low">Últimas {{ p.stock }}</span>
+                } @else if (p.etiqueta) {
+                  <span class="st-pill" [class.offer]="p.etiqueta === 'Oferta'" [class.new]="p.etiqueta === 'Nuevo'">
+                    {{ p.etiqueta }}
+                  </span>
+                } @else {
+                  <span class="st-pill muted">{{ p.categoria }}</span>
+                }
+
+                <div class="st-rating" title="Valoración de atletas">
+                  <span class="st-star">★</span>
+                  <span>{{ p.rating.toFixed(1) }}</span>
+                  <span class="st-reviews">({{ p.resenas }})</span>
                 </div>
               </div>
 
-              <div class="cart-actions">
-                <div class="cart-qty">
-                  <button type="button" (click)="actualizarCantidad(item.producto.id, -1)" aria-label="Disminuir cantidad">−</button>
-                  <span>{{ item.cantidad }}</span>
-                  <button type="button" (click)="actualizarCantidad(item.producto.id, 1)" aria-label="Aumentar cantidad">+</button>
+              <div class="st-card-stage" [class.is-dark-stage]="esFotoOscura(p.slug)">
+                @if (productosDeCombo(p).length > 0) {
+                  <div class="st-combo-mosaic" [class.is-three]="productosDeCombo(p).length === 3">
+                    @for (sub of productosDeCombo(p); track sub.slug) {
+                      <div class="st-combo-cell">
+                        <img [src]="rutaImagen(sub)" [alt]="sub.nombre" loading="lazy" />
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <img
+                    [src]="rutaImagen(p)"
+                    [alt]="p.nombre"
+                    class="st-product-img"
+                    [class.is-loaded]="imagenLista(p.slug)"
+                    (load)="marcarImagen(p.slug, true)"
+                    (error)="marcarImagen(p.slug, false)"
+                    loading="lazy"
+                  />
+                  @if (!imagenLista(p.slug)) {
+                    <div class="st-svg-fallback" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+                        @for (d of iconos[p.icono] || iconos['tub']; track d) {
+                          <path [attr.d]="d" />
+                        }
+                      </svg>
+                    </div>
+                  }
+                }
+              </div>
+
+              <div class="st-card-body">
+                @if (coloresDe(p).length > 0) {
+                  <div class="st-swatches" aria-label="Colores disponibles">
+                    @for (hex of coloresDe(p); track hex) {
+                      <span class="st-swatch" [style.background-color]="hex"></span>
+                    }
+                  </div>
+                }
+
+                <h3 class="st-card-title">{{ p.nombre }}</h3>
+                <p class="st-card-sub">{{ p.subtitulo }}</p>
+              </div>
+
+              <div class="st-card-foot">
+                <div class="st-price-group">
+                  <span class="st-price">
+                    @if (tieneVariacionPrecio(p)) { <small>Desde </small> }{{ formatearPrecio(precioDesde(p)) }}
+                  </span>
+                  @if (p.precioAntes) {
+                    <span class="st-price-old">{{ formatearPrecio(p.precioAntes) }}</span>
+                  }
                 </div>
-                <button type="button" class="cart-remove" (click)="eliminarDelCarrito(item.producto.id)" title="Quitar artículo">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+
+                <button
+                  type="button"
+                  class="st-buy-pill"
+                  [disabled]="p.stock === 0"
+                  (click)="agregarRapido(p, $event)"
+                >
+                  {{ p.stock === 0 ? 'Agotado' : (p.opciones.length > 0 ? 'Elegir' : 'Comprar') }}
                 </button>
               </div>
-            </div>
-          </div>
-
-          <button type="button" class="cart-continue-link" (click)="toggleCarrito()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-            <span>Seguir comprando</span>
-          </button>
-
-          <div class="checkout-breakdown">
-            <div class="breakdown-row">
-              <span>Subtotal ({{ totalItemsCarrito }} {{ totalItemsCarrito === 1 ? 'unidad' : 'unidades' }})</span>
-              <strong>{{ formatearPrecio(totalCarrito) }}</strong>
-            </div>
-            <div class="breakdown-row">
-              <span>Envío nacional asegurado</span>
-              <span class="free-shipping-badge">Gratis</span>
-            </div>
-            <div class="breakdown-row">
-              <span>Impuestos estimados</span>
-              <span>IVA incluido</span>
-            </div>
-
-            <div class="breakdown-divider"></div>
-
-            <div class="breakdown-total-row">
-              <div class="total-label-block">
-                <span class="total-main-label">Total a pagar</span>
-                <span class="total-sub-label">Precio final sin cargos ocultos</span>
-              </div>
-              <div class="total-amount-block">
-                <span class="currency-code">COP</span>
-                <span class="cart-total-amount">{{ formatearPrecio(totalCarrito) }}</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="checkout-trust-bar">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            <span>Pago encriptado SSL 256-bit · Compra 100% protegida</span>
-          </div>
+            </article>
+          }
         </div>
-
-        <!-- COLUMNA DERECHA: PASARELA DE PAGO E INFORMACIÓN DEL TITULAR -->
-        <div class="checkout-pay-col">
-          <div class="checkout-col-header">
-            <ol class="checkout-steps" aria-label="Progreso de la compra">
-              <li class="step done"><span class="step-dot">✓</span><span>Bolsa</span></li>
-              <li class="step-sep" aria-hidden="true"></li>
-              <li class="step active"><span class="step-dot">2</span><span>Pago</span></li>
-              <li class="step-sep" aria-hidden="true"></li>
-              <li class="step"><span class="step-dot">3</span><span>Confirmación</span></li>
-            </ol>
-            <span class="sheet-category">Pasarela de pago</span>
-            <h2 class="checkout-col-title">Método de Facturación</h2>
-          </div>
-
-          <div class="payment-section">
-            <span class="payment-title">Selecciona cómo deseas pagar</span>
-
-            <div class="payment-methods">
-              <label class="payment-method" data-method="nequi" [class.active]="metodoPago === 'nequi'">
-                <input type="radio" name="metodoPago" value="nequi" [(ngModel)]="metodoPago" />
-                <div class="method-top">
-                  <span class="method-icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
-                  </span>
-                  <span class="method-radio-dot"></span>
-                </div>
-                <span class="method-name">Nequi</span>
-                <span class="method-sub">Pago móvil directo</span>
-              </label>
-
-              <label class="payment-method" data-method="paypal" [class.active]="metodoPago === 'paypal'">
-                <input type="radio" name="metodoPago" value="paypal" [(ngModel)]="metodoPago" />
-                <div class="method-top">
-                  <span class="method-icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
-                  </span>
-                  <span class="method-radio-dot"></span>
-                </div>
-                <span class="method-name">PayPal</span>
-                <span class="method-sub">Cuenta internacional</span>
-              </label>
-
-              <label class="payment-method" data-method="tarjeta" [class.active]="metodoPago === 'tarjeta'">
-                <input type="radio" name="metodoPago" value="tarjeta" [(ngModel)]="metodoPago" />
-                <div class="method-top">
-                  <span class="method-icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg>
-                  </span>
-                  <span class="method-radio-dot"></span>
-                </div>
-                <span class="method-name">Tarjeta</span>
-                <span class="method-sub">Crédito o Débito</span>
-              </label>
-
-              <label class="payment-method" data-method="pse" [class.active]="metodoPago === 'pse'">
-                <input type="radio" name="metodoPago" value="pse" [(ngModel)]="metodoPago" />
-                <div class="method-top">
-                  <span class="method-icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6"/><line x1="5" y1="10" x2="5" y2="18"/><line x1="10" y1="10" x2="10" y2="18"/><line x1="14" y1="10" x2="14" y2="18"/><line x1="19" y1="10" x2="19" y2="18"/><line x1="3" y1="20" x2="21" y2="20"/></svg>
-                  </span>
-                  <span class="method-radio-dot"></span>
-                </div>
-                <span class="method-name">PSE</span>
-                <span class="method-sub">Débito bancario</span>
-              </label>
-
-              <label class="payment-method" data-method="efecty" [class.active]="metodoPago === 'efecty'">
-                <input type="radio" name="metodoPago" value="efecty" [(ngModel)]="metodoPago" />
-                <div class="method-top">
-                  <span class="method-icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><line x1="6" y1="12" x2="6.01" y2="12"/><line x1="18" y1="12" x2="18.01" y2="12"/></svg>
-                  </span>
-                  <span class="method-radio-dot"></span>
-                </div>
-                <span class="method-name">Efecty</span>
-                <span class="method-sub">Punto físico</span>
-              </label>
-
-              <label class="payment-method" data-method="daviplata" [class.active]="metodoPago === 'daviplata'">
-                <input type="radio" name="metodoPago" value="daviplata" [(ngModel)]="metodoPago" />
-                <div class="method-top">
-                  <span class="method-icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16" cy="14" r="1.2"/></svg>
-                  </span>
-                  <span class="method-radio-dot"></span>
-                </div>
-                <span class="method-name">Daviplata</span>
-                <span class="method-sub">Billetera móvil</span>
-              </label>
-            </div>
-
-            <div class="payment-fields">
-              <ng-container *ngIf="metodoPago === 'nequi' || metodoPago === 'daviplata'">
-                <div class="payment-row">
-                  <div class="payment-field">
-                    <label>Número de celular ({{ metodoPago | uppercase }})</label>
-                    <input type="tel" placeholder="3XX XXX XXXX" [(ngModel)]="datosPago.telefono" maxlength="10" />
-                  </div>
-                  <div class="payment-field">
-                    <label>Nombre del titular</label>
-                    <input type="text" placeholder="Nombre y apellido" [(ngModel)]="datosPago.nombre" />
-                  </div>
-                </div>
-                <div class="payment-info-strip">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                  <span>Recibirás una notificación en tu celular para autorizar el débito inmediato.</span>
-                </div>
-              </ng-container>
-
-              <ng-container *ngIf="metodoPago === 'paypal'">
-                <div class="payment-row">
-                  <div class="payment-field">
-                    <label>Correo electrónico de PayPal</label>
-                    <input type="email" placeholder="nombre@correo.com" [(ngModel)]="datosPago.email" />
-                  </div>
-                  <div class="payment-field">
-                    <label>Nombre completo</label>
-                    <input type="text" placeholder="Nombre y apellido" [(ngModel)]="datosPago.nombre" />
-                  </div>
-                </div>
-                <div class="payment-info-strip">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                  <span>El cargo se procesará de forma segura a través de tu cuenta verificada de PayPal.</span>
-                </div>
-              </ng-container>
-
-              <ng-container *ngIf="metodoPago === 'tarjeta'">
-                <div class="payment-row">
-                  <div class="payment-field">
-                    <label>Número de tarjeta</label>
-                    <input type="text" placeholder="0000 0000 0000 0000" [(ngModel)]="datosPago.numeroTarjeta" maxlength="19" />
-                  </div>
-                  <div class="payment-field">
-                    <label>Titular de la tarjeta</label>
-                    <input type="text" placeholder="Como figura en el plástico" [(ngModel)]="datosPago.nombreTarjeta" />
-                  </div>
-                </div>
-                <div class="payment-row-3">
-                  <div class="payment-field">
-                    <label>Vencimiento</label>
-                    <input type="text" placeholder="MM/AA" [(ngModel)]="datosPago.vencimiento" maxlength="5" />
-                  </div>
-                  <div class="payment-field">
-                    <label>Código CVV</label>
-                    <input type="password" placeholder="123" [(ngModel)]="datosPago.cvv" maxlength="4" />
-                  </div>
-                  <div class="payment-field">
-                    <label>Correo de factura</label>
-                    <input type="email" placeholder="tu@correo.com" [(ngModel)]="datosPago.email" />
-                  </div>
-                </div>
-              </ng-container>
-
-              <ng-container *ngIf="metodoPago === 'pse'">
-                <div class="payment-row">
-                  <div class="payment-field">
-                    <label>Entidad bancaria</label>
-                    <select [(ngModel)]="datosPago.banco">
-                      <option value="">Selecciona tu banco</option>
-                      <option value="Bancolombia">Bancolombia</option>
-                      <option value="Banco de Bogotá">Banco de Bogotá</option>
-                      <option value="Davivienda">Davivienda</option>
-                      <option value="BBVA">BBVA Colombia</option>
-                      <option value="Banco de Occidente">Banco de Occidente</option>
-                      <option value="Banco Popular">Banco Popular</option>
-                      <option value="Scotiabank">Scotiabank Colpatria</option>
-                      <option value="AV Villas">Banco AV Villas</option>
-                    </select>
-                  </div>
-                  <div class="payment-field">
-                    <label>Correo electrónico</label>
-                    <input type="email" placeholder="nombre@correo.com" [(ngModel)]="datosPago.email" />
-                  </div>
-                </div>
-                <div class="payment-row">
-                  <div class="payment-field">
-                    <label>Tipo de documento</label>
-                    <select [(ngModel)]="datosPago.tipoDocumento">
-                      <option value="CC">Cédula de ciudadanía</option>
-                      <option value="CE">Cédula de extranjería</option>
-                      <option value="NIT">NIT empresarial</option>
-                    </select>
-                  </div>
-                  <div class="payment-field">
-                    <label>Número de identificación</label>
-                    <input type="text" placeholder="123456789" [(ngModel)]="datosPago.numeroDocumento" />
-                  </div>
-                </div>
-              </ng-container>
-
-              <ng-container *ngIf="metodoPago === 'efecty'">
-                <div class="payment-row">
-                  <div class="payment-field">
-                    <label>Documento de identidad</label>
-                    <input type="text" placeholder="123456789" [(ngModel)]="datosPago.numeroDocumento" />
-                  </div>
-                  <div class="payment-field">
-                    <label>Nombre completo</label>
-                    <input type="text" placeholder="Nombre y apellido" [(ngModel)]="datosPago.nombre" />
-                  </div>
-                </div>
-                <div class="payment-field">
-                  <label>Correo para envío de PIN de convenio</label>
-                  <input type="email" placeholder="nombre@correo.com" [(ngModel)]="datosPago.email" />
-                </div>
-              </ng-container>
-            </div>
-
-            <div class="checkout-submit-footer">
-              <button type="button" class="btn-sheet-buy btn-checkout-confirm" (click)="procesarPago()" [disabled]="procesandoPago || !pagoValido">
-                <span class="btn-spinner" *ngIf="procesandoPago" aria-hidden="true"></span>
-                <svg *ngIf="!procesandoPago" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <span>{{ procesandoPago ? 'Procesando orden...' : 'Confirmar pago · ' + formatearPrecio(totalCarrito) }}</span>
-              </button>
-              <p class="checkout-legal-note" *ngIf="!pagoValido && !procesandoPago">
-                Completa los datos del método seleccionado para habilitar el pago.
-              </p>
-              <p class="checkout-legal-note" *ngIf="pagoValido && !procesandoPago">
-                Al confirmar aceptas los términos de compra de The House Fit.
-              </p>
-            </div>
-          </div>
+      } @else {
+        <div class="st-empty">
+          <h3>No encontramos coincidencias</h3>
+          <p>Intenta con otro término o explora todas las categorías del catálogo.</p>
+          <button type="button" class="st-btn-primary" (click)="limpiarFiltros()">Ver todo el catálogo</button>
         </div>
-      </div>
-
-      <!-- ESTADO 2: BOLSA VACÍA -->
-      <div class="modal-body" *ngIf="carritoVacio && !pagoExitoso">
-        <div class="cart-empty">
-          <div class="empty-icon-circle">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-          </div>
-          <h4>Tu bolsa de compras está vacía</h4>
-          <p>Explora nuestro catálogo de suplementos, implementos y ropa deportiva para armar tu pedido.</p>
-          <button type="button" class="btn-sheet-buy" style="margin-top: 18px;" (click)="toggleCarrito()">
-            <span>Explorar productos</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- ESTADO 3: CONFIRMACIÓN DE PAGO EXITOSO -->
-      <div class="modal-body" *ngIf="pagoExitoso">
-        <div class="pago-exitoso">
-          <div class="success-check-badge">✓</div>
-          <h3>Orden confirmada</h3>
-          <span class="orden-numero">Referencia #{{ numeroOrden }}</span>
-          <p>Hemos registrado tu compra correctamente. Recibirás el comprobante detallado en tu correo electrónico.</p>
-          <button type="button" class="btn-sheet-buy" (click)="toggleCarrito()" style="margin-top: 18px;">
-            <span>Volver a la tienda</span>
-          </button>
-        </div>
-      </div>
+      }
     </div>
-  </div>
+  </section>
 
   <!-- =====================================================================
-       NOTIFICACIÓN TOAST FLOTANTE
+       4. COMBOS Y OFERTAS ESPECIALES (3 A 4 PRODUCTOS)
        ===================================================================== -->
-  <div class="toast-notification" *ngIf="notificacionVisible">
-    <div class="toast-check-circle">✓</div>
-    <div class="toast-text">
-      <strong>{{ notificacionProducto }}</strong>
-      <span>Agregado a tu bolsa</span>
+  @if (kits.length > 0 && categoriaActiva === 'Todo' && !terminoBusqueda) {
+    <section class="st-section st-kits-section" aria-labelledby="titulo-kits">
+      <div class="st-container">
+        <h2 id="titulo-kits" class="st-section-title">
+          <span class="st-hero-white">Combos y ofertas.</span>
+          <span class="st-hero-muted"> Packs de 3 y 4 productos con descuento.</span>
+        </h2>
+
+        <div class="st-kits-grid">
+          @for (k of kits; track k.slug) {
+            <article class="st-kit-card" (click)="abrirProducto(k)">
+              <div class="st-kit-info">
+                <div class="st-kit-badges">
+                  <span class="st-kicker is-orange">{{ (k.etiqueta || 'Combo') | uppercase }}</span>
+                  @if (porcentajeDescuento(k) > 0) {
+                    <span class="st-discount-badge">−{{ porcentajeDescuento(k) }}% OFF</span>
+                  }
+                </div>
+                <h3>{{ k.nombre }}</h3>
+                <p>{{ k.descripcion }}</p>
+                @if (productosDeCombo(k).length > 0) {
+                  <div class="st-kit-includes">
+                    @for (sub of productosDeCombo(k); track sub.slug) {
+                      <span class="st-include-chip">{{ sub.nombre }}</span>
+                    }
+                  </div>
+                }
+                <div class="st-kit-bottom">
+                  <div class="st-price-group">
+                    <span class="st-price">{{ formatearPrecio(k.precio) }}</span>
+                    @if (k.precioAntes) {
+                      <span class="st-price-old">{{ formatearPrecio(k.precioAntes) }}</span>
+                    }
+                  </div>
+                  <button type="button" class="st-buy-pill" (click)="agregarRapido(k, $event)">
+                    {{ k.opciones.length > 0 ? 'Configurar' : 'Añadir' }}
+                  </button>
+                </div>
+              </div>
+              <div class="st-kit-stage" [class.is-dark-stage]="esFotoOscura(k.slug)">
+                @if (productosDeCombo(k).length > 0) {
+                  <div class="st-combo-mosaic" [class.is-three]="productosDeCombo(k).length === 3">
+                    @for (sub of productosDeCombo(k); track sub.slug) {
+                      <div class="st-combo-cell">
+                        <img [src]="rutaImagen(sub)" [alt]="sub.nombre" loading="lazy" />
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <img
+                    [src]="rutaImagen(k)"
+                    [alt]="k.nombre"
+                    class="st-product-img"
+                    [class.is-loaded]="imagenLista(k.slug)"
+                    (load)="marcarImagen(k.slug, true)"
+                    (error)="marcarImagen(k.slug, false)"
+                    loading="lazy"
+                  />
+                }
+              </div>
+            </article>
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- =====================================================================
+       MODAL 1: CONFIGURADOR DE PRODUCTO ESTILO APPLE STORE
+       ===================================================================== -->
+  @if (productoDetalle; as det) {
+    <div class="st-overlay" (click)="cerrarProducto()">
+      <div class="st-product-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <button type="button" class="st-modal-close" (click)="cerrarProducto()" aria-label="Cerrar ficha">✕</button>
+
+        <div class="st-modal-split">
+          <!-- Izquierda: Escenario de estudio -->
+          <div class="st-modal-gallery">
+            <div class="st-modal-stage" [class.is-dark-stage]="esFotoOscura(det.slug)">
+              @if (productosDeCombo(det).length > 0) {
+                <div class="st-combo-mosaic lg" [class.is-three]="productosDeCombo(det).length === 3">
+                  @for (sub of productosDeCombo(det); track sub.slug) {
+                    <div class="st-combo-cell">
+                      <img [src]="rutaImagen(sub)" [alt]="sub.nombre" />
+                    </div>
+                  }
+                </div>
+              } @else {
+                <img
+                  [src]="rutaImagen(det)"
+                  [alt]="det.nombre"
+                  class="st-product-img"
+                  [class.is-loaded]="imagenLista(det.slug)"
+                  (load)="marcarImagen(det.slug, true)"
+                  (error)="marcarImagen(det.slug, false)"
+                />
+                @if (!imagenLista(det.slug)) {
+                  <div class="st-svg-fallback lg" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                      @for (d of iconos[det.icono] || iconos['tub']; track d) {
+                        <path [attr.d]="d" />
+                      }
+                    </svg>
+                  </div>
+                }
+              }
+            </div>
+
+            <div class="st-modal-perks">
+              <span>Envío gratis desde {{ formatearPrecio(umbralEnvioGratis) }}</span>
+              <span>·</span>
+              <span>Garantía oficial The House Fit</span>
+            </div>
+          </div>
+
+          <!-- Derecha: Configurador -->
+          <div class="st-modal-config">
+            <div class="st-modal-meta">
+              <span class="st-kicker is-orange">{{ det.etiqueta || det.categoria | uppercase }}</span>
+              <span class="st-rating">
+                <span class="st-star">★</span> {{ det.rating.toFixed(1) }} ({{ det.resenas }} reseñas)
+              </span>
+            </div>
+
+            <h2 class="st-modal-title">{{ det.nombre }}</h2>
+            <p class="st-modal-sub">{{ det.subtitulo }}</p>
+
+            <div class="st-modal-price-row">
+              <span class="st-modal-price">{{ formatearPrecio(precioDetalle) }}</span>
+              @if (precioAntesConSeleccion(det, seleccion); as antes) {
+                <span class="st-price-old">{{ formatearPrecio(antes) }}</span>
+              }
+              <span class="st-stock-tag" [class.out]="det.stock === 0">
+                {{ det.stock > 0 ? det.stock + ' disponibles' : 'Agotado' }}
+              </span>
+            </div>
+
+            <p class="st-modal-desc">{{ det.descripcion }}</p>
+
+            <!-- Opciones configurables -->
+            @for (op of det.opciones; track op.nombre) {
+              <div class="st-option-block">
+                <div class="st-option-head">
+                  <span class="st-option-title">{{ tituloOpcion(op.nombre) }}</span>
+                  <span class="st-option-selected">{{ seleccion[op.nombre] }}</span>
+                </div>
+
+                <div class="st-option-choices" [class.is-colors]="op.nombre === 'Color'">
+                  @for (val of op.valores; track val.etiqueta) {
+                    @if (op.nombre === 'Color') {
+                      <button
+                        type="button"
+                        class="st-color-choice"
+                        [class.is-selected]="seleccion[op.nombre] === val.etiqueta"
+                        (click)="elegirOpcion(op, val.etiqueta)"
+                        [title]="val.etiqueta"
+                      >
+                        <span class="st-color-dot" [style.background-color]="val.color || '#666'"></span>
+                        <span>{{ val.etiqueta }}</span>
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="st-choice-box"
+                        [class.is-selected]="seleccion[op.nombre] === val.etiqueta"
+                        (click)="elegirOpcion(op, val.etiqueta)"
+                      >
+                        <span class="st-choice-label">{{ val.etiqueta }}</span>
+                        @if (val.delta) {
+                          <span class="st-choice-delta">+{{ formatearPrecio(val.delta) }}</span>
+                        }
+                      </button>
+                    }
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- Cantidad y añadir -->
+            <div class="st-buy-bar">
+              <div class="st-qty-box">
+                <button type="button" (click)="cambiarCantidadDetalle(-1)" [disabled]="cantidadDetalle <= 1" aria-label="Menos">−</button>
+                <span>{{ cantidadDetalle }}</span>
+                <button type="button" (click)="cambiarCantidadDetalle(1)" [disabled]="cantidadDetalle >= det.stock" aria-label="Más">+</button>
+              </div>
+
+              <button
+                type="button"
+                class="st-btn-primary st-btn-add"
+                [disabled]="det.stock === 0"
+                (click)="agregarDesdeDetalle()"
+              >
+                {{ det.stock === 0 ? 'Agotado' : 'Añadir a la bolsa · ' + formatearPrecio(precioDetalle * cantidadDetalle) }}
+              </button>
+            </div>
+
+            <!-- Acordeones de detalles -->
+            <div class="st-accordions">
+              <div class="st-acc-item">
+                <button type="button" class="st-acc-trigger" (click)="alternarSeccion('destacados')">
+                  <span>Por qué te va a gustar</span>
+                  <span>{{ seccionAbierta === 'destacados' ? '−' : '+' }}</span>
+                </button>
+                @if (seccionAbierta === 'destacados') {
+                  <ul class="st-acc-list">
+                    @for (item of det.destacados; track item) {
+                      <li>{{ item }}</li>
+                    }
+                  </ul>
+                }
+              </div>
+
+              @if (det.modoUso) {
+                <div class="st-acc-item">
+                  <button type="button" class="st-acc-trigger" (click)="alternarSeccion('uso')">
+                    <span>Modo de uso recomendado</span>
+                    <span>{{ seccionAbierta === 'uso' ? '−' : '+' }}</span>
+                  </button>
+                  @if (seccionAbierta === 'uso') {
+                    <p class="st-acc-text">{{ det.modoUso }}</p>
+                  }
+                </div>
+              }
+
+              <div class="st-acc-item">
+                <button type="button" class="st-acc-trigger" (click)="alternarSeccion('specs')">
+                  <span>Especificaciones</span>
+                  <span>{{ seccionAbierta === 'specs' ? '−' : '+' }}</span>
+                </button>
+                @if (seccionAbierta === 'specs') {
+                  <dl class="st-specs-list">
+                    @for (sp of det.especificaciones; track sp.k) {
+                      <div class="st-spec-row">
+                        <dt>{{ sp.k }}</dt>
+                        <dd>{{ sp.v }}</dd>
+                      </div>
+                    }
+                  </dl>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
-    <button type="button" class="toast-view-btn" (click)="cerrarNotificacion(); toggleCarrito()">Ver bolsa</button>
-    <button type="button" class="toast-close" (click)="cerrarNotificacion()">✕</button>
-  </div>
+  }
+
+  <!-- =====================================================================
+       DRAWER LATERAL: BOLSA DE COMPRAS Y CHECKOUT
+       ===================================================================== -->
+  @if (bolsaAbierta) {
+    <div class="st-overlay st-drawer-overlay" (click)="cerrarBolsa()">
+      <aside class="st-drawer" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Bolsa de compras">
+        <header class="st-drawer-head">
+          <div>
+            @if (pasoBolsa === 'pago') {
+              <button type="button" class="st-back-link" (click)="volverABolsa()">← Volver a la bolsa</button>
+            }
+            <h2>
+              {{ pasoBolsa === 'exito' ? 'Orden confirmada' : (pasoBolsa === 'pago' ? 'Finalizar compra' : 'Tu Bolsa') }}
+            </h2>
+          </div>
+          <button type="button" class="st-modal-close inline" (click)="cerrarBolsa()" aria-label="Cerrar bolsa">✕</button>
+        </header>
+
+        <!-- PASO 1: BOLSA -->
+        @if (pasoBolsa === 'bolsa') {
+          @if (bolsa.length === 0) {
+            <div class="st-drawer-empty">
+              <div class="st-empty-bag-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+              </div>
+              <h3>Tu bolsa está vacía</h3>
+              <p>Explora suplementos, equipamiento de fuerza y apparel técnico para armar tu pedido.</p>
+              <button type="button" class="st-btn-primary" (click)="cerrarBolsa()">Explorar catálogo</button>
+            </div>
+          } @else {
+            <!-- Barra de progreso de envío gratis -->
+            <div class="st-shipping-banner">
+              <p>
+                @if (faltaEnvioGratis > 0) {
+                  Te faltan <strong>{{ formatearPrecio(faltaEnvioGratis) }}</strong> para obtener <strong>envío gratis</strong>.
+                } @else {
+                  Tienes <strong>envío nacional gratis</strong> asegurado.
+                }
+              </p>
+              <div class="st-progress-track">
+                <div class="st-progress-fill" [style.width.%]="progresoEnvio"></div>
+              </div>
+            </div>
+
+            <div class="st-drawer-items">
+              @for (item of bolsa; track item.clave) {
+                @if (productoDe(item); as prod) {
+                  <div class="st-bag-item">
+                    <div class="st-bag-thumb">
+                      <img
+                        [src]="rutaImagen(productosDeCombo(prod)[0] || prod)"
+                        [alt]="prod.nombre"
+                        class="st-product-img"
+                        (error)="marcarImagen(prod.slug, false)"
+                      />
+                    </div>
+
+                    <div class="st-bag-info">
+                      <div class="st-bag-row">
+                        <strong>{{ prod.nombre }}</strong>
+                        <span>{{ formatearPrecio(precioItem(item) * item.cantidad) }}</span>
+                      </div>
+                      @if (descripcionSeleccion(item)) {
+                        <p class="st-bag-variant">{{ descripcionSeleccion(item) }}</p>
+                      }
+                      <div class="st-bag-controls">
+                        <div class="st-qty-box sm">
+                          <button type="button" (click)="cambiarCantidad(item, -1)" aria-label="Disminuir">−</button>
+                          <span>{{ item.cantidad }}</span>
+                          <button type="button" (click)="cambiarCantidad(item, 1)" aria-label="Aumentar">+</button>
+                        </div>
+                        <button type="button" class="st-remove-link" (click)="quitar(item)">Eliminar</button>
+                      </div>
+                    </div>
+                  </div>
+                }
+              }
+            </div>
+
+            <footer class="st-drawer-foot">
+              <div class="st-sum-row">
+                <span>Subtotal</span>
+                <span>{{ formatearPrecio(subtotal) }}</span>
+              </div>
+              @if (ahorro > 0) {
+                <div class="st-sum-row savings">
+                  <span>Ahorro en ofertas y kits</span>
+                  <span>−{{ formatearPrecio(ahorro) }}</span>
+                </div>
+              }
+              <div class="st-sum-row">
+                <span>Envío</span>
+                <span>{{ envio === 0 ? 'Gratis' : formatearPrecio(envio) }}</span>
+              </div>
+              <div class="st-sum-total">
+                <span>Total</span>
+                <strong>{{ formatearPrecio(total) }}</strong>
+              </div>
+              <button type="button" class="st-btn-primary full" (click)="irAPago()">
+                Continuar al pago · {{ formatearPrecio(total) }}
+              </button>
+            </footer>
+          }
+        }
+
+        <!-- PASO 2: PAGO -->
+        @if (pasoBolsa === 'pago') {
+          <div class="st-drawer-items st-pay-body">
+            <p class="st-pay-label">Método de pago</p>
+            <div class="st-pay-grid">
+              @for (m of metodosPago; track m.id) {
+                <button
+                  type="button"
+                  class="st-pay-tile"
+                  [class.is-active]="metodoPago === m.id"
+                  (click)="metodoPago = m.id"
+                >
+                  <strong>{{ m.nombre }}</strong>
+                  <span>{{ m.sub }}</span>
+                </button>
+              }
+            </div>
+
+            <div class="st-pay-form">
+              @if (metodoPago === 'nequi' || metodoPago === 'daviplata') {
+                <label class="st-field">
+                  <span>Número de celular ({{ metodoPago | uppercase }})</span>
+                  <input type="tel" maxlength="10" placeholder="3XXXXXXXXX" [(ngModel)]="datosPago.telefono" />
+                </label>
+                <label class="st-field">
+                  <span>Nombre del titular</span>
+                  <input type="text" placeholder="Nombre y apellido" [(ngModel)]="datosPago.nombre" />
+                </label>
+              }
+
+              @if (metodoPago === 'paypal') {
+                <label class="st-field">
+                  <span>Correo de PayPal</span>
+                  <input type="email" placeholder="nombre@correo.com" [(ngModel)]="datosPago.email" />
+                </label>
+                <label class="st-field">
+                  <span>Nombre completo</span>
+                  <input type="text" placeholder="Nombre y apellido" [(ngModel)]="datosPago.nombre" />
+                </label>
+              }
+
+              @if (metodoPago === 'tarjeta') {
+                <label class="st-field">
+                  <span>Número de tarjeta</span>
+                  <input type="text" maxlength="19" placeholder="0000 0000 0000 0000" [(ngModel)]="datosPago.numeroTarjeta" (input)="formatearTarjeta()" />
+                </label>
+                <label class="st-field">
+                  <span>Titular</span>
+                  <input type="text" placeholder="Como figura en la tarjeta" [(ngModel)]="datosPago.nombreTarjeta" />
+                </label>
+                <div class="st-field-row">
+                  <label class="st-field">
+                    <span>Vencimiento</span>
+                    <input type="text" maxlength="5" placeholder="MM/AA" [(ngModel)]="datosPago.vencimiento" (input)="formatearVencimiento()" />
+                  </label>
+                  <label class="st-field">
+                    <span>CVV</span>
+                    <input type="password" maxlength="4" placeholder="123" [(ngModel)]="datosPago.cvv" />
+                  </label>
+                </div>
+                <label class="st-field">
+                  <span>Correo para factura</span>
+                  <input type="email" placeholder="tu@correo.com" [(ngModel)]="datosPago.email" />
+                </label>
+              }
+
+              @if (metodoPago === 'pse') {
+                <label class="st-field">
+                  <span>Banco</span>
+                  <select [(ngModel)]="datosPago.banco">
+                    <option value="">Selecciona tu banco</option>
+                    @for (b of bancos; track b) {
+                      <option [value]="b">{{ b }}</option>
+                    }
+                  </select>
+                </label>
+                <div class="st-field-row">
+                  <label class="st-field">
+                    <span>Tipo</span>
+                    <select [(ngModel)]="datosPago.tipoDocumento">
+                      <option value="CC">CC</option>
+                      <option value="CE">CE</option>
+                      <option value="NIT">NIT</option>
+                    </select>
+                  </label>
+                  <label class="st-field">
+                    <span>Documento</span>
+                    <input type="text" placeholder="123456789" [(ngModel)]="datosPago.numeroDocumento" />
+                  </label>
+                </div>
+                <label class="st-field">
+                  <span>Correo electrónico</span>
+                  <input type="email" placeholder="nombre@correo.com" [(ngModel)]="datosPago.email" />
+                </label>
+              }
+
+              @if (metodoPago === 'efecty') {
+                <label class="st-field">
+                  <span>Documento de identidad</span>
+                  <input type="text" placeholder="123456789" [(ngModel)]="datosPago.numeroDocumento" />
+                </label>
+                <label class="st-field">
+                  <span>Nombre completo</span>
+                  <input type="text" placeholder="Nombre y apellido" [(ngModel)]="datosPago.nombre" />
+                </label>
+                <label class="st-field">
+                  <span>Correo para envío de PIN</span>
+                  <input type="email" placeholder="nombre@correo.com" [(ngModel)]="datosPago.email" />
+                </label>
+              }
+
+              @if (errorPago) {
+                <p class="st-pay-error">{{ errorPago }}</p>
+              }
+            </div>
+          </div>
+
+          <footer class="st-drawer-foot">
+            <div class="st-sum-total">
+              <span>Total a pagar</span>
+              <strong>{{ formatearPrecio(total) }}</strong>
+            </div>
+            <button
+              type="button"
+              class="st-btn-primary full"
+              [disabled]="!pagoValido || procesandoPago"
+              (click)="procesarPago()"
+            >
+              {{ procesandoPago ? 'Procesando pago...' : 'Confirmar pago · ' + formatearPrecio(total) }}
+            </button>
+          </footer>
+        }
+
+        <!-- PASO 3: ÉXITO -->
+        @if (pasoBolsa === 'exito') {
+          <div class="st-drawer-empty">
+            <div class="st-success-badge">✓</div>
+            <h3>¡Pedido confirmado!</h3>
+            <span class="st-order-ref">Orden #{{ numeroOrden }}</span>
+            <p>Registramos tu compra por <strong>{{ formatearPrecio(totalPagado) }}</strong>. Ya puedes ver el comprobante en tu historial de pagos.</p>
+            <button type="button" class="st-btn-primary" (click)="cerrarBolsa()">Seguir en la tienda</button>
+          </div>
+        }
+      </aside>
+    </div>
+  }
+
+  <!-- =====================================================================
+       TOAST FLOTANTE
+       ===================================================================== -->
+  @if (toastVisible) {
+    <div class="st-toast" role="status">
+      <span class="st-toast-dot">✓</span>
+      <span class="st-toast-msg">{{ toastTexto }}</span>
+      <button type="button" class="st-toast-btn" (click)="cerrarToast(); abrirBolsa()">Ver bolsa</button>
+    </div>
+  }
+
 </section>

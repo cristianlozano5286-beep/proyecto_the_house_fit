@@ -6,3 +6,16 @@ url_crud=http://localhost:3000
 enviar_correo=false
 codigos_en_consola=false
 origen_cliente=http://localhost:4200
+
+# SMTP para envío de códigos de verificación (Gmail con App Password o servidor SMTP propio)
+# También puedes usar variables de entorno: THF_SMTP_HOST, THF_SMTP_PORT, THF_SMTP_USER, THF_SMTP_PASS, THF_SMTP_FROM
+smtp_host=smtp.gmail.com
+smtp_port=587
+smtp_user=
+smtp_pass=
+smtp_from=
+
+# OAuth Social (también soporta THF_GOOGLE_CLIENT_ID, THF_APPLE_CLIENT_ID, THF_APPLE_REDIRECT_URI)
+google_client_id=
+apple_client_id=
+apple_redirect_uri=

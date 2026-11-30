@@ -18,11 +18,12 @@ func main() {
 	if beego.BConfig.RunMode == "dev" && beego.AppConfig.DefaultBool("codigos_en_consola", false) && !beego.AppConfig.DefaultBool("enviar_correo", false) {
 		beego.BConfig.Listen.HTTPAddr = "127.0.0.1"
 	}
-	// si los codigos son por Gmail, se autoriza al inicio y no en medio de una peticion
+	// si los codigos son por correo, valida SMTP o Gmail API al inicio
 	if beego.AppConfig.DefaultBool("enviar_correo", false) {
-		_, err := services.NuevoServicioGmail()
-		if err != nil {
-			fmt.Println("Gmail no está listo:", err)
+		if cfgSMTP := services.ObtenerConfigSMTP(); cfgSMTP.Configurado() {
+			fmt.Println("Correo SMTP listo:", cfgSMTP.Usuario)
+		} else if _, err := services.NuevoServicioGmail(); err != nil {
+			fmt.Println("Correo no está listo (configura SMTP o THF_GMAIL_CREDENTIALS):", err)
 			return
 		}
 	}

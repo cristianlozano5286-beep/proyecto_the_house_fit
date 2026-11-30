@@ -1,28 +1,23 @@
 import { Component, DoCheck, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { PagosService } from '../../services/pagos';
+import {
+  CATALOGO_TIENDA,
+  CategoriaTienda,
+  ICONOS_TIENDA,
+  OpcionProducto,
+  ProductoTienda,
+} from './tienda.catalogo';
 
-interface Producto {
-  id: number;
-  nombre: string;
-  descripcion: string;
-  precio: number;
-  stock: number;
-  stockMaximo: number;
-  categoria: 'Suplemento' | 'Implemento' | 'Ropa deportiva';
-  imagen: string;
-  imagenAlt: string;
-  guiaNutricional?: string;
-  beneficios: string[];
-  oferta?: boolean;
-  nuevo?: boolean;
-  imagenCargada?: boolean;
-}
+type FiltroCategoria = 'Todo' | CategoriaTienda | 'Ofertas';
+type PasoBolsa = 'bolsa' | 'pago' | 'exito';
+type MetodoPago = 'nequi' | 'daviplata' | 'paypal' | 'tarjeta' | 'pse' | 'efecty';
 
-interface CarritoItem {
-  producto: Producto;
+interface ItemBolsa {
+  clave: string;
+  slug: string;
+  seleccion: Record<string, string>;
   cantidad: number;
 }
 
@@ -39,284 +34,105 @@ interface DatosPago {
   banco: string;
 }
 
-interface OpcionOrden {
-  valor: string;
+interface CategoriaRail {
+  id: FiltroCategoria;
   etiqueta: string;
   icono: string;
 }
 
+const STORAGE_BOLSA = 'thf_bolsa_v2';
+const UMBRAL_ENVIO_GRATIS = 150000;
+const COSTO_ENVIO = 9900;
+
 @Component({
   selector: 'app-tienda',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './tienda.html',
   styleUrls: ['./tienda.css'],
 })
 export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
   private readonly pagosService = inject(PagosService);
-  // 📦 TODA la información de cada producto vive aquí, incluidos sus beneficios.
-  // El HTML solo la muestra, nunca la define.
-  productos: Producto[] = [
-    {
-      id: 1,
-      nombre: 'Proteína Whey 2LB',
-      descripcion: 'Proteínas de suero de alta calidad para recuperación muscular. Ideal para después del entrenamiento.',
-      precio: 120000,
-      stock: 35,
-      stockMaximo: 50,
-      categoria: 'Suplemento',
-      imagen: 'proteina.png',
-      imagenAlt: 'Proteína Whey 2LB',
-      guiaNutricional: 'Tomar 1 porción (30g) después del entrenamiento. Mezclar con 250ml de agua o leche.',
-      beneficios: [
-        'Recuperación muscular acelerada',
-        '30g de proteína por porción',
-        'Ideal para después del entrenamiento',
-        'Mejora el rendimiento deportivo',
-        'Fácil digestión'
-      ],
-      oferta: true,
-      nuevo: false,
-      imagenCargada: true
-    },
-    {
-      id: 2,
-      nombre: 'Guantes de Entrenamiento',
-      descripcion: 'Guantes acolchados para levantamiento de pesas. Protegen tus manos y mejoran el agarre.',
-      precio: 45000,
-      stock: 60,
-      stockMaximo: 80,
-      categoria: 'Implemento',
-      imagen: 'guantes.png',
-      imagenAlt: 'Guantes de entrenamiento',
-      guiaNutricional: '',
-      beneficios: [
-        'Protección para tus manos',
-        'Mejor agarre en pesas',
-        'Material resistente y duradero',
-        'Ajuste cómodo y seguro',
-        'Previene ampollas y callos'
-      ],
-      oferta: false,
-      nuevo: false,
-      imagenCargada: true
-    },
-    {
-      id: 3,
-      nombre: 'Creatina Monohidratada 300G',
-      descripcion: 'Suplemento para fuerza y rendimiento. Aumenta la energía y recuperación muscular.',
-      precio: 85000,
-      stock: 40,
-      stockMaximo: 60,
-      categoria: 'Suplemento',
-      imagen: 'creatina.png',
-      imagenAlt: 'Creatina Monohidratada',
-      guiaNutricional: 'Tomar 5g al día, preferiblemente antes del entrenamiento. Mantener hidratación adecuada.',
-      beneficios: [
-        'Aumenta fuerza y potencia',
-        'Mejora el rendimiento en ejercicios de alta intensidad',
-        'Acelera la recuperación muscular',
-        'Aumenta la masa muscular',
-        '100% monohidratada de alta calidad'
-      ],
-      oferta: false,
-      nuevo: true,
-      imagenCargada: true
-    },
-    {
-      id: 4,
-      nombre: 'Camiseta Deportiva Dry-Fit',
-      descripcion: 'Camiseta transpirable ideal para entrenamiento de alta intensidad. Tecnología Dry-Fit.',
-      precio: 55000,
-      stock: 80,
-      stockMaximo: 100,
-      categoria: 'Ropa deportiva',
-      imagen: 'camiseta.png',
-      imagenAlt: 'Camiseta deportiva',
-      guiaNutricional: '',
-      beneficios: [
-        'Tecnología Dry-Fit que elimina el sudor',
-        'Transpirable y ligera',
-        'Ideal para alta intensidad',
-        'Secado rápido',
-        'Tejido elástico que se adapta al cuerpo'
-      ],
-      oferta: false,
-      nuevo: false,
-      imagenCargada: true
-    },
-    {
-      id: 5,
-      nombre: 'Banda Elástica Resistencia',
-      descripcion: 'Set de 3 bandas con diferentes niveles de resistencia (Ligera, Media, Fuerte).',
-      precio: 38000,
-      stock: 3,
-      stockMaximo: 30,
-      categoria: 'Implemento',
-      imagen: 'banda.png',
-      imagenAlt: 'Bandas elásticas',
-      guiaNutricional: '',
-      beneficios: [
-        '3 niveles de resistencia diferentes',
-        'Ideal para entrenamiento en casa',
-        'Versátil para múltiples ejercicios',
-        'Material duradero y resistente',
-        'Portátil y fácil de guardar'
-      ],
-      oferta: true,
-      nuevo: false,
-      imagenCargada: true
-    },
-    {
-      id: 6,
-      nombre: 'Mochila Deportiva',
-      descripcion: 'Mochila impermeable con compartimento para zapatos y bolsillo para laptop.',
-      precio: 89000,
-      stock: 25,
-      stockMaximo: 40,
-      categoria: 'Ropa deportiva',
-      imagen: 'mochila.png',
-      imagenAlt: 'Mochila deportiva',
-      guiaNutricional: '',
-      beneficios: [
-        'Impermeable y resistente',
-        'Compartimento para zapatos',
-        'Bolsillo para laptop',
-        'Diseño ergonómico y cómodo',
-        'Ideal para deporte y viajes'
-      ],
-      oferta: false,
-      nuevo: true,
-      imagenCargada: true
-    },
-    {
-      id: 7,
-      nombre: 'Barra de Proteína',
-      descripcion: 'Barra energética con 20g de proteína por porción. Perfecta para antes o después del entrenamiento.',
-      precio: 12000,
-      stock: 150,
-      stockMaximo: 200,
-      categoria: 'Suplemento',
-      imagen: 'barra-proteina.png',
-      imagenAlt: 'Barra de proteína',
-      guiaNutricional: 'Consumir antes o después del entrenamiento. Perfecta para recuperación muscular y energía rápida.',
-      beneficios: [
-        '20g de proteína por porción',
-        'Energía rápida y sostenida',
-        'Perfecta para antes o después del entrenamiento',
-        'Baja en azúcar',
-        'Sabor delicioso'
-      ],
-      oferta: false,
-      nuevo: false,
-      imagenCargada: true
-    },
-    {
-      id: 8,
-      nombre: 'Tennis de Entrenamiento',
-      descripcion: 'Calzado ligero con amortiguación avanzada y suela antideslizante para máximo rendimiento.',
-      precio: 210000,
-      stock: 0,
-      stockMaximo: 30,
-      categoria: 'Ropa deportiva',
-      imagen: 'tennis.png',
-      imagenAlt: 'Tennis de entrenamiento',
-      guiaNutricional: '',
-      beneficios: [
-        'Amortiguación avanzada',
-        'Suela antideslizante',
-        'Ligero y cómodo',
-        'Ideal para entrenamiento intenso',
-        'Diseño duradero y resistente'
-      ],
-      oferta: false,
-      nuevo: false,
-      imagenCargada: true
-    }
+
+  readonly productos: ProductoTienda[] = CATALOGO_TIENDA;
+  readonly iconos = ICONOS_TIENDA;
+  readonly umbralEnvioGratis = UMBRAL_ENVIO_GRATIS;
+
+  readonly categoriasRail: CategoriaRail[] = [
+    { id: 'Todo', etiqueta: 'Todo', icono: 'grid' },
+    { id: 'Suplementos', etiqueta: 'Suplementos', icono: 'tub' },
+    { id: 'Fuerza', etiqueta: 'Fuerza', icono: 'dumbbell' },
+    { id: 'Ropa', etiqueta: 'Ropa', icono: 'tshirt' },
+    { id: 'Accesorios', etiqueta: 'Accesorios', icono: 'shaker' },
+    { id: 'Kits', etiqueta: 'Kits', icono: 'gift' },
+    { id: 'Ofertas', etiqueta: 'Ofertas', icono: 'tag' },
   ];
 
-  productosFiltrados: Producto[] = [];
-  categoriaFiltro: string = '';
-  terminoBusqueda: string = '';
-  ordenSeleccionado: string = 'default';
-  soloOfertas: boolean = false;
-  productoSeleccionado: Producto | null = null;
-  productoDetalle: Producto | null = null;
-  carrito: CarritoItem[] = [];
-  mostrarCarrito: boolean = false;
-  metodoPago: string = 'nequi';
-  procesandoPago: boolean = false;
-  pagoExitoso: boolean = false;
-  numeroOrden: string = '';
-
-  // Notificación
-  notificacionVisible: boolean = false;
-  notificacionProducto: string = '';
-  private timeoutNotificacion: any = null;
-
-  // Dropdown "Ordenar por" — sus opciones también viven en el TS
-  mostrarOrdenDropdown: boolean = false;
-  opcionesOrden: OpcionOrden[] = [
-    { valor: 'default', etiqueta: 'Ordenar por', icono: '📋' },
-    { valor: 'precio-asc', etiqueta: 'Menor precio', icono: '⬇️' },
-    { valor: 'precio-desc', etiqueta: 'Mayor precio', icono: '⬆️' },
-    { valor: 'nombre', etiqueta: 'Nombre A-Z', icono: '🔤' }
+  readonly opcionesOrden = [
+    { valor: 'destacados', etiqueta: 'Destacados' },
+    { valor: 'precio-asc', etiqueta: 'Precio: menor a mayor' },
+    { valor: 'precio-desc', etiqueta: 'Precio: mayor a menor' },
+    { valor: 'rating', etiqueta: 'Mejor valorados' },
+    { valor: 'nombre', etiqueta: 'Nombre A-Z' },
   ];
 
-  // Datos de pago
-  datosPago: DatosPago = {
-    nombre: '',
-    email: '',
-    telefono: '',
-    numeroTarjeta: '',
-    nombreTarjeta: '',
-    vencimiento: '',
-    cvv: '',
-    tipoDocumento: 'CC',
-    numeroDocumento: '',
-    banco: ''
-  };
+  readonly metodosPago: { id: MetodoPago; nombre: string; sub: string }[] = [
+    { id: 'nequi', nombre: 'Nequi', sub: 'Pago móvil' },
+    { id: 'daviplata', nombre: 'Daviplata', sub: 'Billetera' },
+    { id: 'tarjeta', nombre: 'Tarjeta', sub: 'Crédito o débito' },
+    { id: 'pse', nombre: 'PSE', sub: 'Débito bancario' },
+    { id: 'paypal', nombre: 'PayPal', sub: 'Internacional' },
+    { id: 'efecty', nombre: 'Efecty', sub: 'Punto físico' },
+  ];
 
-  categorias = ['Suplemento', 'Implemento', 'Ropa deportiva'];
+  readonly bancos = [
+    'Bancolombia', 'Banco de Bogotá', 'Davivienda', 'BBVA Colombia',
+    'Banco de Occidente', 'Banco Popular', 'Scotiabank Colpatria', 'Banco AV Villas', 'Nu Colombia',
+  ];
 
-  get totalProductos(): number {
-    return this.productos.length;
-  }
+  // ---------- Estado de catálogo ----------
+  categoriaActiva: FiltroCategoria = 'Todo';
+  terminoBusqueda = '';
+  orden = 'destacados';
+  productosFiltrados: ProductoTienda[] = [];
 
-  get productosEnOferta(): number {
-    return this.productos.filter(p => p.oferta).length;
-  }
+  // ---------- Imágenes con error ----------
+  private imagenesFallidas = new Set<string>();
 
-  get productosEnStock(): number {
-    return this.productos.filter(p => p.stock > 0).length;
-  }
+  // ---------- Ficha de producto ----------
+  productoDetalle: ProductoTienda | null = null;
+  seleccion: Record<string, string> = {};
+  cantidadDetalle = 1;
+  seccionAbierta: 'destacados' | 'uso' | 'specs' | null = 'destacados';
 
-  get etiquetaOrdenActual(): string {
-    const opcion = this.opcionesOrden.find(o => o.valor === this.ordenSeleccionado);
-    return opcion ? opcion.etiqueta : 'Ordenar por';
-  }
+  // ---------- Bolsa ----------
+  bolsa: ItemBolsa[] = [];
+  bolsaAbierta = false;
+  pasoBolsa: PasoBolsa = 'bolsa';
 
-  get iconoOrdenActual(): string {
-    const opcion = this.opcionesOrden.find(o => o.valor === this.ordenSeleccionado);
-    return opcion ? opcion.icono : '📋';
-  }
+  // ---------- Pago ----------
+  metodoPago: MetodoPago = 'nequi';
+  datosPago: DatosPago = this.datosPagoVacios();
+  procesandoPago = false;
+  errorPago = '';
+  numeroOrden = '';
+  totalPagado = 0;
 
-  /** Indica si hay alguna ventana modal abierta (ficha, guía o checkout). */
-  get hayModalAbierto(): boolean {
-    return this.mostrarCarrito || !!this.productoDetalle || !!this.productoSeleccionado;
-  }
+  // ---------- Toast ----------
+  toastVisible = false;
+  toastTexto = '';
+  private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   private bloqueoScrollActivo = false;
 
-  ngOnInit() {
+  // =====================================================================
+  // Ciclo de vida
+  // =====================================================================
+  ngOnInit(): void {
+    this.restaurarBolsa();
     this.aplicarFiltros();
   }
 
-  /**
-   * Sincroniza el bloqueo de scroll del documento con el estado de los modales:
-   * mientras el checkout (o cualquier modal) está abierto, la página de fondo
-   * no se desplaza y la barra de navegación no se superpone al modal.
-   */
   ngDoCheck(): void {
     const abierto = this.hayModalAbierto;
     if (abierto !== this.bloqueoScrollActivo) {
@@ -327,6 +143,11 @@ export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
 
   ngOnDestroy(): void {
     this.aplicarBloqueoScroll(false);
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+  }
+
+  get hayModalAbierto(): boolean {
+    return this.bolsaAbierta || !!this.productoDetalle;
   }
 
   private aplicarBloqueoScroll(activo: boolean): void {
@@ -345,256 +166,468 @@ export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
     }
   }
 
-  // ===== DROPDOWN ORDENAR =====
-  toggleOrdenDropdown(): void {
-    this.mostrarOrdenDropdown = !this.mostrarOrdenDropdown;
+  // =====================================================================
+  // Secciones curadas
+  // =====================================================================
+  get loUltimo(): ProductoTienda[] {
+    return this.productos.filter((p) => p.etiqueta === 'Nuevo' || p.etiqueta === 'Edición limitada' || p.etiqueta === 'Más vendido').slice(0, 10);
   }
 
-  cerrarOrdenDropdown(): void {
-    this.mostrarOrdenDropdown = false;
+  get kits(): ProductoTienda[] {
+    return this.productos.filter((p) => p.categoria === 'Kits');
   }
 
-  seleccionarOrden(valor: string): void {
-    this.ordenSeleccionado = valor;
-    this.mostrarOrdenDropdown = false;
+  contarCategoria(id: FiltroCategoria): number {
+    if (id === 'Todo') return this.productos.length;
+    if (id === 'Ofertas') return this.productos.filter((p) => !!p.precioAntes).length;
+    return this.productos.filter((p) => p.categoria === id).length;
+  }
+
+  productoPortada(id: FiltroCategoria): ProductoTienda {
+    const mapa: Record<string, string> = {
+      Todo: 'whey-isolate', Suplementos: 'creatina', Fuerza: 'kettlebell', Ropa: 'hoodie',
+      Accesorios: 'shaker', Kits: 'kit-volumen', Ofertas: 'mass-gainer',
+    };
+    return this.productos.find((p) => p.slug === mapa[id]) ?? this.productos[0];
+  }
+
+  // =====================================================================
+  // Filtros
+  // =====================================================================
+  seleccionarCategoria(id: FiltroCategoria, desplazar = true): void {
+    this.categoriaActiva = id;
     this.aplicarFiltros();
-  }
-
-  // ===== FILTROS =====
-  filtrar(categoria: string): void {
-    this.categoriaFiltro = categoria;
-    this.aplicarFiltros();
-  }
-
-  toggleSoloOfertas(): void {
-    this.soloOfertas = !this.soloOfertas;
-    this.aplicarFiltros();
+    if (desplazar && typeof document !== 'undefined') {
+      document.getElementById('st-catalogo')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   limpiarFiltros(): void {
-    this.categoriaFiltro = '';
+    this.categoriaActiva = 'Todo';
     this.terminoBusqueda = '';
-    this.ordenSeleccionado = 'default';
-    this.soloOfertas = false;
+    this.orden = 'destacados';
     this.aplicarFiltros();
   }
 
-  contarPorCategoria(categoria: string): number {
-    if (!categoria) return this.productos.length;
-    return this.productos.filter(p => p.categoria === categoria).length;
-  }
-
   aplicarFiltros(): void {
-    let filtrados = [...this.productos];
+    let lista = [...this.productos];
 
-    if (this.categoriaFiltro) {
-      filtrados = filtrados.filter(p => p.categoria === this.categoriaFiltro);
+    if (this.categoriaActiva === 'Ofertas') {
+      lista = lista.filter((p) => !!p.precioAntes);
+    } else if (this.categoriaActiva !== 'Todo') {
+      lista = lista.filter((p) => p.categoria === this.categoriaActiva);
     }
 
-    if (this.soloOfertas) {
-      filtrados = filtrados.filter(p => p.oferta);
-    }
-
-    if (this.terminoBusqueda.trim()) {
-      const termino = this.terminoBusqueda.toLowerCase().trim();
-      filtrados = filtrados.filter(p =>
-        p.nombre.toLowerCase().includes(termino) ||
-        p.descripcion.toLowerCase().includes(termino)
+    const termino = this.normalizar(this.terminoBusqueda);
+    if (termino) {
+      lista = lista.filter((p) =>
+        this.normalizar(`${p.nombre} ${p.subtitulo} ${p.descripcion} ${p.categoria} ${p.destacados.join(' ')}`).includes(termino),
       );
     }
 
-    switch (this.ordenSeleccionado) {
-      case 'precio-asc': filtrados.sort((a, b) => a.precio - b.precio); break;
-      case 'precio-desc': filtrados.sort((a, b) => b.precio - a.precio); break;
-      case 'nombre': filtrados.sort((a, b) => a.nombre.localeCompare(b.nombre)); break;
+    switch (this.orden) {
+      case 'precio-asc': lista.sort((a, b) => a.precio - b.precio); break;
+      case 'precio-desc': lista.sort((a, b) => b.precio - a.precio); break;
+      case 'rating': lista.sort((a, b) => b.rating - a.rating || b.resenas - a.resenas); break;
+      case 'nombre': lista.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')); break;
       default: break;
     }
 
-    this.productosFiltrados = filtrados;
+    this.productosFiltrados = lista;
   }
 
-  // ===== CARRITO =====
-  agregarAlCarrito(producto: Producto): void {
-    if (producto.stock <= 0) return;
-
-    const item = this.carrito.find(c => c.producto.id === producto.id);
-    if (item) {
-      if (item.cantidad < producto.stock) {
-        item.cantidad++;
-      }
-    } else {
-      this.carrito.push({ producto, cantidad: 1 });
-    }
-
-    this.mostrarNotificacion(producto.nombre);
+  private normalizar(texto: string): string {
+    return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   }
 
-  eliminarDelCarrito(productoId: number): void {
-    this.carrito = this.carrito.filter(c => c.producto.id !== productoId);
+  // =====================================================================
+  // Carruseles horizontales
+  // =====================================================================
+  desplazar(rail: HTMLElement, direccion: 1 | -1): void {
+    rail.scrollBy({ left: direccion * Math.max(rail.clientWidth * 0.8, 320), behavior: 'smooth' });
   }
 
-  actualizarCantidad(productoId: number, cambio: number): void {
-    const item = this.carrito.find(c => c.producto.id === productoId);
-    if (item) {
-      const nueva = item.cantidad + cambio;
-      if (nueva <= 0) {
-        this.eliminarDelCarrito(productoId);
-      } else if (nueva <= item.producto.stock) {
-        item.cantidad = nueva;
-      }
-    }
+  // =====================================================================
+  // Imágenes
+  // =====================================================================
+  rutaImagen(p: ProductoTienda): string {
+    return p.imagenUrl?.trim() || `assets/store/${p.slug}.jpg`;
   }
 
-  toggleCarrito(): void {
-    this.mostrarCarrito = !this.mostrarCarrito;
-    if (this.mostrarCarrito) {
-      this.pagoExitoso = false;
-    }
+  esFotoOscura(slug: string): boolean {
+    return slug === 'mancuernas-ajustables';
   }
 
-  // ===== NOTIFICACIÓN =====
-  mostrarNotificacion(nombre: string): void {
-    this.notificacionProducto = nombre;
-    this.notificacionVisible = true;
-
-    if (this.timeoutNotificacion) {
-      clearTimeout(this.timeoutNotificacion);
-    }
-
-    this.timeoutNotificacion = setTimeout(() => {
-      this.notificacionVisible = false;
-    }, 3000);
+  productosDeCombo(p: ProductoTienda): ProductoTienda[] {
+    if (!p.incluyeSlugs?.length) return [];
+    return p.incluyeSlugs
+      .map((slug) => this.productos.find((item) => item.slug === slug))
+      .filter((item): item is ProductoTienda => !!item);
   }
 
-  cerrarNotificacion(): void {
-    this.notificacionVisible = false;
-    if (this.timeoutNotificacion) {
-      clearTimeout(this.timeoutNotificacion);
+  porcentajeDescuento(p: ProductoTienda): number {
+    if (!p.precioAntes || p.precioAntes <= p.precio) return 0;
+    return Math.round(((p.precioAntes - p.precio) / p.precioAntes) * 100);
+  }
+
+  imagenLista(slug: string): boolean {
+    return !this.imagenesFallidas.has(slug);
+  }
+
+  marcarImagen(slug: string, ok: boolean): void {
+    if (ok) this.imagenesFallidas.delete(slug);
+    else this.imagenesFallidas.add(slug);
+  }
+
+  // =====================================================================
+  // Ficha de producto
+  // =====================================================================
+  abrirProducto(p: ProductoTienda): void {
+    this.productoDetalle = p;
+    this.cantidadDetalle = 1;
+    this.seccionAbierta = 'destacados';
+    this.seleccion = {};
+    for (const op of p.opciones) {
+      this.seleccion[op.nombre] = op.valores[0]?.etiqueta ?? '';
     }
   }
 
-  // ===== DETALLE PRODUCTO =====
-  verDetalle(producto: Producto): void {
-    this.productoDetalle = producto;
-  }
-
-  cerrarDetalle(): void {
+  cerrarProducto(): void {
     this.productoDetalle = null;
   }
 
-  // ===== PAGO =====
+  elegirOpcion(op: OpcionProducto, valor: string): void {
+    this.seleccion = { ...this.seleccion, [op.nombre]: valor };
+  }
+
+  alternarSeccion(s: 'destacados' | 'uso' | 'specs'): void {
+    this.seccionAbierta = this.seccionAbierta === s ? null : s;
+  }
+
+  cambiarCantidadDetalle(delta: number): void {
+    if (!this.productoDetalle) return;
+    const max = Math.max(this.productoDetalle.stock, 1);
+    this.cantidadDetalle = Math.min(Math.max(this.cantidadDetalle + delta, 1), max);
+  }
+
+  precioDesde(p: ProductoTienda): number {
+    return p.precio;
+  }
+
+  tieneVariacionPrecio(p: ProductoTienda): boolean {
+    return p.opciones.some((op) => op.valores.some((v) => (v.delta ?? 0) > 0));
+  }
+
+  precioConSeleccion(p: ProductoTienda, seleccion: Record<string, string>): number {
+    let total = p.precio;
+    for (const op of p.opciones) {
+      const valor = op.valores.find((v) => v.etiqueta === seleccion[op.nombre]);
+      total += valor?.delta ?? 0;
+    }
+    return total;
+  }
+
+  precioAntesConSeleccion(p: ProductoTienda, seleccion: Record<string, string>): number | null {
+    if (!p.precioAntes) return null;
+    return p.precioAntes + (this.precioConSeleccion(p, seleccion) - p.precio);
+  }
+
+  get precioDetalle(): number {
+    return this.productoDetalle ? this.precioConSeleccion(this.productoDetalle, this.seleccion) : 0;
+  }
+
+  coloresDe(p: ProductoTienda): string[] {
+    const op = p.opciones.find((o) => o.nombre === 'Color');
+    return op ? op.valores.map((v) => v.color ?? '#888') : [];
+  }
+
+  tituloOpcion(nombre: string): string {
+    const textos: Record<string, string> = {
+      Sabor: 'Sabor. ¿Cuál se te antoja?',
+      Tamaño: 'Tamaño. ¿Cuánto necesitas?',
+      Talla: 'Talla. Encuentra tu ajuste.',
+      Color: 'Color. Elige tu estilo.',
+      Peso: 'Peso. Elige tu carga.',
+    };
+    return textos[nombre] ?? nombre;
+  }
+
+  estrellas(rating: number): number[] {
+    return [1, 2, 3, 4, 5].map((i) => Math.max(0, Math.min(1, rating - (i - 1))));
+  }
+
+  // =====================================================================
+  // Bolsa
+  // =====================================================================
+  private claveItem(slug: string, seleccion: Record<string, string>): string {
+    const partes = Object.keys(seleccion).sort().map((k) => `${k}:${seleccion[k]}`);
+    return `${slug}|${partes.join('|')}`;
+  }
+
+  productoDe(item: ItemBolsa): ProductoTienda | undefined {
+    return this.productos.find((p) => p.slug === item.slug);
+  }
+
+  precioItem(item: ItemBolsa): number {
+    const p = this.productoDe(item);
+    return p ? this.precioConSeleccion(p, item.seleccion) : 0;
+  }
+
+  descripcionSeleccion(item: ItemBolsa): string {
+    return Object.values(item.seleccion).filter(Boolean).join(' · ');
+  }
+
+  agregarDesdeDetalle(): void {
+    const p = this.productoDetalle;
+    if (!p || p.stock <= 0) return;
+    this.agregar(p, { ...this.seleccion }, this.cantidadDetalle);
+    this.cerrarProducto();
+  }
+
+  agregarRapido(p: ProductoTienda, evento?: Event): void {
+    evento?.stopPropagation();
+    if (p.stock <= 0) return;
+    if (p.opciones.length > 0) {
+      this.abrirProducto(p);
+      return;
+    }
+    this.agregar(p, {}, 1);
+  }
+
+  private agregar(p: ProductoTienda, seleccion: Record<string, string>, cantidad: number): void {
+    const clave = this.claveItem(p.slug, seleccion);
+    const existente = this.bolsa.find((i) => i.clave === clave);
+    const enBolsa = this.unidadesEnBolsa(p.slug);
+    const disponible = Math.max(p.stock - enBolsa, 0);
+    const aSumar = Math.min(cantidad, disponible);
+    if (aSumar <= 0) {
+      this.mostrarToast(`No hay más unidades disponibles de ${p.nombre}`);
+      return;
+    }
+    if (existente) existente.cantidad += aSumar;
+    else this.bolsa.push({ clave, slug: p.slug, seleccion, cantidad: aSumar });
+    this.guardarBolsa();
+    this.mostrarToast(`${p.nombre} se añadió a tu bolsa`);
+  }
+
+  private unidadesEnBolsa(slug: string): number {
+    return this.bolsa.filter((i) => i.slug === slug).reduce((s, i) => s + i.cantidad, 0);
+  }
+
+  cambiarCantidad(item: ItemBolsa, delta: number): void {
+    const p = this.productoDe(item);
+    if (!p) return;
+    const nueva = item.cantidad + delta;
+    if (nueva <= 0) {
+      this.quitar(item);
+      return;
+    }
+    if (delta > 0 && this.unidadesEnBolsa(item.slug) >= p.stock) return;
+    item.cantidad = nueva;
+    this.guardarBolsa();
+  }
+
+  quitar(item: ItemBolsa): void {
+    this.bolsa = this.bolsa.filter((i) => i.clave !== item.clave);
+    this.guardarBolsa();
+  }
+
+  get unidadesBolsa(): number {
+    return this.bolsa.reduce((s, i) => s + i.cantidad, 0);
+  }
+
+  get subtotal(): number {
+    return this.bolsa.reduce((s, i) => s + this.precioItem(i) * i.cantidad, 0);
+  }
+
+  get ahorro(): number {
+    return this.bolsa.reduce((s, i) => {
+      const p = this.productoDe(i);
+      if (!p) return s;
+      const antes = this.precioAntesConSeleccion(p, i.seleccion);
+      return antes ? s + (antes - this.precioItem(i)) * i.cantidad : s;
+    }, 0);
+  }
+
+  get envio(): number {
+    return this.subtotal === 0 || this.subtotal >= UMBRAL_ENVIO_GRATIS ? 0 : COSTO_ENVIO;
+  }
+
+  get total(): number {
+    return this.subtotal + this.envio;
+  }
+
+  get faltaEnvioGratis(): number {
+    return Math.max(UMBRAL_ENVIO_GRATIS - this.subtotal, 0);
+  }
+
+  get progresoEnvio(): number {
+    return Math.min((this.subtotal / UMBRAL_ENVIO_GRATIS) * 100, 100);
+  }
+
+  abrirBolsa(): void {
+    this.bolsaAbierta = true;
+    if (this.pasoBolsa === 'exito') this.pasoBolsa = 'bolsa';
+    this.errorPago = '';
+  }
+
+  cerrarBolsa(): void {
+    if (this.procesandoPago) return;
+    this.bolsaAbierta = false;
+    if (this.pasoBolsa === 'exito') this.pasoBolsa = 'bolsa';
+  }
+
+  irAPago(): void {
+    if (this.bolsa.length === 0) return;
+    this.pasoBolsa = 'pago';
+    this.errorPago = '';
+  }
+
+  volverABolsa(): void {
+    if (this.procesandoPago) return;
+    this.pasoBolsa = 'bolsa';
+  }
+
+  private guardarBolsa(): void {
+    try {
+      localStorage.setItem(STORAGE_BOLSA, JSON.stringify(this.bolsa));
+    } catch {
+      /* almacenamiento no disponible */
+    }
+  }
+
+  private restaurarBolsa(): void {
+    try {
+      const crudo = localStorage.getItem(STORAGE_BOLSA);
+      if (!crudo) return;
+      const items = JSON.parse(crudo) as ItemBolsa[];
+      this.bolsa = Array.isArray(items)
+        ? items.filter((i) => i && typeof i.slug === 'string' && i.cantidad > 0 && this.productos.some((p) => p.slug === i.slug && p.stock > 0))
+        : [];
+    } catch {
+      this.bolsa = [];
+    }
+  }
+
+  // =====================================================================
+  // Pago
+  // =====================================================================
+  private datosPagoVacios(): DatosPago {
+    return {
+      nombre: '', email: '', telefono: '', numeroTarjeta: '', nombreTarjeta: '',
+      vencimiento: '', cvv: '', tipoDocumento: 'CC', numeroDocumento: '', banco: '',
+    };
+  }
+
+  private correoValido(correo: string): boolean {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim());
+  }
+
+  formatearTarjeta(): void {
+    const digitos = this.datosPago.numeroTarjeta.replace(/\D/g, '').slice(0, 16);
+    this.datosPago.numeroTarjeta = digitos.replace(/(\d{4})(?=\d)/g, '$1 ');
+  }
+
+  formatearVencimiento(): void {
+    const d = this.datosPago.vencimiento.replace(/\D/g, '').slice(0, 4);
+    this.datosPago.vencimiento = d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+  }
+
   get pagoValido(): boolean {
     const d = this.datosPago;
-
     switch (this.metodoPago) {
       case 'nequi':
       case 'daviplata':
         return /^3\d{9}$/.test(d.telefono) && d.nombre.trim().length > 3;
       case 'paypal':
-        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email) && d.nombre.trim().length > 3;
+        return this.correoValido(d.email) && d.nombre.trim().length > 3;
       case 'tarjeta':
         return d.numeroTarjeta.replace(/\s/g, '').length === 16 &&
-               d.nombreTarjeta.trim().length > 3 &&
-               /^\d{2}\/\d{2}$/.test(d.vencimiento) &&
-               d.cvv.length >= 3 &&
-               /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email);
+          d.nombreTarjeta.trim().length > 3 &&
+          /^(0[1-9]|1[0-2])\/\d{2}$/.test(d.vencimiento) &&
+          /^\d{3,4}$/.test(d.cvv) &&
+          this.correoValido(d.email);
       case 'pse':
-        return d.banco !== '' && d.numeroDocumento.trim().length >= 6 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email);
+        return d.banco !== '' && d.numeroDocumento.trim().length >= 6 && this.correoValido(d.email);
       case 'efecty':
-        return d.numeroDocumento.trim().length >= 6 && d.nombre.trim().length > 3 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email);
+        return d.numeroDocumento.trim().length >= 6 && d.nombre.trim().length > 3 && this.correoValido(d.email);
       default:
         return false;
     }
   }
 
-  procesarPago(): void {
-    if (this.carrito.length === 0 || this.procesandoPago || !this.pagoValido) return;
+  async procesarPago(): Promise<void> {
+    if (this.bolsa.length === 0 || this.procesandoPago || !this.pagoValido) return;
 
     this.procesandoPago = true;
-    const totalOrden = this.totalCarrito;
-    const resumenItems = this.carrito.map((c) => `${c.cantidad}x ${c.producto.nombre}`).join(', ');
-    const datosComprador = { ...this.datosPago };
-    const metodoElegido = this.metodoPago;
+    this.errorPago = '';
 
-    setTimeout(async () => {
-      this.numeroOrden = 'HF-' + Math.floor(100000 + Math.random() * 900000);
-      await this.pagosService.confirmarPagoPasarela({
-        concepto: `Tienda The House Fit (${this.numeroOrden}): ${resumenItems}`,
-        monto: totalOrden,
-        metodoNombre: `Wompi Sandbox · ${metodoElegido.toUpperCase()}`,
-        pasarela: 'Wompi Sandbox',
-        referencia: this.numeroOrden,
-        usuario: datosComprador.nombre || undefined,
-        cedula: datosComprador.numeroDocumento || undefined,
-        correo: datosComprador.email || undefined,
-      });
+    const referencia = 'HF-' + Math.floor(100000 + Math.random() * 900000);
+    const resumen = this.bolsa
+      .map((i) => {
+        const p = this.productoDe(i);
+        const variante = this.descripcionSeleccion(i);
+        return `${i.cantidad}x ${p?.nombre ?? i.slug}${variante ? ` (${variante})` : ''}`;
+      })
+      .join(', ');
+    const monto = this.total;
+    const datos = { ...this.datosPago };
 
-      this.procesandoPago = false;
-      this.pagoExitoso = true;
-      this.carrito = [];
+    // Pequeña espera para simular la autorización de la pasarela
+    await new Promise((r) => setTimeout(r, 1200));
 
-      this.datosPago = {
-        nombre: '',
-        email: '',
-        telefono: '',
-        numeroTarjeta: '',
-        nombreTarjeta: '',
-        vencimiento: '',
-        cvv: '',
-        tipoDocumento: 'CC',
-        numeroDocumento: '',
-        banco: ''
-      };
+    const resultado = await this.pagosService.confirmarPagoPasarela({
+      concepto: `Tienda The House Fit (${referencia}): ${resumen}`,
+      monto,
+      metodoNombre: `Wompi Sandbox · ${this.metodoPago.toUpperCase()}`,
+      pasarela: 'Wompi Sandbox',
+      referencia,
+      usuario: (datos.nombre || datos.nombreTarjeta) || undefined,
+      cedula: datos.numeroDocumento || undefined,
+      correo: datos.email || undefined,
+    });
 
-      setTimeout(() => {
-        this.pagoExitoso = false;
-        this.mostrarCarrito = false;
-      }, 4000);
-    }, 2000);
+    this.procesandoPago = false;
+
+    if (typeof resultado === 'string') {
+      this.errorPago = resultado || 'No pudimos procesar el pago. Inténtalo de nuevo.';
+      return;
+    }
+
+    this.numeroOrden = referencia;
+    this.totalPagado = monto;
+    this.bolsa = [];
+    this.guardarBolsa();
+    this.datosPago = this.datosPagoVacios();
+    this.pasoBolsa = 'exito';
   }
 
-  // ===== GUÍA =====
-  verGuia(producto: Producto): void {
-    this.productoSeleccionado = producto;
+  // =====================================================================
+  // Toast
+  // =====================================================================
+  private mostrarToast(texto: string): void {
+    this.toastTexto = texto;
+    this.toastVisible = true;
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => (this.toastVisible = false), 3200);
   }
 
-  cerrarGuia(): void {
-    this.productoSeleccionado = null;
+  cerrarToast(): void {
+    this.toastVisible = false;
   }
 
-  // ===== GETTERS =====
-  get totalCarrito(): number {
-    return this.carrito.reduce((sum, item) => sum + (item.producto.precio * item.cantidad), 0);
-  }
-
-  get totalItemsCarrito(): number {
-    return this.carrito.reduce((sum, item) => sum + item.cantidad, 0);
-  }
-
-  get carritoVacio(): boolean {
-    return this.carrito.length === 0;
-  }
-
-  // ===== UTILIDADES =====
+  // =====================================================================
+  // Utilidades
+  // =====================================================================
   formatearPrecio(valor: number): string {
     return valor.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
   }
 
-  getPorcentajeStock(producto: Producto): number {
-    return Math.min((producto.stock / producto.stockMaximo) * 100, 100);
+  trackProducto(_: number, p: ProductoTienda): string {
+    return p.slug;
   }
 
-  getImagenUrl(nombreImagen: string): string {
-    const imagenes: { [key: string]: string } = {
-      'proteina.png': 'https://http2.mlstatic.com/D_NQ_NP_2X_701814-MLC31212027299_062019-F.jpg',
-      'guantes.png': 'https://tse1.mm.bing.net/th/id/OIP.7Q6RRJL6LYe18ZRqGA5CoQHaHa?r=0&rs=1&pid=ImgDetMain&o=7&rm=3',
-      'creatina.png': 'https://down-br.img.susercontent.com/file/sg-11134201-7rccx-lqyuf42z2ejtd1',
-      'camiseta.png': 'https://tse4.mm.bing.net/th/id/OIP.yaAm_bw4C4UvCK7wGA2TxgHaHa?r=0&rs=1&pid=ImgDetMain&o=7&rm=3',
-      'banda.png': 'https://m.media-amazon.com/images/I/81E+06+X0ZL._AC_SL1486_.jpg',
-      'mochila.png': 'https://m.media-amazon.com/images/I/71vyCl5iKaL.jpg',
-      'barra-proteina.png': 'https://tse3.mm.bing.net/th/id/OIP.um_P2RE0yszkyMAC--aDGgHaEl?r=0&rs=1&pid=ImgDetMain&o=7&rm=3',
-      'tennis.png': 'https://tse2.mm.bing.net/th/id/OIP.gcwCCbC66G5mjayWFfo-8AHaHa?r=0&rs=1&pid=ImgDetMain&o=7&rm=3'
-    };
-    return imagenes[nombreImagen] || 'https://via.placeholder.com/400x300/f0f0f0/ccc?text=Producto';
+  trackItem(_: number, i: ItemBolsa): string {
+    return i.clave;
   }
 }

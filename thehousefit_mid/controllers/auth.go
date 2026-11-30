@@ -513,17 +513,18 @@ func generarCodigo() (string, error) {
 }
 
 func mandarCodigo(correo string, codigo string, nombre string) error {
+	enConsola := beego.BConfig.RunMode == "dev" && beego.AppConfig.DefaultBool("codigos_en_consola", false)
+	if enConsola {
+		fmt.Printf("Código de desarrollo para %s: %s\n", correo, codigo)
+	}
+
 	if !beego.AppConfig.DefaultBool("enviar_correo", false) {
-		if beego.BConfig.RunMode == "dev" && beego.AppConfig.DefaultBool("codigos_en_consola", false) {
-			fmt.Printf("Código de desarrollo para %s: %s\n", correo, codigo)
+		if enConsola {
 			return nil
 		}
 		return fmt.Errorf("el correo de verificación está deshabilitado")
 	}
-	servicioGmail, err := services.NuevoServicioGmail()
-	if err != nil {
-		return err
-	}
+
 	plantilla, err := os.ReadFile("templates/correo_codigo.html")
 	if err != nil {
 		return err
@@ -536,9 +537,138 @@ func mandarCodigo(correo string, codigo string, nombre string) error {
 
 	cuerpo := strings.ReplaceAll(string(plantilla), "{{CODIGO}}", codigo)
 	cuerpo = strings.ReplaceAll(cuerpo, "{{SALUDO}}", saludo)
+	asunto := "Tu código de verificación · The House Fit"
 
-	_, err = servicioGmail.EnviarCorreo(correo, "Tu código de The House Fit", cuerpo, nil)
+	if services.ObtenerConfigSMTP().Configurado() {
+		return services.EnviarCorreoSMTP(correo, asunto, cuerpo)
+	}
+
+	servicioGmail, err := services.NuevoServicioGmail()
+	if err != nil {
+		return err
+	}
+	_, err = servicioGmail.EnviarCorreo(correo, asunto, cuerpo, nil)
 	return err
+}
+
+// GET /api/v1/auth/oauth/config
+func (c *AuthController) OAuthConfig() {
+	responder(&c.Controller, 200, services.ObtenerConfigOAuthPublica())
+}
+
+// POST /api/v1/auth/oauth/google
+func (c *AuthController) LoginGoogle() {
+	var solicitud models.SolicitudOAuthGoogle
+	if !leerCuerpo(&c.Controller, &solicitud) {
+		return
+	}
+
+	var (
+		identidad *services.IdentidadOAuth
+		err       error
+	)
+	switch {
+	case strings.TrimSpace(solicitud.Credential) != "":
+		identidad, err = services.VerificarGoogleIDToken(strings.TrimSpace(solicitud.Credential))
+	case strings.TrimSpace(solicitud.AccessToken) != "":
+		identidad, err = services.VerificarGoogleAccessToken(strings.TrimSpace(solicitud.AccessToken))
+	default:
+		responderError(&c.Controller, 400, "Falta el token de autenticación de Google.")
+		return
+	}
+
+	if err != nil {
+		responderError(&c.Controller, 401, err.Error())
+		return
+	}
+
+	autenticarConOAuth(&c.Controller, identidad)
+}
+
+// POST /api/v1/auth/oauth/apple
+func (c *AuthController) LoginApple() {
+	var solicitud models.SolicitudOAuthApple
+	if !leerCuerpo(&c.Controller, &solicitud) {
+		return
+	}
+
+	if strings.TrimSpace(solicitud.IdToken) == "" {
+		responderError(&c.Controller, 400, "Falta el idToken de Apple.")
+		return
+	}
+
+	identidad, err := services.VerificarAppleIDToken(strings.TrimSpace(solicitud.IdToken), solicitud.Nombre)
+	if err != nil {
+		responderError(&c.Controller, 401, err.Error())
+		return
+	}
+
+	autenticarConOAuth(&c.Controller, identidad)
+}
+
+func autenticarConOAuth(c *beego.Controller, identidad *services.IdentidadOAuth) {
+	correo := limpiarCorreo(identidad.Correo)
+	usuario, err := buscarUsuarioPorCorreo(correo)
+	if err != nil {
+		errorCrud(c, err)
+		return
+	}
+
+	crud := services.NuevoServicioCrud()
+	if usuario == nil {
+		secretoAleatorio := make([]byte, 32)
+		if _, err := rand.Read(secretoAleatorio); err != nil {
+			responderError(c, 500, "No se pudo inicializar la cuenta social.")
+			return
+		}
+		hash, err := bcrypt.GenerateFromPassword(secretoAleatorio, bcrypt.DefaultCost)
+		if err != nil {
+			responderError(c, 500, "No se pudo proteger la cuenta social.")
+			return
+		}
+
+		nuevo := models.Usuario{
+			Nombre:           identidad.Nombre,
+			Correo:           correo,
+			Password:         string(hash),
+			Rol:              "Usuario",
+			CorreoVerificado: true,
+			FotoPerfil:       identidad.FotoPerfil,
+		}
+		if err := crud.Crear("usuarios", nuevo, nil); err != nil {
+			errorCrud(c, err)
+			return
+		}
+		usuario, err = buscarUsuarioPorCorreo(correo)
+		if err != nil {
+			errorCrud(c, err)
+			return
+		}
+		if usuario == nil {
+			responderError(c, 500, "No se pudo recuperar la cuenta recién creada.")
+			return
+		}
+	} else {
+		cambios := map[string]interface{}{}
+		if !usuario.CorreoVerificado {
+			cambios["correoVerificado"] = true
+			usuario.CorreoVerificado = true
+		}
+		if strings.TrimSpace(usuario.FotoPerfil) == "" && identidad.FotoPerfil != "" {
+			cambios["fotoPerfil"] = identidad.FotoPerfil
+			usuario.FotoPerfil = identidad.FotoPerfil
+		}
+		if len(cambios) > 0 {
+			_ = crud.Actualizar("usuarios", strconv.Itoa(usuario.Id), cambios, nil)
+		}
+	}
+
+	respuesta, err := armarSesion(usuario)
+	if err != nil {
+		responderError(c, 500, "No se pudo crear el token de sesión.")
+		return
+	}
+	responder(c, 200, respuesta)
 }
 
 // GET /api/v1/apk/TheHouseFit.apk

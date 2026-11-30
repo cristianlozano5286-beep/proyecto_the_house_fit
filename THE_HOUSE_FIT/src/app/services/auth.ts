@@ -52,6 +52,26 @@ export class AuthService {
     }
   }
 
+  async iniciarSesionGoogle(payload: { credential?: string; accessToken?: string }): Promise<string | null> {
+    try {
+      const respuesta = await this.api.crear<RespuestaSesion>('/auth/oauth/google', payload);
+      this.guardarSesion(respuesta);
+      return null;
+    } catch (error) {
+      return mensajeDeError(error);
+    }
+  }
+
+  async iniciarSesionApple(payload: { idToken: string; nombre?: string }): Promise<string | null> {
+    try {
+      const respuesta = await this.api.crear<RespuestaSesion>('/auth/oauth/apple', payload);
+      this.guardarSesion(respuesta);
+      return null;
+    } catch (error) {
+      return mensajeDeError(error);
+    }
+  }
+
   guardarSesion(respuesta: RespuestaSesion): void {
     const correoKey = respuesta.usuario?.correo?.trim().toLowerCase() ?? '';
     const fotoGuardadaLocal = correoKey
