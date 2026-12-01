@@ -1,5 +1,5 @@
 @if (rutina; as r) {
-<div class="workout-player-shell">
+<div class="workout-player-shell" [class.has-floating-dock]="mostrarFloatingDock">
   <!-- 1. CABECERA DE SESIÓN CON ANILLO SEMÁNTICO DE PROGRESO Y CRONÓMETRO -->
   <section class="session-header-band">
     <div class="session-header-inner">
@@ -59,7 +59,7 @@
         </div>
 
         <!-- Columna derecha: Anillo de progreso + Temporizador de descanso -->
-        <aside class="session-cockpit-card" aria-label="Control de sesión en vivo">
+        <aside #sessionCockpitCard class="session-cockpit-card" aria-label="Control de sesión en vivo">
           <div class="cockpit-top-row">
             <!-- Semántica <progress> styled as conic progress ring -->
             <div class="progress-ring-wrapper">
@@ -172,7 +172,7 @@
               }})</span>
             } @else {
             <span class="badge-icon" aria-hidden="true">▶</span>
-            <span>Técnica</span>
+            <span>Ver movimiento</span>
             }
           </span>
           }
@@ -218,7 +218,7 @@
           <!-- Clave técnica expandible -->
           <button type="button" class="cue-toggle-btn" (click)="toggleTecnica($event, i)"
             [attr.aria-expanded]="tecnicaAbierta(i)">
-            <span>{{ tecnicaAbierta(i) ? 'Ocultar clave técnica' : 'Ver clave técnica' }}</span>
+            <span>{{ tecnicaAbierta(i) ? 'Ocultar tip biomecánico' : 'Ver tip biomecánico' }}</span>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
               stroke-linecap="round" [class.rotated]="tecnicaAbierta(i)" aria-hidden="true">
               <polyline points="6 9 12 15 18 9" />
@@ -255,6 +255,28 @@
       }
     </div>
 
+    @if (porcentajeProgreso === 100) {
+    <section class="session-complete-banner" role="status" aria-live="polite">
+      <div class="complete-banner-copy">
+        <span class="complete-badge">✓ SESIÓN COMPLETADA AL 100%</span>
+        <h3>¡Excelente trabajo! Has completado esta rutina</h3>
+        <div class="complete-metrics-row">
+          <span><strong>Ejercicios:</strong> {{ completadosCount }} de {{ r.ejercicios.length }} listos</span>
+          <span><strong>Tiempo estimado:</strong> ~{{ tiempoEstimadoMin }} min</span>
+          <span><strong>Gasto calórico est.:</strong> ~{{ caloriasEstimadas }} kcal</span>
+        </div>
+      </div>
+      <div class="complete-banner-actions">
+        <button type="button" class="btn-banner-reset" (click)="reiniciarRutinaDesdeBanner()">
+          ↻ Reiniciar rutina
+        </button>
+        <a routerLink="/rutinas" class="btn-banner-catalog">
+          Volver al catálogo de rutinas →
+        </a>
+      </div>
+    </section>
+    }
+
     <!-- 3. OTRAS RUTINAS RELACIONADAS -->
     @if (otrasRutinas.length > 0) {
     <section class="related-routines-band">
@@ -290,6 +312,34 @@
     </section>
     }
   </main>
+
+  @if (mostrarFloatingDock) {
+  <aside class="rest-floating-dock" [class.is-finished]="descansoTerminado()" role="region"
+    aria-label="Temporizador de descanso flotante">
+    <div class="dock-top-row">
+      <strong class="dock-clock">{{ formatoTiempo(tiempoRestante()) }}</strong>
+      <div class="dock-meta">
+        <span class="dock-status">
+          {{ descansoTerminado() ? '¡Descanso terminado!' : (timerActivo() ? 'Descansando' : 'En pausa') }}
+        </span>
+        <span class="dock-progress">{{ completadosCount }}/{{ r.ejercicios.length }} listos</span>
+      </div>
+    </div>
+
+    <div class="dock-actions">
+      <button type="button" class="dock-btn primary" (click)="pausarReanudarTimer()"
+        [attr.aria-label]="timerActivo() ? 'Pausar descanso' : 'Reanudar descanso'">
+        {{ timerActivo() ? '⏸' : '▶' }}
+      </button>
+      <button type="button" class="dock-btn" (click)="reiniciarTimer()" aria-label="Reiniciar descanso">
+        ↻
+      </button>
+      <button type="button" class="dock-btn" (click)="cerrarFloatingDock()" aria-label="Cerrar temporizador flotante">
+        ✕
+      </button>
+    </div>
+  </aside>
+  }
 </div>
 } @else {
 <div class="missing-routine-shell">

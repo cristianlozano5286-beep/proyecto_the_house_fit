@@ -231,6 +231,7 @@
           <div class="sort-field">
             <label for="sortRutinas">Ordenar:</label>
             <select id="sortRutinas" name="orden" [(ngModel)]="orden" (change)="ordenar()">
+              <option value="dificultad">Dificultad progresiva</option>
               <option value="recientes">Más recientes</option>
               <option value="duracion">Menor duración</option>
               <option value="ejercicios">Más ejercicios</option>
@@ -260,6 +261,12 @@
 
               @if (esRecomendada(r, idx)) {
                 <span class="pill-recommended">Recomendada para ti</span>
+              }
+
+              @if (progresoRutina(r) > 0) {
+                <span class="pill-progress" [class.is-complete]="progresoRutina(r) === 100">
+                  {{ progresoRutina(r) === 100 ? 'Completada ✓' : 'En progreso • ' + progresoRutina(r) + '%' }}
+                </span>
               }
             </a>
 

@@ -2,6 +2,7 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
+  HostListener,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -409,6 +410,7 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
   private readonly contenidoService = inject(ContenidoService);
 
   @ViewChild('sessionProgressRing') sessionProgressRingRef?: ElementRef<HTMLProgressElement>;
+  @ViewChild('sessionCockpitCard') sessionCockpitRef?: ElementRef<HTMLElement>;
 
   rutina?: Rutina;
   otrasRutinas: Rutina[] = [];
@@ -421,13 +423,16 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
   readonly tecnicasAbiertas = signal<Set<number>>(new Set([0]));
   readonly filtroEstado = signal<'todos' | 'pendientes' | 'completados'>('todos');
 
-  // Temporizador de descanso integrado
+  // Temporizador de descanso integrado + cápsula flotante
   readonly duracionDescanso = signal(60);
   readonly tiempoRestante = signal(60);
   readonly timerActivo = signal(false);
   readonly descansoTerminado = signal(false);
+  readonly headerTimerOculto = signal(false);
+  readonly sesionTimerIniciada = signal(false);
 
   private timerInterval: ReturnType<typeof setInterval> | null = null;
+  private finDockTimeout: ReturnType<typeof setTimeout> | null = null;
   private secuenciaInterval: ReturnType<typeof setInterval> | null = null;
   private ringObserver: MutationObserver | null = null;
 
@@ -456,13 +461,36 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
 
   ngAfterViewInit(): void {
     this.conectarProgressObserver();
+    this.actualizarVisibilidadHeaderTimer();
   }
 
   ngOnDestroy(): void {
     this.detenerInterval();
+    this.limpiarFinDockTimeout();
     this.detenerDemoMedia();
     this.ringObserver?.disconnect();
     this.ringObserver = null;
+  }
+
+  @HostListener('window:scroll')
+  onWindowScroll(): void {
+    this.actualizarVisibilidadHeaderTimer();
+  }
+
+  private actualizarVisibilidadHeaderTimer(): void {
+    const el = this.sessionCockpitRef?.nativeElement;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    this.headerTimerOculto.set(rect.bottom <= 0);
+  }
+
+  get mostrarFloatingDock(): boolean {
+    return this.sesionTimerIniciada() && this.headerTimerOculto();
+  }
+
+  cerrarFloatingDock(): void {
+    this.limpiarFinDockTimeout();
+    this.sesionTimerIniciada.set(false);
   }
 
   toggleDemoMedia(event: Event, idx: number, totalFrames: number): void {
@@ -585,6 +613,7 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
 
     this.completadosSet.set(copia);
     this.seriesChecked.set(seriesMap);
+    this.ocultarDockSiTermino();
     this.guardarProgresoLocal();
   }
 
@@ -617,6 +646,7 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
     }
     this.completadosSet.set(completados);
     this.ejercicioActivo.set(ejercicioIdx);
+    this.ocultarDockSiTermino();
     this.guardarProgresoLocal();
   }
 
@@ -656,6 +686,15 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
     this.guardarProgresoLocal();
   }
 
+  reiniciarRutinaDesdeBanner(): void {
+    this.completadosSet.set(new Set());
+    this.seriesChecked.set(new Map());
+    this.guardarProgresoLocal();
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
   // Temporizador de descanso interactivo
   formatoTiempo(seg: number): string {
     const mins = Math.floor(seg / 60);
@@ -665,10 +704,12 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
 
   iniciarDescanso(segundos?: number): void {
     const objetivo = segundos ?? this.duracionDescanso();
+    this.limpiarFinDockTimeout();
     this.duracionDescanso.set(objetivo);
     this.tiempoRestante.set(objetivo);
     this.descansoTerminado.set(false);
     this.timerActivo.set(true);
+    this.sesionTimerIniciada.set(true);
     this.detenerInterval();
 
     this.timerInterval = setInterval(() => {
@@ -678,6 +719,7 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
         this.timerActivo.set(false);
         this.descansoTerminado.set(true);
         this.detenerInterval();
+        this.programarOcultarDockFin();
       } else {
         this.tiempoRestante.set(actual - 1);
       }
@@ -694,8 +736,10 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
       this.iniciarDescanso(this.duracionDescanso());
       return;
     }
+    this.limpiarFinDockTimeout();
     this.timerActivo.set(true);
     this.descansoTerminado.set(false);
+    this.sesionTimerIniciada.set(true);
     this.detenerInterval();
     this.timerInterval = setInterval(() => {
       const actual = this.tiempoRestante();
@@ -704,6 +748,7 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
         this.timerActivo.set(false);
         this.descansoTerminado.set(true);
         this.detenerInterval();
+        this.programarOcultarDockFin();
       } else {
         this.tiempoRestante.set(actual - 1);
       }
@@ -712,11 +757,36 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
 
   reiniciarTimer(segundos?: number): void {
     this.detenerInterval();
+    this.limpiarFinDockTimeout();
     this.timerActivo.set(false);
     this.descansoTerminado.set(false);
+    this.sesionTimerIniciada.set(false);
     const val = segundos ?? this.duracionDescanso();
     this.duracionDescanso.set(val);
     this.tiempoRestante.set(val);
+  }
+
+  private programarOcultarDockFin(): void {
+    this.limpiarFinDockTimeout();
+    this.finDockTimeout = setTimeout(() => {
+      this.sesionTimerIniciada.set(false);
+      this.descansoTerminado.set(false);
+    }, 3000);
+  }
+
+  private ocultarDockSiTermino(): void {
+    if (this.descansoTerminado()) {
+      this.limpiarFinDockTimeout();
+      this.sesionTimerIniciada.set(false);
+      this.descansoTerminado.set(false);
+    }
+  }
+
+  private limpiarFinDockTimeout(): void {
+    if (this.finDockTimeout) {
+      clearTimeout(this.finDockTimeout);
+      this.finDockTimeout = null;
+    }
   }
 
   private detenerInterval(): void {

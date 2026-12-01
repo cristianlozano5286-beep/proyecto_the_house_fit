@@ -58,7 +58,7 @@ export class RutinasComponent implements OnInit {
   filtroNivel: string[] = [];
   filtroDuracion: string[] = [];
   textoBusqueda = '';
-  orden = 'recientes';
+  orden = 'dificultad';
 
   rutinas: Rutina[] = [];
   rutinasFiltradas: Rutina[] = [];
@@ -162,12 +162,36 @@ export class RutinasComponent implements OnInit {
   }
 
   ordenar(): void {
-    if (this.orden === 'duracion') {
+    const rangoNivel: Record<string, number> = {
+      Principiante: 1,
+      Intermedio: 2,
+      Avanzado: 3,
+    };
+
+    if (this.orden === 'dificultad') {
+      this.rutinasFiltradas = [...this.rutinasFiltradas].sort((a, b) => {
+        const diff = (rangoNivel[a.nivel] ?? 99) - (rangoNivel[b.nivel] ?? 99);
+        return diff !== 0 ? diff : a.id - b.id;
+      });
+    } else if (this.orden === 'duracion') {
       this.rutinasFiltradas = [...this.rutinasFiltradas].sort((a, b) => a.duracionSemanas - b.duracionSemanas);
     } else if (this.orden === 'ejercicios') {
       this.rutinasFiltradas = [...this.rutinasFiltradas].sort((a, b) => b.ejercicios.length - a.ejercicios.length);
     } else {
       this.rutinasFiltradas = [...this.rutinasFiltradas].sort((a, b) => b.id - a.id);
+    }
+  }
+
+  progresoRutina(r: Rutina): number {
+    if (typeof localStorage === 'undefined' || !r.ejercicios.length) return 0;
+    try {
+      const raw = localStorage.getItem(`thehousefit_rutina_sesion_${r.id}`);
+      if (!raw) return 0;
+      const parsed = JSON.parse(raw);
+      const completados = Array.isArray(parsed?.completados) ? parsed.completados.length : 0;
+      return Math.min(100, Math.round((completados / r.ejercicios.length) * 100));
+    } catch {
+      return 0;
     }
   }
 
