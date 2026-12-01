@@ -1,7 +1,8 @@
 import { Component, DoCheck, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../services/auth';
 import { PagosService } from '../../services/pagos';
 
 interface Producto {
@@ -54,6 +55,8 @@ interface OpcionOrden {
 })
 export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
   private readonly pagosService = inject(PagosService);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
   // 📦 TODA la información de cada producto vive aquí, incluidos sus beneficios.
   // El HTML solo la muestra, nunca la define.
   productos: Producto[] = [
@@ -413,9 +416,25 @@ export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
     this.productosFiltrados = filtrados;
   }
 
+  private redirigirARegistroTienda(): void {
+    this.productoDetalle = null;
+    this.productoSeleccionado = null;
+    this.mostrarCarrito = false;
+    this.bloqueoScrollActivo = false;
+    this.aplicarBloqueoScroll(false);
+    void this.router.navigate(['/register'], {
+      queryParams: { destino: '/tienda', motivo: 'tienda' },
+    });
+  }
+
   // ===== CARRITO =====
   agregarAlCarrito(producto: Producto): void {
     if (producto.stock <= 0) return;
+
+    if (!this.authService.estaAutenticado()) {
+      this.redirigirARegistroTienda();
+      return;
+    }
 
     const item = this.carrito.find(c => c.producto.id === producto.id);
     if (item) {
@@ -508,6 +527,10 @@ export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
   }
 
   procesarPago(): void {
+    if (!this.authService.estaAutenticado()) {
+      this.redirigirARegistroTienda();
+      return;
+    }
     if (this.carrito.length === 0 || this.procesandoPago || !this.pagoValido) return;
 
     this.procesandoPago = true;

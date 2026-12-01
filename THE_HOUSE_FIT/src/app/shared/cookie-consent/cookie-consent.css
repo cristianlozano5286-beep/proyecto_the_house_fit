@@ -1,0 +1,538 @@
+:host {
+  display: contents;
+}
+
+/* ============================================================================
+   1. BANNER FLOTANTE INFERIOR DE COOKIES
+   ============================================================================ */
+.thf-cookie-banner {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 5500;
+  max-width: 1020px;
+  margin: 0 auto;
+  border-radius: 18px;
+  border: 1px solid var(--thf-border-default);
+  background: var(--thf-surface-glass-strong);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  box-shadow:
+    0 24px 56px -14px var(--thf-shadow-color-lg),
+    inset 0 1px 0 var(--thf-specular-inset);
+  color: var(--thf-text-1);
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  animation: thfCookieSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes thfCookieSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.thf-cookie-banner-inner {
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.thf-cookie-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  min-width: 0;
+  flex: 1;
+}
+
+.thf-cookie-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--thf-accent-soft-bg);
+  border: 1px solid var(--thf-border-accent);
+  color: var(--thf-accent-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.thf-cookie-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.thf-cookie-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--thf-text-1);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.thf-cookie-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: var(--thf-text-2);
+}
+
+.thf-cookie-desc strong {
+  color: var(--thf-text-1);
+  font-weight: 600;
+}
+
+.thf-cookie-link {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: var(--thf-accent-text);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.thf-cookie-link:hover {
+  color: var(--color-primary);
+}
+
+.thf-cookie-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.thf-cookie-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Botones reutilizados por banner y modal */
+.thf-cookie-btn {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    filter 0.16s ease,
+    transform 0.14s ease;
+}
+
+.thf-cookie-btn:active {
+  transform: scale(0.98);
+}
+
+.thf-cookie-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.thf-cookie-btn-ghost {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--thf-text-2);
+}
+
+.thf-cookie-btn-ghost:hover {
+  background: var(--thf-surface-hover);
+  color: var(--thf-text-1);
+}
+
+.thf-cookie-btn-secondary {
+  border: 1px solid var(--thf-border-default);
+  background: var(--thf-surface-2);
+  color: var(--thf-text-1);
+}
+
+.thf-cookie-btn-secondary:hover {
+  background: var(--thf-surface-hover-strong);
+  border-color: var(--thf-border-strong);
+}
+
+.thf-cookie-btn-primary {
+  border: 1px solid rgba(255, 165, 130, 0.28);
+  background: linear-gradient(135deg, #ff5d28 0%, #e04614 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 22px -8px rgba(255, 85, 32, 0.55);
+}
+
+.thf-cookie-btn-primary:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 12px 26px -8px rgba(255, 85, 32, 0.7);
+}
+
+/* ============================================================================
+   2. MODAL NATIVO <dialog> DE CONFIGURACIÓN DE COOKIES
+   ============================================================================ */
+dialog.thf-cookies-dialog {
+  margin: auto;
+  padding: 0;
+  width: min(560px, calc(100vw - 24px));
+  max-width: 560px;
+  max-height: min(86dvh, 680px);
+  border-radius: 22px;
+  border: 1px solid var(--thf-border-default);
+  background: linear-gradient(165deg, var(--thf-modal-bg-start) 0%, var(--thf-modal-bg-end) 100%);
+  color: var(--thf-text-1);
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  box-shadow: 0 32px 84px var(--thf-shadow-color-lg);
+  overflow: hidden;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.22s;
+  transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.thf-cookies-dialog {
+    transform: scale(0.96) translateY(10px);
+  }
+}
+
+dialog.thf-cookies-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.thf-cookies-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: var(--thf-surface-overlay);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+dialog.thf-cookies-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(1) translateY(0);
+
+    @starting-style {
+      transform: scale(0.96) translateY(10px);
+    }
+  }
+}
+
+.thf-cookies-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: min(86dvh, 680px);
+  min-height: 0;
+}
+
+.thf-cookies-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 22px 14px;
+  border-bottom: 1px solid var(--thf-border-subtle);
+  flex-shrink: 0;
+}
+
+.thf-cookies-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.thf-cookies-brand h1 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--thf-text-1);
+  letter-spacing: -0.02em;
+}
+
+.thf-cookies-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--thf-text-2);
+}
+
+.thf-cookies-close-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--thf-border-default);
+  background: var(--thf-surface-2);
+  color: var(--thf-text-1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.thf-cookies-close-btn:hover {
+  background: var(--thf-surface-hover-strong);
+  border-color: var(--thf-border-strong);
+}
+
+.thf-cookies-close-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.thf-cookies-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.thf-cookie-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1px solid var(--thf-border-subtle);
+  background: var(--thf-surface-2);
+}
+
+.thf-cookie-item.is-locked {
+  border-color: var(--thf-border-default);
+}
+
+.thf-cookie-item-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.thf-cookie-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.thf-cookie-item-head strong,
+.thf-cookie-item-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--thf-text-1);
+  cursor: pointer;
+}
+
+.thf-cookie-badge-locked {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--thf-success-bg);
+  border: 1px solid var(--thf-success-border);
+  color: var(--thf-success-text);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.thf-cookie-item-copy p {
+  margin: 0;
+  font-size: 12.2px;
+  line-height: 1.5;
+  color: var(--thf-text-2);
+}
+
+/* Switch accesible con objetivo táctil >= 44px */
+.thf-switch-hit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 44px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.thf-cookie-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 44px;
+  height: 25px;
+  margin: 0;
+  border-radius: 999px;
+  border: 1px solid var(--thf-border-strong);
+  background: var(--thf-surface-3);
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.thf-cookie-switch::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.thf-cookie-switch:checked {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.thf-cookie-switch:checked::before {
+  transform: translateX(19px);
+}
+
+.thf-cookie-switch:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.thf-cookie-switch:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  .thf-cookie-switch {
+    border: 2px solid ButtonText;
+    background: Canvas;
+  }
+
+  .thf-cookie-switch::before {
+    background: ButtonText;
+  }
+
+  .thf-cookie-switch:checked {
+    background: Highlight;
+    border-color: Highlight;
+  }
+
+  .thf-cookie-switch:checked::before {
+    background: HighlightText;
+  }
+}
+
+.thf-cookies-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--thf-border-subtle);
+  background: var(--thf-surface-1);
+  flex-shrink: 0;
+}
+
+.thf-cookies-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ============================================================================
+   3. RESPONSIVE & REDUCED MOTION
+   ============================================================================ */
+@media (max-width: 820px) {
+  .thf-cookie-banner-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 15px 16px;
+  }
+
+  .thf-cookie-actions {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 560px) {
+  .thf-cookie-banner {
+    left: 10px;
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    border-radius: 16px;
+  }
+
+  .thf-cookie-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .thf-cookie-actions .thf-cookie-btn-primary {
+    grid-column: 1 / -1;
+  }
+
+  .thf-cookies-header {
+    padding: 16px 16px 12px;
+  }
+
+  .thf-cookies-list {
+    padding: 14px 16px;
+  }
+
+  .thf-cookies-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    padding: 12px 16px 16px;
+  }
+
+  .thf-cookies-footer-right {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thf-cookie-banner {
+    animation: none;
+  }
+
+  dialog.thf-cookies-dialog,
+  .thf-cookie-switch,
+  .thf-cookie-switch::before {
+    transition: none;
+  }
+}

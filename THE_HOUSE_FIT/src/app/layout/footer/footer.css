@@ -132,13 +132,28 @@
   flex-wrap: wrap;
 }
 
-.bottom-legal a {
+.bottom-legal a,
+.footer-legal-btn {
   color: var(--thf-text-3);
+  font-family: inherit;
+  font-size: inherit;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: color 0.2s ease;
 }
 
-.bottom-legal a:hover {
+.bottom-legal a:hover,
+.footer-legal-btn:hover {
   color: var(--thf-text-1);
   text-decoration: underline;
+}
+
+.footer-legal-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .bottom-socials {

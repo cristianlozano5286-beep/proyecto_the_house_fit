@@ -5,7 +5,7 @@
   <section class="imc-hero">
     <div class="imc-hero-inner">
       <nav class="imc-breadcrumb" aria-label="Ruta de navegación">
-        <a routerLink="/">Inicio</a>
+        <a routerLink="/inicio">Inicio</a>
         <span class="crumb-sep">/</span>
         <span class="crumb-current">Calculadora IMC</span>
       </nav>
@@ -108,7 +108,7 @@
                 id="input-edad"
                 type="number"
                 [(ngModel)]="edad"
-                (ngModelChange)="calcularIMC(true)"
+                (ngModelChange)="onParametroChange()"
                 min="12"
                 max="100"
                 placeholder="26"
@@ -121,7 +121,7 @@
             type="range"
             class="custom-range-slider"
             [(ngModel)]="edad"
-            (ngModelChange)="calcularIMC(true)"
+            (ngModelChange)="onParametroChange()"
             min="14"
             max="85"
             step="1"
@@ -142,7 +142,7 @@
                 id="input-peso"
                 type="number"
                 [(ngModel)]="peso"
-                (ngModelChange)="calcularIMC(true)"
+                (ngModelChange)="onParametroChange()"
                 min="30"
                 max="220"
                 step="0.5"
@@ -156,7 +156,7 @@
             type="range"
             class="custom-range-slider"
             [(ngModel)]="peso"
-            (ngModelChange)="calcularIMC(true)"
+            (ngModelChange)="onParametroChange()"
             min="40"
             max="160"
             step="0.5"
@@ -177,7 +177,7 @@
                 id="input-estatura"
                 type="number"
                 [(ngModel)]="estatura"
-                (ngModelChange)="calcularIMC(true)"
+                (ngModelChange)="onParametroChange()"
                 min="1.20"
                 max="2.30"
                 step="0.01"
@@ -191,7 +191,7 @@
             type="range"
             class="custom-range-slider"
             [(ngModel)]="estatura"
-            (ngModelChange)="calcularIMC(true)"
+            (ngModelChange)="onParametroChange()"
             min="1.40"
             max="2.10"
             step="0.01"
@@ -252,7 +252,7 @@
 
         <!-- BOTONES DE ACCIÓN -->
         <div class="imc-form-actions">
-          <button type="button" class="btn-calc-primary" (click)="calcularIMC()">
+          <button type="button" class="btn-calc-primary" (click)="solicitarDiagnostico()">
             <span>Calcular Diagnóstico</span>
           </button>
           <button type="button" class="btn-calc-reset" (click)="reiniciar()">

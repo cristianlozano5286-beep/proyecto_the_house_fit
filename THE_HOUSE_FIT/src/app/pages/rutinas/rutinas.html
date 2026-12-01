@@ -2,7 +2,7 @@
   <!-- 1. CABECERA LIMPIA DE ESPACIO DE TRABAJO -->
   <header class="rutinas-header">
     <nav class="rutinas-breadcrumb" aria-label="Ruta de navegación">
-      <a routerLink="/">Inicio</a>
+      <a routerLink="/inicio">Inicio</a>
       <span aria-hidden="true">/</span>
       <span class="current">Rutinas</span>
     </nav>
@@ -243,7 +243,7 @@
       <div class="routines-cards-grid">
         @for (r of rutinasFiltradas; track r.id; let idx = $index) {
           <article class="routine-card" [class.is-recommended]="esRecomendada(r, idx)">
-            <a [routerLink]="['/rutina', r.id]" class="card-media-link" [attr.aria-label]="'Abrir rutina ' + r.nombre">
+            <a [routerLink]="['/rutina', r.id]" (click)="iniciarRutina($event, r.id)" class="card-media-link" [attr.aria-label]="'Abrir rutina ' + r.nombre">
               <img
                 [src]="imagenRutina(r)"
                 [alt]="r.nombre"
@@ -264,7 +264,7 @@
             </a>
 
             <div class="card-content">
-              <a [routerLink]="['/rutina', r.id]" class="card-title-link">
+              <a [routerLink]="['/rutina', r.id]" (click)="iniciarRutina($event, r.id)" class="card-title-link">
                 <h3>{{ r.nombre }}</h3>
               </a>
               <p class="card-desc">{{ r.descripcion }}</p>
@@ -316,7 +316,7 @@
                   {{ r.duracionSemanas }} sem · ~{{ minutosEstimados(r) }} min
                 </span>
 
-                <a [routerLink]="['/rutina', r.id]" class="card-open-btn">
+                <a [routerLink]="['/rutina', r.id]" (click)="iniciarRutina($event, r.id)" class="card-open-btn">
                   <span>Iniciar rutina</span>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
                     <line x1="5" y1="12" x2="19" y2="12" />

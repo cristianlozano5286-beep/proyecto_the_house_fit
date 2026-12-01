@@ -1,7 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../services/auth';
 
 interface ComidaEjemplo {
   momento: string;
@@ -25,6 +26,10 @@ interface PlanNutricional {
   styleUrl: './calculadora-imc.css',
 })
 export class CalculadoraImcComponent implements OnInit {
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly STORAGE_PENDIENTE = 'thf_imc_pendiente';
+
   genero: 'masculino' | 'femenino' = 'masculino';
   edad: number | null = 26;
   peso: number | null = 72;
@@ -104,29 +109,86 @@ export class CalculadoraImcComponent implements OnInit {
   };
 
   ngOnInit(): void {
+    if (this.authService.estaAutenticado() && typeof sessionStorage !== 'undefined') {
+      try {
+        const raw = sessionStorage.getItem(this.STORAGE_PENDIENTE);
+        if (raw) {
+          const datos = JSON.parse(raw);
+          if (datos.genero === 'masculino' || datos.genero === 'femenino') {
+            this.genero = datos.genero;
+          }
+          if (typeof datos.edad === 'number') this.edad = datos.edad;
+          if (typeof datos.peso === 'number') this.peso = datos.peso;
+          if (typeof datos.estatura === 'number') this.estatura = datos.estatura;
+          if (
+            datos.nivelActividad === 'sedentario' ||
+            datos.nivelActividad === 'ligero' ||
+            datos.nivelActividad === 'moderado' ||
+            datos.nivelActividad === 'intenso'
+          ) {
+            this.nivelActividad = datos.nivelActividad;
+          }
+          sessionStorage.removeItem(this.STORAGE_PENDIENTE);
+        }
+      } catch {
+        // Ignorar errores de lectura de sessionStorage
+      }
+    }
     this.calcularIMC(true);
+  }
+
+  onParametroChange(): void {
+    if (this.authService.estaAutenticado()) {
+      this.calcularIMC(true);
+    }
+  }
+
+  solicitarDiagnostico(): void {
+    if (!this.authService.estaAutenticado()) {
+      if (typeof sessionStorage !== 'undefined') {
+        try {
+          sessionStorage.setItem(
+            this.STORAGE_PENDIENTE,
+            JSON.stringify({
+              genero: this.genero,
+              edad: this.edad,
+              peso: this.peso,
+              estatura: this.estatura,
+              nivelActividad: this.nivelActividad,
+            }),
+          );
+        } catch {
+          // Ignorar errores de escritura en sessionStorage
+        }
+      }
+      void this.router.navigate(['/register'], {
+        queryParams: { destino: '/imc', motivo: 'imc' },
+      });
+      return;
+    }
+    this.calcularIMC(false);
   }
 
   cambiarGenero(nuevoGenero: 'masculino' | 'femenino'): void {
     this.genero = nuevoGenero;
-    this.calcularIMC(true);
+    this.onParametroChange();
   }
 
   cambiarActividad(nivel: 'sedentario' | 'ligero' | 'moderado' | 'intenso'): void {
     this.nivelActividad = nivel;
-    this.calcularIMC(true);
+    this.onParametroChange();
   }
 
   ajustarEdad(delta: number): void {
     const actual = this.edad || 25;
     this.edad = Math.max(12, Math.min(100, actual + delta));
-    this.calcularIMC(true);
+    this.onParametroChange();
   }
 
   ajustarPeso(delta: number): void {
     const actual = this.peso || 70;
     this.peso = Math.round(Math.max(30, Math.min(250, actual + delta)) * 10) / 10;
-    this.calcularIMC(true);
+    this.onParametroChange();
   }
 
   ajustarEstatura(delta: number): void {
@@ -135,7 +197,7 @@ export class CalculadoraImcComponent implements OnInit {
       actual = actual / 100;
     }
     this.estatura = Math.round(Math.max(1.2, Math.min(2.3, actual + delta)) * 100) / 100;
-    this.calcularIMC(true);
+    this.onParametroChange();
   }
 
   calcularIMC(silencioso = false): void {

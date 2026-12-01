@@ -997,6 +997,154 @@
   background: var(--thf-success-text);
 }
 
+/* Consentimiento de Términos y Condiciones */
+.thf-terms-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--thf-surface-input);
+  border: 1px solid var(--thf-border-subtle);
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.thf-terms-box.is-accepted {
+  border-color: var(--thf-border-accent);
+  background: var(--thf-accent-soft-bg);
+}
+
+.thf-terms-box.has-error {
+  border-color: var(--thf-danger-border);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+
+.thf-terms-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.thf-terms-check-hit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -11px -2px -11px -11px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.thf-terms-checkbox {
+  --thf-check-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'></polyline></svg>");
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border-radius: 5px;
+  border: 1.5px solid var(--thf-border-strong);
+  background: var(--thf-surface-1-solid);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.thf-terms-checkbox::before {
+  content: '';
+  width: 11px;
+  height: 11px;
+  background-color: #ffffff;
+  mask: var(--thf-check-icon) no-repeat center / contain;
+  -webkit-mask: var(--thf-check-icon) no-repeat center / contain;
+  scale: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .thf-terms-checkbox::before {
+    transition: scale 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+.thf-terms-checkbox:checked {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.thf-terms-checkbox:checked::before {
+  scale: 1;
+}
+
+.thf-terms-checkbox:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .thf-terms-checkbox {
+    border: 2px solid ButtonText;
+    background: Canvas;
+  }
+
+  .thf-terms-checkbox::before {
+    background-color: CanvasText;
+  }
+}
+
+.thf-terms-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.thf-terms-sentence {
+  font-size: 11.8px;
+  line-height: 1.42;
+  color: var(--thf-text-2);
+}
+
+.thf-terms-label-inline {
+  cursor: pointer;
+}
+
+.thf-terms-link {
+  display: inline;
+  margin: 0 3px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--thf-accent-text);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.thf-terms-link:hover {
+  color: var(--color-primary);
+}
+
+.thf-terms-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.thf-terms-sub {
+  font-size: 10.8px;
+  line-height: 1.35;
+  color: var(--thf-text-3);
+}
+
+.thf-terms-error {
+  padding-left: 28px;
+}
+
 /* Botón principal */
 .thf-submit-btn {
   margin-top: 2px;
@@ -1092,10 +1240,50 @@
   padding-top: 12px;
   border-top: 1px solid var(--thf-border-subtle);
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.thf-footer-auth-row {
+  display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-size: 12.5px;
+}
+
+.thf-legal-mini-links {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--thf-text-3);
+}
+
+.thf-legal-mini-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--thf-text-3);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+
+.thf-legal-mini-btn:hover {
+  color: var(--thf-text-1);
+  text-decoration: underline;
+}
+
+.thf-legal-mini-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 3px;
 }
 
 .thf-footer-prompt {

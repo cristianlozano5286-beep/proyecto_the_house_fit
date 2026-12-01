@@ -7,7 +7,7 @@
   <!-- FILA 1: LOGO + (TABS EXPANDIDOS <-> PILL COMPACTO AL HACER SCROLL) + ACCIONES DERECHA -->
   <div class="nav-container">
     <!-- 1. BRAND LOGO -->
-    <a routerLink="/" class="nav-brand" (click)="cerrarMenu(); cerrarBuscador()">
+    <a routerLink="/inicio" class="nav-brand" (click)="cerrarMenu(); cerrarBuscador()">
       <div class="brand-icon-wrapper">
         <img src="assets/logo-icon-orange.png" alt="The House Fit" class="brand-logo-img" />
       </div>
@@ -21,7 +21,7 @@
         <ul class="hero-tabs-list">
           <li routerLinkActive="active-li" [routerLinkActiveOptions]="{ exact: true }">
             <a
-              routerLink="/"
+              routerLink="/inicio"
               routerLinkActive="active-tab"
               [routerLinkActiveOptions]="{ exact: true }"
               [ariaCurrentWhenActive]="'page'"
@@ -822,7 +822,7 @@
 <!-- 4. BARRA INFERIOR MÓVIL TIPO APP NATIVA (5 SECCIONES + DOCK GLASS) -->
 <nav class="airbnb-mobile-bar" aria-label="Navegación móvil principal">
   <a
-    routerLink="/"
+    routerLink="/inicio"
     routerLinkActive="active"
     [routerLinkActiveOptions]="{ exact: true }"
     class="mobile-tab"

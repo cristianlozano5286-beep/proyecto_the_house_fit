@@ -1,0 +1,214 @@
+@if (legalService.mostrarBannerCookies()) {
+  <aside
+    class="thf-cookie-banner"
+    role="region"
+    aria-labelledby="thf-cookie-banner-title"
+  >
+    <div class="thf-cookie-banner-inner">
+      <div class="thf-cookie-copy">
+        <div class="thf-cookie-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"></path>
+            <path d="M8.5 8.5v.01"></path>
+            <path d="M16 15.5v.01"></path>
+            <path d="M12 12v.01"></path>
+            <path d="M11 17v.01"></path>
+            <path d="M7 14v.01"></path>
+          </svg>
+        </div>
+
+        <div class="thf-cookie-text">
+          <h2 id="thf-cookie-banner-title" class="thf-cookie-title">
+            Tu privacidad y uso de cookies
+          </h2>
+          <p class="thf-cookie-desc">
+            En <strong>The House Fit</strong> usamos cookies esenciales para mantener tu sesión y tema,
+            y cookies opcionales para recordar tus preferencias y mejorar el catálogo de gimnasios.
+            Consulta nuestra
+            <button type="button" class="thf-cookie-link" (click)="abrirDocumentoLegal('privacidad')">
+              Política de Privacidad
+            </button>
+            y los
+            <button type="button" class="thf-cookie-link" (click)="abrirDocumentoLegal('terminos')">
+              Términos y Condiciones
+            </button>.
+          </p>
+        </div>
+      </div>
+
+      <div class="thf-cookie-actions">
+        <button
+          type="button"
+          class="thf-cookie-btn thf-cookie-btn-ghost"
+          (click)="abrirConfiguracion()"
+        >
+          Configurar
+        </button>
+        <button
+          type="button"
+          class="thf-cookie-btn thf-cookie-btn-secondary"
+          (click)="soloEsenciales()"
+        >
+          Solo esenciales
+        </button>
+        <button
+          type="button"
+          class="thf-cookie-btn thf-cookie-btn-primary"
+          (click)="aceptarTodas()"
+        >
+          Aceptar todas
+        </button>
+      </div>
+    </div>
+  </aside>
+}
+
+<dialog
+  #cookiesDialog
+  class="thf-cookies-dialog"
+  closedby="any"
+  aria-labelledby="thf-cookies-modal-title"
+  (cancel)="onDialogCancel($event)"
+  (close)="onDialogNativeClose()"
+>
+  @if (legalService.modalCookiesAbierto()) {
+    <div class="thf-cookies-shell">
+      <header class="thf-cookies-header">
+        <div class="thf-cookies-brand">
+          <span class="thf-cookie-icon" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"></path>
+              <path d="M8.5 8.5v.01"></path>
+              <path d="M16 15.5v.01"></path>
+              <path d="M12 12v.01"></path>
+              <path d="M11 17v.01"></path>
+              <path d="M7 14v.01"></path>
+            </svg>
+          </span>
+          <div>
+            <h1 id="thf-cookies-modal-title">Configuración de Cookies</h1>
+            <p class="thf-cookies-sub">Elige qué cookies opcionales deseas permitir en The House Fit.</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="thf-cookies-close-btn"
+          (click)="cerrarModal()"
+          aria-label="Cerrar configuración de cookies"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="thf-cookies-list">
+        <!-- Esenciales -->
+        <div class="thf-cookie-item is-locked">
+          <div class="thf-cookie-item-copy">
+            <div class="thf-cookie-item-head">
+              <strong>Cookies esenciales</strong>
+              <span class="thf-cookie-badge-locked">Siempre activas</span>
+            </div>
+            <p>
+              Imprescindibles para iniciar sesión, validar tu token de seguridad, guardar el modo
+              claro/oscuro y proteger los formularios de registro y pago.
+            </p>
+          </div>
+          <label class="thf-switch-hit" aria-label="Cookies esenciales siempre activas">
+            <input
+              type="checkbox"
+              role="switch"
+              class="thf-cookie-switch"
+              checked
+              disabled
+            />
+          </label>
+        </div>
+
+        <!-- Funcionales -->
+        <div class="thf-cookie-item">
+          <div class="thf-cookie-item-copy">
+            <label for="cookie-funcionales" class="thf-cookie-item-title">Cookies funcionales</label>
+            <p>
+              Permiten recordar tus filtros de gimnasios, ciudad preferida y configuraciones de vista
+              en el catálogo para ofrecerte una navegación más ágil.
+            </p>
+          </div>
+          <label class="thf-switch-hit" for="cookie-funcionales">
+            <input
+              id="cookie-funcionales"
+              type="checkbox"
+              role="switch"
+              class="thf-cookie-switch"
+              [checked]="funcionales()"
+              (change)="onToggle('funcionales', $event)"
+            />
+          </label>
+        </div>
+
+        <!-- Analíticas -->
+        <div class="thf-cookie-item">
+          <div class="thf-cookie-item-copy">
+            <label for="cookie-analiticas" class="thf-cookie-item-title">Cookies analíticas</label>
+            <p>
+              Recopilan métricas agregadas y anónimas sobre rendimiento, tiempos de carga y secciones
+              más utilizadas para mejorar continuamente la plataforma.
+            </p>
+          </div>
+          <label class="thf-switch-hit" for="cookie-analiticas">
+            <input
+              id="cookie-analiticas"
+              type="checkbox"
+              role="switch"
+              class="thf-cookie-switch"
+              [checked]="analiticas()"
+              (change)="onToggle('analiticas', $event)"
+            />
+          </label>
+        </div>
+
+        <!-- Marketing -->
+        <div class="thf-cookie-item">
+          <div class="thf-cookie-item-copy">
+            <label for="cookie-marketing" class="thf-cookie-item-title">Personalización y ofertas</label>
+            <p>
+              Ayudan a mostrarte promociones relevantes de gimnasios aliados, membresías y productos
+              de suplementación acordes a tus intereses deportivos.
+            </p>
+          </div>
+          <label class="thf-switch-hit" for="cookie-marketing">
+            <input
+              id="cookie-marketing"
+              type="checkbox"
+              role="switch"
+              class="thf-cookie-switch"
+              [checked]="marketing()"
+              (change)="onToggle('marketing', $event)"
+            />
+          </label>
+        </div>
+      </div>
+
+      <footer class="thf-cookies-footer">
+        <button type="button" class="thf-cookie-btn thf-cookie-btn-ghost" (click)="soloEsenciales()">
+          Solo esenciales
+        </button>
+        <div class="thf-cookies-footer-right">
+          <button type="button" class="thf-cookie-btn thf-cookie-btn-secondary" (click)="guardarSeleccion()">
+            Guardar selección
+          </button>
+          <button
+            type="button"
+            class="thf-cookie-btn thf-cookie-btn-primary"
+            (click)="aceptarTodas()"
+            autofocus
+          >
+            Aceptar todas
+          </button>
+        </div>
+      </footer>
+    </div>
+  }
+</dialog>

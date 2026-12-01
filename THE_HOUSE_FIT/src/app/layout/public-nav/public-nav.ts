@@ -624,7 +624,7 @@ export class PublicNavComponent implements OnInit, AfterViewInit, OnDestroy {
 
   get serviciosDisponibles(): string[] {
     return [
-      'Musculación',
+      'Musculación', 
       'Crossfit',
       'Yoga',
       'Spinning',
@@ -635,6 +635,17 @@ export class PublicNavComponent implements OnInit, AfterViewInit, OnDestroy {
       'Powerlifting',
       'Pilates',
     ];
+    console.log('Musculación'),
+    console.log('Crossfit'),
+    console.log('Yoga'),
+    console.log('Spinning'),
+    console.log('Cardio'),
+    console.log('Entrenamiento funcional'),
+    console.log('Calistenia'),
+    console.log('Boxeo'),
+    console.log('Powerlifting'),
+    console.log('Pilates')
+
   }
 
   get gimnasiosFiltradosPreview(): Gimnasio[] {
