@@ -11,6 +11,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth';
 import { CargaInicialService } from '../../services/carga-inicial';
 import { LegalConsentService, TipoDocumentoLegal } from '../../services/legal-consent';
+import { SocialAuthService } from '../../services/social-auth';
 import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle';
 
 export interface EscenaBleap {
@@ -146,6 +147,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private authService: AuthService,
+    private socialAuth: SocialAuthService,
     private cargaInicial: CargaInicialService,
     private legalConsent: LegalConsentService,
     private cdr: ChangeDetectorRef,
@@ -469,14 +471,46 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.router.navigate(['/register'], { queryParams: { tipo: 'anfitrion' } });
   }
 
-  loginSocial(red: string): void {
-    const proveedor = red === 'google' ? 'Google' : 'Apple';
-    if (!this.email.trim()) {
-      this.mensaje = `Ingresa tu correo o regístrate para continuar con ${proveedor}.`;
-      this.irAlFormulario();
+  async loginSocial(red: string): Promise<void> {
+    if (this.cargando) return;
+
+    this.cargando = true;
+    this.mensaje = '';
+    this.cdr.markForCheck();
+
+    try {
+      let error: string | null = null;
+
+      if (red === 'google') {
+        const { accessToken } = await this.socialAuth.autenticarConGoogle();
+        error = await this.authService.iniciarSesionGoogle({ accessToken });
+      } else {
+        const cfg = await this.socialAuth.obtenerConfig();
+        if (!cfg.appleClientId) {
+          this.mensaje = 'El inicio de sesión con Apple estará disponible próximamente.';
+          return;
+        }
+        const { idToken, nombre } = await this.socialAuth.autenticarConApple();
+        error = await this.authService.iniciarSesionApple({ idToken, nombre });
+      }
+
+      if (error) {
+        this.mensaje = error;
+        return;
+      }
+
+      await this.cargaInicial.cargarPrivados();
+
+      if (this.rutaDestinoPendiente && this.rutaDestinoPendiente !== '/login') {
+        await this.router.navigateByUrl(this.rutaDestinoPendiente);
+      } else {
+        await this.router.navigate(['/panel/dashboard']);
+      }
+    } catch (err: any) {
+      this.mensaje = err?.message || `No se pudo iniciar sesión con ${red === 'google' ? 'Google' : 'Apple'}.`;
+    } finally {
+      this.cargando = false;
       this.cdr.markForCheck();
-      return;
     }
-    this.login();
   }
 }

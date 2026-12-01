@@ -29,6 +29,16 @@ type SolicitudRestablecer struct {
 	NuevaPassword string `json:"nuevaPassword"`
 }
 
+type SolicitudOAuthGoogle struct {
+	Credential  string `json:"credential"`
+	AccessToken string `json:"accessToken"`
+}
+
+type SolicitudOAuthApple struct {
+	IdToken string `json:"idToken"`
+	Nombre  string `json:"nombre"`
+}
+
 // el codigo se guarda en memoria mientras el MID este prendido
 type CodigoVerificacion struct {
 	Codigo   string

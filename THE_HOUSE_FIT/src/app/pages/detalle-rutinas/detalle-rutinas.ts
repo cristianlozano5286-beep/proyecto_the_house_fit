@@ -2,6 +2,7 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
+  HostListener,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -15,7 +16,8 @@ import { Rutina } from '../../models/contenido.models';
 
 export interface InfoEjercicio {
   instrucciones: string;
-  imagen: string;
+  imagenUrl: string;
+  secuenciaUrls: string[];
   musculoObjetivo: string;
   seriesReps: string;
   tipTecnico: string;
@@ -262,7 +264,7 @@ const IMAGENES_EJERCICIO: Record<string, string> = {
   'trote': 'https://images.unsplash.com/photo-1434608519344-49d77a699e1d?w=600&h=400&fit=crop&auto=format',
   'bicicleta': 'https://images.unsplash.com/photo-1534258936925-c58bed479fcb?w=600&h=400&fit=crop&auto=format',
   'cuerda': 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&h=400&fit=crop&auto=format',
-  'burpee': 'https://images.unsplash.com/photo-1549060279-7e168fcee0c2?w=600&h=400&fit=crop&auto=format',
+  'burpee': 'https://i.imgur.com/FkBKMxW.png',
   'mountain-climber': 'https://images.unsplash.com/photo-1574680096145-d05b474e2155?w=600&h=400&fit=crop&auto=format',
   'jumping-jack': 'https://images.unsplash.com/photo-1549576490-b0b4831ef60a?w=600&h=400&fit=crop&auto=format',
   'hiit': 'https://images.unsplash.com/photo-1601422407692-ec4eeec1d9b3?w=600&h=400&fit=crop&auto=format',
@@ -282,6 +284,120 @@ const IMAGENES_EJERCICIO: Record<string, string> = {
   'yoga-flow': 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=600&h=400&fit=crop&auto=format',
 };
 
+// Secuencias ordenadas de ejecución paso a paso (al hacer clic/tap se intercalan en orden)
+const SECUENCIAS_EJERCICIO: Record<string, string[]> = {
+  'burpee': [
+    'https://i.imgur.com/FkBKMxW.png', // Paso 1 (https://imgur.com/a/fNS0r8l)
+    'https://i.imgur.com/OLI885i.png', // Paso 2 (https://imgur.com/a/cTq6pwK)
+    'https://i.imgur.com/Qp60Vkx.png', // Paso 3 (https://imgur.com/a/9rhdbBx)
+  ],
+  'trote': [
+    IMAGENES_EJERCICIO['trote'],
+    IMAGENES_EJERCICIO['cuerda'],
+    IMAGENES_EJERCICIO['jumping-jack'],
+  ],
+  'bicicleta': [
+    IMAGENES_EJERCICIO['bicicleta'],
+    IMAGENES_EJERCICIO['trote'],
+    IMAGENES_EJERCICIO['hiit'],
+  ],
+  'cuerda': [
+    IMAGENES_EJERCICIO['cuerda'],
+    IMAGENES_EJERCICIO['jumping-jack'],
+    IMAGENES_EJERCICIO['sentadilla-salto'],
+  ],
+  'mountain-climber': [
+    IMAGENES_EJERCICIO['mountain-climber'],
+    IMAGENES_EJERCICIO['plancha'],
+    IMAGENES_EJERCICIO['hiit'],
+  ],
+  'jumping-jack': [
+    IMAGENES_EJERCICIO['jumping-jack'],
+    IMAGENES_EJERCICIO['cuerda'],
+    IMAGENES_EJERCICIO['sentadilla-salto'],
+  ],
+  'hiit': [
+    IMAGENES_EJERCICIO['hiit'],
+    IMAGENES_EJERCICIO['sentadilla-salto'],
+    IMAGENES_EJERCICIO['mountain-climber'],
+  ],
+  'kettlebell': [
+    IMAGENES_EJERCICIO['kettlebell'],
+    IMAGENES_EJERCICIO['peso-muerto'],
+    IMAGENES_EJERCICIO['sentadilla'],
+  ],
+  'sentadilla-salto': [
+    IMAGENES_EJERCICIO['sentadilla-salto'],
+    IMAGENES_EJERCICIO['sentadilla'],
+    IMAGENES_EJERCICIO['zancada'],
+  ],
+  'sentadilla': [
+    IMAGENES_EJERCICIO['sentadilla'],
+    IMAGENES_EJERCICIO['sentadilla-salto'],
+    IMAGENES_EJERCICIO['zancada'],
+  ],
+  'press-banca': [
+    IMAGENES_EJERCICIO['press-banca'],
+    IMAGENES_EJERCICIO['press-militar'],
+    IMAGENES_EJERCICIO['remo'],
+  ],
+  'peso-muerto': [
+    IMAGENES_EJERCICIO['peso-muerto'],
+    IMAGENES_EJERCICIO['kettlebell'],
+    IMAGENES_EJERCICIO['remo'],
+  ],
+  'dominada': [
+    IMAGENES_EJERCICIO['dominada'],
+    IMAGENES_EJERCICIO['remo'],
+    IMAGENES_EJERCICIO['curl'],
+  ],
+  'plancha': [
+    IMAGENES_EJERCICIO['plancha'],
+    IMAGENES_EJERCICIO['mountain-climber'],
+    IMAGENES_EJERCICIO['yoga-flow'],
+  ],
+  'zancada': [
+    IMAGENES_EJERCICIO['zancada'],
+    IMAGENES_EJERCICIO['sentadilla'],
+    IMAGENES_EJERCICIO['sentadilla-salto'],
+  ],
+  'remo': [
+    IMAGENES_EJERCICIO['remo'],
+    IMAGENES_EJERCICIO['dominada'],
+    IMAGENES_EJERCICIO['peso-muerto'],
+  ],
+  'curl': [
+    IMAGENES_EJERCICIO['curl'],
+    IMAGENES_EJERCICIO['press-militar'],
+    IMAGENES_EJERCICIO['press-banca'],
+  ],
+  'press-militar': [
+    IMAGENES_EJERCICIO['press-militar'],
+    IMAGENES_EJERCICIO['press-banca'],
+    IMAGENES_EJERCICIO['curl'],
+  ],
+  'isquiotibiales': [
+    IMAGENES_EJERCICIO['isquiotibiales'],
+    IMAGENES_EJERCICIO['cadera'],
+    IMAGENES_EJERCICIO['yoga-flow'],
+  ],
+  'cadera': [
+    IMAGENES_EJERCICIO['cadera'],
+    IMAGENES_EJERCICIO['isquiotibiales'],
+    IMAGENES_EJERCICIO['yoga-flow'],
+  ],
+  'yoga-flow': [
+    IMAGENES_EJERCICIO['yoga-flow'],
+    IMAGENES_EJERCICIO['cadera'],
+    IMAGENES_EJERCICIO['plancha'],
+  ],
+  'default': [
+    FOTO_RESPALDO_EJ,
+    IMAGENES_EJERCICIO['sentadilla'],
+    IMAGENES_EJERCICIO['plancha'],
+  ],
+};
+
 @Component({
   selector: 'app-detalle-rutinas',
   standalone: true,
@@ -294,6 +410,7 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
   private readonly contenidoService = inject(ContenidoService);
 
   @ViewChild('sessionProgressRing') sessionProgressRingRef?: ElementRef<HTMLProgressElement>;
+  @ViewChild('sessionCockpitCard') sessionCockpitRef?: ElementRef<HTMLElement>;
 
   rutina?: Rutina;
   otrasRutinas: Rutina[] = [];
@@ -301,16 +418,22 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
   readonly completadosSet = signal<Set<number>>(new Set());
   readonly seriesChecked = signal<Map<number, Set<number>>>(new Map());
   readonly ejercicioActivo = signal(0);
+  readonly ejercicioReproduciendo = signal<number | null>(null);
+  readonly frameSecuencia = signal(0);
   readonly tecnicasAbiertas = signal<Set<number>>(new Set([0]));
   readonly filtroEstado = signal<'todos' | 'pendientes' | 'completados'>('todos');
 
-  // Temporizador de descanso integrado
+  // Temporizador de descanso integrado + cápsula flotante
   readonly duracionDescanso = signal(60);
   readonly tiempoRestante = signal(60);
   readonly timerActivo = signal(false);
   readonly descansoTerminado = signal(false);
+  readonly headerTimerOculto = signal(false);
+  readonly sesionTimerIniciada = signal(false);
 
   private timerInterval: ReturnType<typeof setInterval> | null = null;
+  private finDockTimeout: ReturnType<typeof setTimeout> | null = null;
+  private secuenciaInterval: ReturnType<typeof setInterval> | null = null;
   private ringObserver: MutationObserver | null = null;
 
   ngOnInit(): void {
@@ -322,6 +445,7 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
         this.rutina = rutinas.find((r) => r.id === id);
         this.otrasRutinas = rutinas.filter((r) => r.id !== id).slice(0, 3);
         this.ejercicioActivo.set(0);
+        this.detenerDemoMedia();
         this.tecnicasAbiertas.set(new Set([0]));
         this.filtroEstado.set('todos');
         this.reiniciarTimer(this.duracionDescanso());
@@ -337,12 +461,70 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
 
   ngAfterViewInit(): void {
     this.conectarProgressObserver();
+    this.actualizarVisibilidadHeaderTimer();
   }
 
   ngOnDestroy(): void {
     this.detenerInterval();
+    this.limpiarFinDockTimeout();
+    this.detenerDemoMedia();
     this.ringObserver?.disconnect();
     this.ringObserver = null;
+  }
+
+  @HostListener('window:scroll')
+  onWindowScroll(): void {
+    this.actualizarVisibilidadHeaderTimer();
+  }
+
+  private actualizarVisibilidadHeaderTimer(): void {
+    const el = this.sessionCockpitRef?.nativeElement;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    this.headerTimerOculto.set(rect.bottom <= 0);
+  }
+
+  get mostrarFloatingDock(): boolean {
+    return this.sesionTimerIniciada() && this.headerTimerOculto();
+  }
+
+  cerrarFloatingDock(): void {
+    this.limpiarFinDockTimeout();
+    this.sesionTimerIniciada.set(false);
+  }
+
+  toggleDemoMedia(event: Event, idx: number, totalFrames: number): void {
+    event.stopPropagation();
+    this.ejercicioActivo.set(idx);
+    if (totalFrames <= 1) return;
+
+    if (this.ejercicioReproduciendo() === idx) {
+      this.detenerDemoMedia();
+      return;
+    }
+
+    this.detenerDemoMedia();
+    this.ejercicioReproduciendo.set(idx);
+    this.frameSecuencia.set(1 % totalFrames);
+    this.secuenciaInterval = setInterval(() => {
+      this.frameSecuencia.update((actual) => (actual + 1) % totalFrames);
+    }, 750);
+  }
+
+  private detenerDemoMedia(): void {
+    if (this.secuenciaInterval) {
+      clearInterval(this.secuenciaInterval);
+      this.secuenciaInterval = null;
+    }
+    this.ejercicioReproduciendo.set(null);
+    this.frameSecuencia.set(0);
+  }
+
+  imagenActiva(idx: number, info: InfoEjercicio): string {
+    if (this.ejercicioReproduciendo() === idx && info.secuenciaUrls.length > 1) {
+      return info.secuenciaUrls[this.frameSecuencia() % info.secuenciaUrls.length];
+    }
+    return info.imagenUrl;
   }
 
   private conectarProgressObserver(): void {
@@ -431,6 +613,7 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
 
     this.completadosSet.set(copia);
     this.seriesChecked.set(seriesMap);
+    this.ocultarDockSiTermino();
     this.guardarProgresoLocal();
   }
 
@@ -463,6 +646,7 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
     }
     this.completadosSet.set(completados);
     this.ejercicioActivo.set(ejercicioIdx);
+    this.ocultarDockSiTermino();
     this.guardarProgresoLocal();
   }
 
@@ -502,6 +686,15 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
     this.guardarProgresoLocal();
   }
 
+  reiniciarRutinaDesdeBanner(): void {
+    this.completadosSet.set(new Set());
+    this.seriesChecked.set(new Map());
+    this.guardarProgresoLocal();
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
   // Temporizador de descanso interactivo
   formatoTiempo(seg: number): string {
     const mins = Math.floor(seg / 60);
@@ -511,10 +704,12 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
 
   iniciarDescanso(segundos?: number): void {
     const objetivo = segundos ?? this.duracionDescanso();
+    this.limpiarFinDockTimeout();
     this.duracionDescanso.set(objetivo);
     this.tiempoRestante.set(objetivo);
     this.descansoTerminado.set(false);
     this.timerActivo.set(true);
+    this.sesionTimerIniciada.set(true);
     this.detenerInterval();
 
     this.timerInterval = setInterval(() => {
@@ -524,6 +719,7 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
         this.timerActivo.set(false);
         this.descansoTerminado.set(true);
         this.detenerInterval();
+        this.programarOcultarDockFin();
       } else {
         this.tiempoRestante.set(actual - 1);
       }
@@ -540,8 +736,10 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
       this.iniciarDescanso(this.duracionDescanso());
       return;
     }
+    this.limpiarFinDockTimeout();
     this.timerActivo.set(true);
     this.descansoTerminado.set(false);
+    this.sesionTimerIniciada.set(true);
     this.detenerInterval();
     this.timerInterval = setInterval(() => {
       const actual = this.tiempoRestante();
@@ -550,6 +748,7 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
         this.timerActivo.set(false);
         this.descansoTerminado.set(true);
         this.detenerInterval();
+        this.programarOcultarDockFin();
       } else {
         this.tiempoRestante.set(actual - 1);
       }
@@ -558,11 +757,36 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
 
   reiniciarTimer(segundos?: number): void {
     this.detenerInterval();
+    this.limpiarFinDockTimeout();
     this.timerActivo.set(false);
     this.descansoTerminado.set(false);
+    this.sesionTimerIniciada.set(false);
     const val = segundos ?? this.duracionDescanso();
     this.duracionDescanso.set(val);
     this.tiempoRestante.set(val);
+  }
+
+  private programarOcultarDockFin(): void {
+    this.limpiarFinDockTimeout();
+    this.finDockTimeout = setTimeout(() => {
+      this.sesionTimerIniciada.set(false);
+      this.descansoTerminado.set(false);
+    }, 3000);
+  }
+
+  private ocultarDockSiTermino(): void {
+    if (this.descansoTerminado()) {
+      this.limpiarFinDockTimeout();
+      this.sesionTimerIniciada.set(false);
+      this.descansoTerminado.set(false);
+    }
+  }
+
+  private limpiarFinDockTimeout(): void {
+    if (this.finDockTimeout) {
+      clearTimeout(this.finDockTimeout);
+      this.finDockTimeout = null;
+    }
   }
 
   private detenerInterval(): void {
@@ -632,9 +856,13 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
     const ref = encontrado ?? INFO_GENERICA;
     const claveImg = encontrado ? encontrado.claveImagen : 'default';
 
+    const imagenUrl = IMAGENES_EJERCICIO[claveImg] || FOTO_RESPALDO_EJ;
+    const secuenciaUrls = SECUENCIAS_EJERCICIO[claveImg] ?? [];
+
     return {
       instrucciones: ref.instrucciones,
-      imagen: IMAGENES_EJERCICIO[claveImg] || FOTO_RESPALDO_EJ,
+      imagenUrl,
+      secuenciaUrls,
       musculoObjetivo: ref.musculoObjetivo,
       seriesReps: ref.seriesReps,
       tipTecnico: ref.tipTecnico,

@@ -24,6 +24,9 @@ func init() {
 	beego.Router("/api/v1/auth/recuperar", &controllers.AuthController{}, "post:Recuperar")
 	beego.Router("/api/v1/auth/recuperar/verificar", &controllers.AuthController{}, "post:VerificarRecuperacion")
 	beego.Router("/api/v1/auth/restablecer", &controllers.AuthController{}, "post:Restablecer")
+	beego.Router("/api/v1/auth/oauth/config", &controllers.AuthController{}, "get:OAuthConfig")
+	beego.Router("/api/v1/auth/oauth/google", &controllers.AuthController{}, "post:LoginGoogle")
+	beego.Router("/api/v1/auth/oauth/apple", &controllers.AuthController{}, "post:LoginApple")
 	beego.Router("/api/v1/auth/perfil", &controllers.AuthController{}, "get:Perfil;put:ActualizarPerfil")
 	beego.Router("/api/v1/apk/TheHouseFit.apk", &controllers.AuthController{}, "get:DescargarApk")
 
