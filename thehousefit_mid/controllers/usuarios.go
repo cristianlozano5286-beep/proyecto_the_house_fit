@@ -13,7 +13,7 @@ type UsuariosController struct {
 
 // GET /api/v1/usuarios
 func (c *UsuariosController) Listar() {
-	_, valido := exigirRol(&c.Controller, "Administrador", "Creador gym")
+	_, valido := exigirRol(&c.Controller, "Administrador")
 	if !valido {
 		return
 	}

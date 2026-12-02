@@ -8,6 +8,7 @@ import (
 	beego "github.com/beego/beego/v2/server/web"
 
 	"thehousefit_mid/models"
+	"thehousefit_mid/services"
 )
 
 type BlogController struct {
@@ -118,7 +119,7 @@ func (c *BlogController) ListarNoticias() {
 
 // POST /api/v1/noticias
 func (c *BlogController) CrearNoticia() {
-	_, valido := exigirRol(&c.Controller, "Administrador", "Creador gym")
+	sesion, valido := exigirRol(&c.Controller, "Administrador", "Creador gym")
 	if !valido {
 		return
 	}
@@ -134,6 +135,31 @@ func (c *BlogController) CrearNoticia() {
 		return
 	}
 
+	if sesion.Rol == "Creador gym" {
+		if noticia.GimnasioId != nil && *noticia.GimnasioId > 0 {
+			if _, ok := verificarAccesoGimnasio(&c.Controller, sesion, *noticia.GimnasioId); !ok {
+				return
+			}
+		} else {
+			propios, ok := gimnasiosDelUsuario(&c.Controller, sesion.ID)
+			if !ok {
+				return
+			}
+			var primerId int
+			for gid := range propios {
+				if primerId == 0 || gid < primerId {
+					primerId = gid
+				}
+			}
+			if primerId == 0 {
+				responderError(&c.Controller, 403, "Publica primero un gimnasio para crear noticias de tu sede.")
+				return
+			}
+			noticia.GimnasioId = &primerId
+		}
+	}
+
+	noticia.Id = 0
 	noticia.Fecha = hoy()
 
 	crearEnColeccion(&c.Controller, "noticias", noticia)
@@ -141,10 +167,34 @@ func (c *BlogController) CrearNoticia() {
 
 // DELETE /api/v1/noticias/:id
 func (c *BlogController) BorrarNoticia() {
-	_, valido := exigirRol(&c.Controller, "Administrador", "Creador gym")
+	sesion, valido := exigirRol(&c.Controller, "Administrador", "Creador gym")
 	if !valido {
 		return
 	}
 
-	borrarDeColeccion(&c.Controller, "noticias")
+	id, valido := leerId(&c.Controller)
+	if !valido {
+		return
+	}
+
+	if sesion.Rol == "Creador gym" {
+		var actual models.Noticia
+		if err := services.NuevoServicioCrud().Obtener("noticias", id, &actual); err != nil {
+			errorCrud(&c.Controller, err)
+			return
+		}
+		if actual.GimnasioId == nil || *actual.GimnasioId <= 0 {
+			responderError(&c.Controller, 403, "Solo el administrador puede eliminar noticias globales.")
+			return
+		}
+		if _, ok := verificarAccesoGimnasio(&c.Controller, sesion, *actual.GimnasioId); !ok {
+			return
+		}
+	}
+
+	if err := services.NuevoServicioCrud().Borrar("noticias", id); err != nil {
+		errorCrud(&c.Controller, err)
+		return
+	}
+	responderVacio(&c.Controller)
 }

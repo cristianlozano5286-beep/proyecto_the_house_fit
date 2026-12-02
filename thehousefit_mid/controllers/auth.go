@@ -741,6 +741,8 @@ func autenticarConOAuth(c *beego.Controller, identidad *services.IdentidadOAuth)
 // GET /api/v1/apk/TheHouseFit.apk
 func (c *AuthController) DescargarApk() {
 	rutas := []string{
+		"../THE_HOUSE_FIT/public/TheHouseFit.apk",
+		"../THE_HOUSE_FIT/android/app/build/outputs/apk/debug/app-debug.apk",
 		"../proyecto_the_house_fit/THE_HOUSE_FIT/public/TheHouseFit.apk",
 		"../proyecto_the_house_fit/THE_HOUSE_FIT/android/app/build/outputs/apk/debug/app-debug.apk",
 	}
