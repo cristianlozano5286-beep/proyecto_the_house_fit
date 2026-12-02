@@ -74,9 +74,18 @@ export class InstructoresAdminComponent implements OnInit {
       this.nombreUsuario = sesion.nombre.split(' ')[0];
     }
     await this.gimnasiosService.cargar();
-    this.gimnasios = this.gimnasiosService
-      .listar()
-      .map((g) => ({ id: g.id, nombre: g.nombre, ciudad: g.ciudad }));
+    const rol = this.authService.obtenerRol();
+    const usuarioId = sesion?.id;
+    const todosLosGimnasios = this.gimnasiosService.listar();
+    const gimnasiosDisponibles =
+      rol === 'Creador gym' && usuarioId
+        ? todosLosGimnasios.filter((g) => g.propietarioId === usuarioId)
+        : todosLosGimnasios;
+    this.gimnasios = gimnasiosDisponibles.map((g) => ({
+      id: g.id,
+      nombre: g.nombre,
+      ciudad: g.ciudad,
+    }));
     if (this.gimnasios.length > 0 && this.gimnasioId === null) {
       this.gimnasioId = this.gimnasios[0].id;
     }

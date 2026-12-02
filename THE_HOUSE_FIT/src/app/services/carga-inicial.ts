@@ -43,7 +43,6 @@ export class CargaInicialService {
       this.blogService.cargar(),
       this.contenidoService.cargar(),
       this.pagosService.cargar(),
-      this.membresiasService.cargar(),
     ]);
 
     if (this.authService.estaAutenticado()) {
@@ -58,8 +57,15 @@ export class CargaInicialService {
       this.pagosService.cargarTransacciones(),
     ];
 
+    const rol = this.authService.obtenerRol();
+
+    // las membresías e ingresos solo las consultan Administrador y Creador gym
+    if (rol === 'Administrador' || rol === 'Creador gym') {
+      pendientes.push(this.membresiasService.cargar());
+    }
+
     // la lista de usuarios solo la puede ver el Administrador
-    if (this.authService.obtenerRol() === 'Administrador') {
+    if (rol === 'Administrador') {
       pendientes.push(this.authService.cargarUsuarios());
     }
 
@@ -77,5 +83,6 @@ export class CargaInicialService {
     this.gimnasiosService.limpiarFavoritos();
     this.clasesService.limpiarReservas();
     this.pagosService.limpiarTransacciones();
+    this.membresiasService.limpiar();
   }
 }

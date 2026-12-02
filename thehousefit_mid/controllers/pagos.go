@@ -53,7 +53,7 @@ func (c *PagosController) Pagar() {
 		return
 	}
 
-	if solicitud.Monto <= 0 {
+	if !montoValido(solicitud.Monto, false) {
 		responderError(&c.Controller, 400, "El monto debe ser mayor a cero.")
 		return
 	}
@@ -128,8 +128,15 @@ func truncarTexto(valor string, maxLen int) string {
 }
 
 // POST /api/v1/pagos/pasarela
-// Registra en PostgreSQL un pago aprobado desde la pasarela Sandbox (ej. Wompi Sandbox)
+// Registra en PostgreSQL un pago aprobado desde la pasarela Sandbox (ej. Wompi Sandbox).
+// Requiere sesión autenticada y vincula la transacción al usuario verificado del JWT.
+// Nota: en producción con pasarela real se debe validar la firma HMAC/evento del webhook.
 func (c *PagosController) ConfirmarPasarela() {
+	sesion, valido := exigirSesion(&c.Controller)
+	if !valido {
+		return
+	}
+
 	var solicitud models.SolicitudPasarela
 	if !leerCuerpo(&c.Controller, &solicitud) {
 		return
@@ -139,20 +146,18 @@ func (c *PagosController) ConfirmarPasarela() {
 		responderError(&c.Controller, 400, "El concepto es obligatorio.")
 		return
 	}
-	if solicitud.Monto <= 0 {
+	if !montoValido(solicitud.Monto, false) {
 		responderError(&c.Controller, 400, "El monto debe ser mayor a cero.")
 		return
 	}
 
 	var uidPtr *int
+	if uid, err := strconv.Atoi(sesion.ID); err == nil && uid > 0 {
+		uidPtr = &uid
+	}
 	usuarioNombre := strings.TrimSpace(solicitud.Usuario)
-	if sesion, ok := leerToken(&c.Controller); ok && sesion != nil {
-		if uid, err := strconv.Atoi(sesion.ID); err == nil && uid > 0 {
-			uidPtr = &uid
-		}
-		if usuarioNombre == "" {
-			usuarioNombre = sesion.Nombre
-		}
+	if usuarioNombre == "" {
+		usuarioNombre = sesion.Nombre
 	}
 	if usuarioNombre == "" {
 		usuarioNombre = "Atleta The House Fit"

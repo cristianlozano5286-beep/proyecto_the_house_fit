@@ -150,11 +150,11 @@ export class MembresiasContabilidadService {
         id: 100,
         gimnasioId: kairosPropio.id,
         gimnasioNombre: kairosPropio.nombre,
-        nombre: 'Alejandro',
-        cedula: '1029660209',
-        correo: 'pilodaniel4000@gmail.com',
-        celular: '3028185491',
-        direccionResidencia: 'Calle 34 A #678, Casa',
+        nombre: 'Alejandro Demo',
+        cedula: '1000000100',
+        correo: 'afiliado.demo@example.com',
+        celular: '3000000100',
+        direccionResidencia: 'Calle 34 A #678 · Yopal',
         tipoMembresia: 'mensual',
         monto: kairosPropio.precio || 116351,
         moneda: kairosPropio.moneda || 'COP',
@@ -225,22 +225,28 @@ export class MembresiasContabilidadService {
    * Sincroniza la contabilidad de membresías y bitácora de ingresos desde PostgreSQL (vía MID)
    */
   async cargar(): Promise<void> {
+    if (!this.authService.estaAutenticado()) {
+      return;
+    }
+    const rol = this.authService.obtenerRol();
+    if (rol !== 'Administrador' && rol !== 'Creador gym') {
+      return;
+    }
+
     try {
       const [remotosAfiliados, remotosIngresos] = await Promise.all([
         this.api.obtener<any>('/membresias'),
         this.api.obtener<any>('/membresias/ingresos').catch(() => []),
       ]);
 
-      if (Array.isArray(remotosAfiliados) && remotosAfiliados.length > 0) {
+      if (Array.isArray(remotosAfiliados)) {
         // Ordenar más recientes primero
         this.afiliados = remotosAfiliados
           .map((r) => this.normalizarAfiliado(r))
           .sort((a, b) => b.id - a.id);
-      } else if (this.afiliados.length === 0) {
-        this.afiliados = this.generarDatosSemilla();
       }
 
-      if (Array.isArray(remotosIngresos) && remotosIngresos.length > 0) {
+      if (Array.isArray(remotosIngresos)) {
         this.bitacoraIngresos = remotosIngresos
           .map((r) => this.normalizarIngreso(r))
           .sort((a, b) => b.id - a.id);
@@ -251,6 +257,17 @@ export class MembresiasContabilidadService {
       if (this.afiliados.length === 0) {
         this.cargarDesdeStorage();
       }
+    }
+  }
+
+  limpiar(): void {
+    this.afiliados = [];
+    this.bitacoraIngresos = [];
+    try {
+      localStorage.removeItem(STORAGE_KEY_AFILIADOS);
+      localStorage.removeItem(STORAGE_KEY_INGRESOS);
+    } catch {
+      // Ignorar si localStorage no está disponible
     }
   }
 

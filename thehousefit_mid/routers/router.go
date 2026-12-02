@@ -1,19 +1,61 @@
 package routers
 
 import (
+	"os"
+	"strings"
+
 	beego "github.com/beego/beego/v2/server/web"
 	"github.com/beego/beego/v2/server/web/filter/cors"
 
 	"thehousefit_mid/controllers"
 )
 
+func origenesPermitidosCORS() []string {
+	vistos := map[string]bool{}
+	origenes := []string{}
+	agregar := func(valor string) {
+		limpio := strings.TrimRight(strings.TrimSpace(valor), "/")
+		if limpio == "" || limpio == "*" || vistos[limpio] {
+			return
+		}
+		vistos[limpio] = true
+		origenes = append(origenes, limpio)
+	}
+
+	for _, fuente := range []string{
+		os.Getenv("THF_ALLOWED_ORIGINS"),
+		beego.AppConfig.DefaultString("origen_cliente", "http://localhost:4200"),
+	} {
+		for _, item := range strings.Split(fuente, ",") {
+			agregar(item)
+		}
+	}
+
+	// Orígenes nativos de Capacitor (Android/iOS)
+	agregar("https://localhost")
+	agregar("capacitor://localhost")
+	agregar("ionic://localhost")
+
+	// En desarrollo permite pruebas desde PC y celular en red LAN local (puerto 4200)
+	if beego.BConfig.RunMode == "dev" {
+		agregar("http://localhost:4200")
+		agregar("http://127.0.0.1:4200")
+		agregar("http://192.168.*:4200")
+		agregar("http://10.*:4200")
+	}
+
+	return origenes
+}
+
 func init() {
-	// deja que el cliente Angular llame al MID desde PC o celular en la red local
+	// Permite orígenes explícitos configurados en origen_cliente / THF_ALLOWED_ORIGINS
+	// sin combinar AllowAllOrigins con AllowCredentials.
 	beego.InsertFilter("*", beego.BeforeRouter, cors.Allow(&cors.Options{
-		AllowAllOrigins:  true,
+		AllowAllOrigins:  false,
+		AllowOrigins:     origenesPermitidosCORS(),
 		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowHeaders:     []string{"Authorization", "Content-Type"},
-		AllowCredentials: true,
+		AllowCredentials: false,
 	}))
 
 	// ---------- acceso ----------
