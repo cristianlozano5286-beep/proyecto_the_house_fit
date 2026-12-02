@@ -1,5 +1,7 @@
 package models
 
+import "encoding/json"
+
 type Gimnasio struct {
 	PropietarioId *int     `json:"propietarioId,omitempty"`
 	Id            int      `json:"id,omitempty"`
@@ -35,14 +37,26 @@ type Instructor struct {
 }
 
 type Producto struct {
-	Id              int     `json:"id,omitempty"`
-	Nombre          string  `json:"nombre"`
-	Categoria       string  `json:"categoria"`
-	Precio          float64 `json:"precio"`
-	Stock           int     `json:"stock"`
-	Descripcion     string  `json:"descripcion"`
-	GuiaNutricional string  `json:"guiaNutricional"`
-	Imagen          string  `json:"imagen"`
+	Id               int             `json:"id,omitempty"`
+	Slug             string          `json:"slug,omitempty"`
+	Nombre           string          `json:"nombre"`
+	Subtitulo        string          `json:"subtitulo,omitempty"`
+	Categoria        string          `json:"categoria"`
+	Precio           float64         `json:"precio"`
+	PrecioAntes      *float64        `json:"precioAntes,omitempty"`
+	Stock            int             `json:"stock"`
+	Descripcion      string          `json:"descripcion"`
+	GuiaNutricional  string          `json:"guiaNutricional"`
+	Imagen           string          `json:"imagen"`
+	ImagenUrl        string          `json:"imagenUrl,omitempty"`
+	Etiqueta         string          `json:"etiqueta,omitempty"`
+	Icono            string          `json:"icono,omitempty"`
+	IncluyeSlugs     []string        `json:"incluyeSlugs,omitempty"`
+	Opciones         json.RawMessage `json:"opciones,omitempty"`
+	Destacados       []string        `json:"destacados,omitempty"`
+	Especificaciones json.RawMessage `json:"especificaciones,omitempty"`
+	Rating           float64         `json:"rating,omitempty"`
+	Resenas          int             `json:"resenas,omitempty"`
 }
 
 // gimnasio favorito de un usuario
