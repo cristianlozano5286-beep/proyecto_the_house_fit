@@ -60,17 +60,6 @@
                 <span>Guardados</span>
                 <span class="v29-tab-count">{{ itemsGuardados.length }}</span>
             </button>
-
-            <button
-                type="button"
-                role="tab"
-                class="v29-tab-pill"
-                [class.is-active]="vistaActiva === 'comunidad'"
-                [attr.aria-selected]="vistaActiva === 'comunidad'"
-                (click)="cambiarVista('comunidad')"
-            >
-                <span>Coaches y red</span>
-            </button>
         </div>
 
         <div class="welcome-actions">
@@ -100,14 +89,11 @@
                     <span>+ Nueva sede</span>
                 </a>
             } @else {
-                <a routerLink="/mi-espacio/reservar-clase" class="btn-hero-primary">
+                <a routerLink="/mi-espacio/entrenamiento" class="btn-hero-primary">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                        <line x1="16" y1="2" x2="16" y2="6"></line>
-                        <line x1="8" y1="2" x2="8" y2="6"></line>
-                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
                     </svg>
-                    <span>Reservar clase</span>
+                    <span>Mi entrenamiento</span>
                 </a>
                 <a routerLink="/gimnasios" class="btn-hero-secondary">
                     <span>Catálogo</span>
@@ -413,190 +399,75 @@
                 }
             </section>
 
-            <!-- 2. BENTO DE 3 COLUMNAS -->
+            <!-- 2. CALIFICACIONES DE LOS GIMNASIOS (DATOS REALES DE RESEÑAS Y SEDES) -->
             <div class="v29-overview-bento">
-                <!-- Columna 1: Gráfica arquitectónica de columnas con métricas resumen -->
-                <section class="dashboard-card-panel chart-panel">
-                    <div class="panel-card-header">
-                        <div class="header-titles">
-                            <h3>Actividad y rendimiento</h3>
-                            <p>Accesos y sesiones completadas por periodo</p>
-                        </div>
-                        <div class="v29-period-pills" role="group" aria-label="Periodo de gráfica">
-                            <button
-                                type="button"
-                                class="v29-period-btn"
-                                [class.active]="periodoGrafica === '6m'"
-                                (click)="cambiarPeriodoGrafica('6m')"
-                            >6 Meses</button>
-                            <button
-                                type="button"
-                                class="v29-period-btn"
-                                [class.active]="periodoGrafica === 'trimestre'"
-                                (click)="cambiarPeriodoGrafica('trimestre')"
-                            >Trimestre</button>
-                            <button
-                                type="button"
-                                class="v29-period-btn"
-                                [class.active]="periodoGrafica === 'semana'"
-                                (click)="cambiarPeriodoGrafica('semana')"
-                            >Semana</button>
-                        </div>
-                    </div>
-
-                    <div class="chart-kpi-summary">
-                        <div class="chart-kpi-cell">
-                            <span>Volumen del periodo</span>
-                            <strong>1.218 accesos</strong>
-                        </div>
-                        <div class="chart-kpi-cell">
-                            <span>Pico de ocupación</span>
-                            <strong>94% ({{ barraSeleccionada }})</strong>
-                        </div>
-                        <div class="chart-kpi-cell is-positive">
-                            <span>Tendencia</span>
-                            <strong>+18,4% vs. previo</strong>
-                        </div>
-                    </div>
-
-                    <div class="chart-bars-container">
-                        @for (item of Grafica; track item.mes) {
-                            <button
-                                type="button"
-                                class="bar-column"
-                                [class.is-selected]="barraSeleccionada === item.mes"
-                                (click)="barraSeleccionada = item.mes"
-                            >
-                                <span class="bar-top-figure">{{ item.meta }}</span>
-                                <div class="bar-track">
-                                    <div
-                                        class="bar-fill"
-                                        [class.is-peak]="barraSeleccionada === item.mes || item.valor >= 90"
-                                        [style.height.%]="item.valor"
-                                    ></div>
-                                </div>
-                                <span class="bar-label">{{ item.mes }}</span>
-                            </button>
-                        }
-                    </div>
-
-                    <div class="chart-active-footer">
-                        <span class="chart-footer-dot" aria-hidden="true"></span>
-                        <span>Periodo seleccionado: <strong>{{ barraSeleccionada }}</strong> · {{ detalleBarraSeleccionada }}</span>
-                    </div>
-                </section>
-
-                <!-- Columna 2: Sedes con mayor demanda (resumen + ranking numerado) -->
-                <article class="v29-coral-highlight-card">
+                <article class="v29-coral-highlight-card v29-ratings-showcase">
                     <div class="v29-coral-head">
                         <div>
-                            <h3>Sedes con mayor demanda</h3>
-                            <p class="v29-coral-sub">Ocupación actual y tarifa mensual por sede</p>
+                            <h3>Calificaciones de los gimnasios</h3>
+                            <p class="v29-coral-sub">Promedio real de reseñas verificadas y tarifa mensual por sede</p>
                         </div>
-                        <span class="v29-coral-pill-badge">{{ topSedesDestacadas.length }} activas</span>
+                        <span class="v29-coral-pill-badge">{{ topSedesDestacadas.length }} sedes activas</span>
                     </div>
 
-                    <div class="v29-network-summary">
+                    <div class="v29-network-summary v29-ratings-summary">
                         <div class="v29-network-stat">
-                            <span>Ocupación media</span>
-                            <strong>85%</strong>
+                            <span>Calificación promedio de la red</span>
+                            <strong>★ {{ calificacionRedPromedio }}</strong>
                         </div>
                         <div class="v29-network-stat">
-                            <span>Calificación red</span>
-                            <strong>★ 4.8</strong>
+                            <span>Reseñas registradas</span>
+                            <strong>{{ totalResenasRed }}</strong>
+                        </div>
+                        <div class="v29-network-stat">
+                            <span>Sedes en catálogo</span>
+                            <strong>{{ Estadisticas.Gimnasios }}</strong>
                         </div>
                     </div>
 
-                    <div class="v29-coral-bars-list">
-                        @for (sede of topSedesDestacadas; track sede.nombre; let idx = $index) {
+                    <div class="v29-coral-bars-list v29-ratings-grid">
+                        @for (sede of topSedesDestacadas; track sede.id; let idx = $index) {
                             <div class="v29-coral-rank-item">
                                 <div class="v29-coral-rank-meta">
                                     <span class="v29-rank-num" [class.is-leader]="idx === 0">0{{ idx + 1 }}</span>
                                     <div class="v29-coral-rank-title">
                                         <strong>{{ sede.nombre }}</strong>
-                                        <span class="v29-coral-rank-city">{{ sede.ciudad }} · ★ {{ sede.rating }}</span>
+                                        <span class="v29-coral-rank-city">
+                                            {{ sede.ciudad }} ·
+                                            @if (sede.totalResenas > 0) {
+                                                ★ {{ sede.ratingTexto }} ({{ sede.totalResenas }} {{ sede.totalResenas === 1 ? 'reseña' : 'reseñas' }})
+                                            } @else {
+                                                Sin reseñas aún
+                                            }
+                                        </span>
                                     </div>
                                     <div class="v29-coral-rank-right">
                                         <span class="v29-coral-rank-price">{{ sede.precio }}</span>
-                                        <span class="v29-coral-rank-occupancy">{{ sede.ocupacion }}% ocup.</span>
+                                        <span class="v29-coral-rank-occupancy">{{ sede.ratingTexto }} / 5.0</span>
                                     </div>
                                 </div>
                                 <div class="v29-coral-rank-track">
                                     <div
                                         class="v29-coral-rank-fill"
                                         [class.is-leader]="idx === 0"
-                                        [style.width.%]="sede.ocupacion"
+                                        [style.width.%]="sede.porcentajeRating"
                                     ></div>
                                 </div>
                             </div>
                         }
                     </div>
 
-                    <a [routerLink]="esAdmin ? '/editar-gimnasio' : '/gimnasios'" class="v29-coral-cta">
-                        <span>{{ esAdmin ? 'Gestionar mis sedes' : 'Explorar sedes destacadas' }}</span>
-                        <span aria-hidden="true">→</span>
-                    </a>
+                    <div class="v29-ratings-actions">
+                        <a [routerLink]="esAdmin ? '/editar-gimnasio' : '/gimnasios'" class="v29-coral-cta">
+                            <span>{{ esAdmin ? 'Gestionar mis sedes' : 'Explorar catálogo de gimnasios' }}</span>
+                            <span aria-hidden="true">→</span>
+                        </a>
+                        <a routerLink="/mi-espacio/resenas" class="v29-coral-cta is-secondary">
+                            <span>Ver y publicar reseñas</span>
+                            <span aria-hidden="true">★</span>
+                        </a>
+                    </div>
                 </article>
-
-                <!-- Columna 3: Agenda de la semana + Balance semanal -->
-                <aside class="dashboard-card-panel v29-today-panel">
-                    <div class="v29-today-head">
-                        <div>
-                            <h3>Agenda de la semana</h3>
-                        </div>
-                        <a routerLink="/mi-espacio/reservar-clase" class="v29-today-add" title="Reservar o programar">+ Agendar</a>
-                    </div>
-
-                    <!-- Tira horizontal de días -->
-                    <div class="v29-week-strip" role="group" aria-label="Días de la semana">
-                        @for (d of diasSemana; track d.numero) {
-                            <button
-                                type="button"
-                                class="v29-day-pill"
-                                [class.is-active]="diaSeleccionado === d.numero"
-                                (click)="seleccionarDiaSemana(d.numero)"
-                            >
-                                <span class="v29-day-short">{{ d.corto }}</span>
-                                <strong class="v29-day-num">{{ d.numero }}</strong>
-                            </button>
-                        }
-                    </div>
-
-                    <!-- Eventos del día seleccionado -->
-                    <div class="v29-agenda-list">
-                        @for (ev of agendaDiaActual; track ev.hora) {
-                            <a [routerLink]="ev.ruta" class="v29-agenda-item">
-                                <span class="v29-agenda-time">{{ ev.hora }}</span>
-                                <div class="v29-agenda-copy">
-                                    <strong>{{ ev.titulo }}</strong>
-                                    <span>{{ ev.sub }}</span>
-                                </div>
-                                <span class="v29-agenda-tag">{{ ev.tag }}</span>
-                            </a>
-                        }
-                    </div>
-
-                    <!-- Balance semanal con pistas lineales finas -->
-                    <div class="v29-week-rings-box">
-                        <span class="v29-rings-title">Balance semanal</span>
-                        <div class="v29-rings-grid">
-                            @for (ring of anillosSemana; track ring.label) {
-                                <div class="v29-ring-card">
-                                    <div class="v29-ring-row-head">
-                                        <span class="v29-ring-label">{{ ring.label }}</span>
-                                        <div class="v29-ring-nums">
-                                            <small class="v29-ring-sub">{{ ring.meta }}</small>
-                                            <strong class="v29-ring-val">{{ ring.valor }}%</strong>
-                                        </div>
-                                    </div>
-                                    <div class="v29-ring-track">
-                                        <div class="v29-ring-track-fill" [style.width.%]="ring.valor"></div>
-                                    </div>
-                                </div>
-                            }
-                        </div>
-                    </div>
-                </aside>
             </div>
 
             <!-- 3. FILA INFERIOR: SEDES + ATAJOS RÁPIDOS -->

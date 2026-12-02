@@ -2,6 +2,7 @@ import { Component, DoCheck, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { ApiService } from '../../services/api';
 import { AuthService } from '../../services/auth';
 import { PagosService } from '../../services/pagos';
 import {

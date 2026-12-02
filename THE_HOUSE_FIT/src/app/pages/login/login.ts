@@ -160,8 +160,12 @@ export class LoginComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    // Aseguramos que al abrir /login no exista una sesión fantasma sin autenticar
-    this.authService.cerrarSesion();
+    // Si el usuario ya tiene una sesión activa (por ejemplo al presionar Atrás),
+    // no cerramos su sesión: lo redirigimos de vuelta al panel.
+    if (this.authService.estaAutenticado()) {
+      void this.router.navigate(['/panel/dashboard'], { replaceUrl: true });
+      return;
+    }
 
     // Ejecutamos la animación estilo Bleap cada vez que se entra a la página
     this.reproducirIntroBleap();
