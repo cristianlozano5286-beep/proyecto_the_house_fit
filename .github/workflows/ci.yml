@@ -38,6 +38,9 @@ jobs:
       - name: Build Angular
         run: npx ng build
 
+      - name: Test Angular
+        run: npx ng test --watch=false
+
   build-go-mid:
     name: Build Go MID
     runs-on: ubuntu-latest

@@ -697,10 +697,16 @@
 
                 <div class="step-graphic-col">
                     <div class="isometric-illustration-box">
-                        <app-gym-3d-model
-                            [nombreSede]="tituloGimnasio || 'The House Fit'"
-                            modeloGlbUrl="assets/models/the-house-fit-gym.glb"
-                        />
+                        @defer (on viewport) {
+                            <app-gym-3d-model
+                                [nombreSede]="tituloGimnasio || 'The House Fit'"
+                                modeloGlbUrl="assets/models/the-house-fit-gym.glb"
+                            />
+                        } @placeholder {
+                            <div class="gym-3d-placeholder" style="display:grid;place-items:center;min-height:320px;color:#94a3b8;font-size:0.9rem;">
+                                Cargando vista 3D de tu sede...
+                            </div>
+                        }
                     </div>
                 </div>
             </div>
@@ -1283,11 +1289,17 @@
 
                 <div class="step-graphic-col">
                     <div class="isometric-illustration-box">
-                        <app-gym-3d-model
-                            [nombreSede]="tituloGimnasio || 'The House Fit'"
-                            modoEscena="recepcion"
-                            modeloGlbUrl="assets/models/the-house-fit-reception.glb"
-                        />
+                        @defer (on viewport) {
+                            <app-gym-3d-model
+                                [nombreSede]="tituloGimnasio || 'The House Fit'"
+                                modoEscena="recepcion"
+                                modeloGlbUrl="assets/models/the-house-fit-reception.glb"
+                            />
+                        } @placeholder {
+                            <div class="gym-3d-placeholder" style="display:grid;place-items:center;min-height:320px;color:#94a3b8;font-size:0.9rem;">
+                                Cargando vista 3D de recepción...
+                            </div>
+                        }
                     </div>
                 </div>
             </div>

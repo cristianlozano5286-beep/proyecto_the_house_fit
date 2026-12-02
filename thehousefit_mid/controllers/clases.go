@@ -53,11 +53,18 @@ func (c *ClasesController) Crear() {
 		return
 	}
 
-	if clase.GimnasioId == 0 || strings.TrimSpace(clase.Instructor) == "" || strings.TrimSpace(clase.Hora) == "" {
+	if clase.GimnasioId <= 0 || strings.TrimSpace(clase.Instructor) == "" || strings.TrimSpace(clase.Hora) == "" {
 		responderError(&c.Controller, 400, "El gimnasio, el instructor y la hora son obligatorios.")
 		return
 	}
 
+	var gimnasio models.Gimnasio
+	if err := services.NuevoServicioCrud().Obtener("gimnasios", strconv.Itoa(clase.GimnasioId), &gimnasio); err != nil {
+		errorCrud(&c.Controller, err)
+		return
+	}
+
+	clase.Id = 0
 	crearEnColeccion(&c.Controller, "clases", clase)
 }
 
@@ -90,8 +97,8 @@ func (c *ClasesController) Reservar() {
 		return
 	}
 
-	if solicitud.Personas < 1 {
-		responderError(&c.Controller, 400, "Debe reservar al menos una persona.")
+	if solicitud.Personas < 1 || solicitud.Personas > 20 {
+		responderError(&c.Controller, 400, "Puedes reservar entre 1 y 20 cupos por solicitud.")
 		return
 	}
 

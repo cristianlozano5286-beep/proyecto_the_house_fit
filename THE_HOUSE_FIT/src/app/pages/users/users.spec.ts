@@ -19,4 +19,11 @@ describe('Users', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('valida correctamente correos con dominio y mayúsculas', () => {
+    expect(component.validarCorreo('usuario@example.com')).toBe(true);
+    expect(component.validarCorreo('USER@GMAIL.COM')).toBe(true);
+    expect(component.validarCorreo('test@dominio')).toBe(false);
+    expect(component.validarCorreo('invalido')).toBe(false);
+  });
 });

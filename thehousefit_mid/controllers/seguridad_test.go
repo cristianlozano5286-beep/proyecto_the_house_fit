@@ -277,3 +277,46 @@ func TestPermisosUsuariosInstructoresNoticias(t *testing.T) {
 		t.Fatalf("esperaba 403 al borrar noticia ajena, obtuvo %d", rec.Code)
 	}
 }
+
+func TestLoginRateLimiting(t *testing.T) {
+	configurarEntornoPrueba(t, crudMockBasico)
+	limpiarFallosLogin("192.0.2.1|fuerza@test.com")
+	t.Cleanup(func() { limpiarFallosLogin("192.0.2.1|fuerza@test.com") })
+
+	cuerpo := []byte(`{"correo":"fuerza@test.com","password":"incorrecta"}`)
+
+	for i := 0; i < maximoIntentosLogin; i++ {
+		rec := ejecutarControlador(http.MethodPost, "/api/v1/auth/login", "", cuerpo, nil, func(ctx *context.Context) {
+			ctrl := &AuthController{}
+			ctrl.Init(ctx, "AuthController", "Login", ctrl)
+			ctrl.Login()
+		})
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("intento %d: esperaba 401, obtuvo %d", i+1, rec.Code)
+		}
+	}
+
+	recBloqueado := ejecutarControlador(http.MethodPost, "/api/v1/auth/login", "", cuerpo, nil, func(ctx *context.Context) {
+		ctrl := &AuthController{}
+		ctrl.Init(ctx, "AuthController", "Login", ctrl)
+		ctrl.Login()
+	})
+	if recBloqueado.Code != http.StatusTooManyRequests {
+		t.Fatalf("esperaba 429 tras exceder intentos de login, obtuvo %d", recBloqueado.Code)
+	}
+}
+
+func TestReservarClaseLimiteCupos(t *testing.T) {
+	configurarEntornoPrueba(t, crudMockBasico)
+	tokUsuario := generarTokenPrueba(t, "3", "atleta@test.com", "Atleta", "Usuario")
+
+	cuerpo := []byte(`{"fecha":"2099-01-01","personas":99}`)
+	rec := ejecutarControlador(http.MethodPost, "/api/v1/clases/1/reservar", tokUsuario, cuerpo, map[string]string{":id": "1"}, func(ctx *context.Context) {
+		ctrl := &ClasesController{}
+		ctrl.Init(ctx, "ClasesController", "Reservar", ctrl)
+		ctrl.Reservar()
+	})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("esperaba 400 al intentar reservar 99 cupos, obtuvo %d", rec.Code)
+	}
+}

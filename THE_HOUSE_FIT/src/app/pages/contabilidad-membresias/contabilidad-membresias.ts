@@ -21,7 +21,7 @@ import { Gimnasio } from '../../models/catalogo.models';
   styleUrl: './contabilidad-membresias.css',
 })
 export class ContabilidadMembresiasComponent implements OnInit {
-  nombreUsuario: string = 'Daniel';
+  nombreUsuario: string = 'Usuario';
   misGimnasios: Gimnasio[] = [];
   gimnasioFiltroId: number = 0; // 0 = Todos mis gimnasios
 

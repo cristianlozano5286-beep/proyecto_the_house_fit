@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"math/big"
 	"net/http"
 	"net/url"
@@ -166,7 +167,12 @@ func verificarJWTConJWKS(tokenStr string, jwksURL string) (jwt.MapClaims, error)
 		return llave, err
 	}
 
-	parsed, err := jwt.Parse(tokenStr, keyFunc, jwt.WithValidMethods([]string{"RS256"}))
+	parsed, err := jwt.Parse(
+		tokenStr,
+		keyFunc,
+		jwt.WithValidMethods([]string{"RS256"}),
+		jwt.WithExpirationRequired(),
+	)
 	if err != nil || !parsed.Valid {
 		return nil, fmt.Errorf("token inválido o expirado: %w", err)
 	}
@@ -275,7 +281,8 @@ func VerificarGoogleAccessToken(accessToken string) (*IdentidadOAuth, error) {
 
 	if respUser.StatusCode != 200 {
 		body, _ := io.ReadAll(respUser.Body)
-		return nil, fmt.Errorf("Google userinfo falló (%d): %s", respUser.StatusCode, string(body))
+		log.Printf("Google userinfo falló (%d): %s", respUser.StatusCode, string(body))
+		return nil, fmt.Errorf("no se pudo obtener el perfil verificado de Google")
 	}
 
 	var userInfo struct {
@@ -339,7 +346,8 @@ func VerificarAppleIDToken(idToken string, nombreOpcional string) (*IdentidadOAu
 		return nil, fmt.Errorf("Apple no incluyó el correo en el token")
 	}
 
-	// Apple puede enviar email_verified como bool o como string "true"
+	// Apple puede enviar email_verified como bool o como string "true".
+	// Si no viene el claim, fallar cerrado (false) para no aceptar correos sin verificar.
 	verificado := false
 	switch v := claims["email_verified"].(type) {
 	case bool:
@@ -347,7 +355,7 @@ func VerificarAppleIDToken(idToken string, nombreOpcional string) (*IdentidadOAu
 	case string:
 		verificado = strings.EqualFold(v, "true")
 	default:
-		verificado = true
+		verificado = false
 	}
 	if !verificado {
 		return nil, fmt.Errorf("el correo de Apple no está verificado")

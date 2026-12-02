@@ -3,6 +3,9 @@ package main
 import (
 	"database/sql"
 	"fmt"
+	"os"
+	"strings"
+	"time"
 
 	_ "github.com/lib/pq"
 
@@ -12,22 +15,33 @@ import (
 	_ "thehousefit_crud/routers"
 )
 
+func leerConfigBD(envKey, confKey, defecto string) string {
+	if val := strings.TrimSpace(os.Getenv(envKey)); val != "" {
+		return val
+	}
+	return beego.AppConfig.DefaultString(confKey, defecto)
+}
+
 func main() {
 	if beego.BConfig.Listen.HTTPAddr == "" {
 		beego.BConfig.Listen.HTTPAddr = "127.0.0.1"
 	}
-	conexion := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
-		beego.AppConfig.DefaultString("bd_host", "localhost"),
-		beego.AppConfig.DefaultString("bd_puerto", "5432"),
-		beego.AppConfig.DefaultString("bd_usuario", "postgres"),
-		beego.AppConfig.DefaultString("bd_clave", ""),
-		beego.AppConfig.DefaultString("bd_nombre", "db_thehousefit"))
+	conexion := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
+		leerConfigBD("THF_DB_HOST", "bd_host", "localhost"),
+		leerConfigBD("THF_DB_PORT", "bd_puerto", "5432"),
+		leerConfigBD("THF_DB_USER", "bd_usuario", "postgres"),
+		leerConfigBD("THF_DB_PASS", "bd_clave", ""),
+		leerConfigBD("THF_DB_NAME", "bd_nombre", "db_thehousefit"),
+		leerConfigBD("THF_DB_SSLMODE", "bd_sslmode", "disable"))
 
 	bd, err := sql.Open("postgres", conexion)
 	if err != nil {
 		fmt.Println("No se pudo abrir la base de datos:", err)
 		return
 	}
+	bd.SetMaxOpenConns(25)
+	bd.SetMaxIdleConns(10)
+	bd.SetConnMaxLifetime(5 * time.Minute)
 
 	// probamos la conexion antes de arrancar
 	err = bd.Ping()

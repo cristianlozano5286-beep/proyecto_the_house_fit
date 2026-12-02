@@ -109,8 +109,8 @@ export class UsersComponent implements OnInit {
   }
 
   validarCorreo(correo: string): boolean {
-    const expresion = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[a-zA]{2,}$/;
-    return expresion.test(correo);
+    const expresion = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    return expresion.test(correo.trim());
   }
 
   correoExiste(correo: string, idUsuario: number | null = null): boolean {

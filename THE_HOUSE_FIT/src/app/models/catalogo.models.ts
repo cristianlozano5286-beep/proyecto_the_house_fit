@@ -67,10 +67,20 @@ export interface Instructor {
   activo: boolean;
 }
 
+export type CategoriaProducto =
+  | 'Suplementos'
+  | 'Fuerza'
+  | 'Ropa'
+  | 'Accesorios'
+  | 'Kits'
+  | 'Suplemento'
+  | 'Implemento'
+  | 'Ropa deportiva';
+
 export interface Producto {
   id: number;
   nombre: string;
-  categoria: 'Suplemento' | 'Implemento' | 'Ropa deportiva';
+  categoria: CategoriaProducto;
   precio: number;
   stock: number;
   descripcion: string;

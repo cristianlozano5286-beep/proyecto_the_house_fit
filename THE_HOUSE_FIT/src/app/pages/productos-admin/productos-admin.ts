@@ -17,29 +17,35 @@ type PantallaProducto = 'hub' | 'paso1' | 'paso2' | 'paso3';
 })
 export class ProductosAdminComponent implements OnInit {
   pantallaActual: PantallaProducto = 'hub';
-  nombreUsuario = 'Daniel';
+  nombreUsuario = 'Usuario';
 
   productos: Producto[] = [];
   busqueda = '';
   filtroCategoria = 'Todas';
 
+  readonly categoriasFiltro = ['Todas', 'Suplementos', 'Fuerza', 'Ropa', 'Accesorios', 'Kits'];
+
   categoriasCards: { id: Producto['categoria']; icono: string; desc: string }[] = [
-    { id: 'Suplemento', icono: '🥤', desc: 'Proteínas, creatinas, aminoácidos, pre-entrenos y vitaminas' },
-    { id: 'Implemento', icono: '🏋️', desc: 'Cinturones lumbares, straps, bandas, mancuernas y accesorios' },
-    { id: 'Ropa deportiva', icono: '👕', desc: 'Camisetas de compresión, shorts, guantes y calzado' },
+    { id: 'Suplementos', icono: '🥤', desc: 'Proteínas, creatinas, aminoácidos, pre-entrenos y vitaminas' },
+    { id: 'Fuerza', icono: '🏋️', desc: 'Mancuernas, discos, barras, kettlebells y equipamiento de carga' },
+    { id: 'Ropa', icono: '👕', desc: 'Camisetas Dry-Fit, shorts, hoodies y calzado de entrenamiento' },
+    { id: 'Accesorios', icono: '🧤', desc: 'Cinturones lumbares, straps, shakers, bandas y maletines' },
+    { id: 'Kits', icono: '🎁', desc: 'Combos y paquetes con descuento especial para atletas' },
   ];
 
-  iconosSugeridos: string[] = ['🥤', '⚡', '💊', '🏋️', '🧤', '👕', '👟', '🧴', '🛒', '🔥'];
+  iconosSugeridos: string[] = ['🥤', '⚡', '💊', '🏋️', '🧤', '👕', '👟', '🧴', '🎁', '🔥'];
 
-  nombresSugeridos: Record<Producto['categoria'], string[]> = {
-    Suplemento: ['Proteína Whey Isolate 2Lb', 'Creatina Monohidratada 300g', 'Pre-Workout Explosive Energy', 'BCAA + Glutamina Recovery'],
-    Implemento: ['Cinturón Lumbar de Levantamiento', 'Straps de Agarre Olímpico', 'Kit de Bandas de Resistencia', 'Shaker Antiderrame 700ml'],
-    'Ropa deportiva': ['Camiseta Compresión Dry-Fit', 'Short Deportivo Pro-Flex', 'Guantes con Muñequera Reforzada', 'Sudadera Térmica Entrenamiento'],
+  nombresSugeridos: Record<string, string[]> = {
+    Suplementos: ['Proteína Whey Isolate 2Lb', 'Creatina Monohidratada 300g', 'Pre-Workout Explosive Energy', 'BCAA + Glutamina Recovery'],
+    Fuerza: ['Mancuernas Ajustables 24kg', 'Kettlebell Competición 16kg', 'Barra Olímpica 20kg', 'Set Discos Bumper'],
+    Ropa: ['Camiseta Compresión Dry-Fit', 'Short Deportivo Pro-Flex', 'Sudadera Térmica Entrenamiento', 'Jogger Atlético'],
+    Accesorios: ['Cinturón Lumbar de Levantamiento', 'Straps de Agarre Olímpico', 'Kit de Bandas de Resistencia', 'Shaker Antiderrame 700ml'],
+    Kits: ['Combo Volumen Total', 'Combo Fuerza Pro', 'Combo Home Gym Total', 'Combo Atleta Urbano'],
   };
 
   idEditar: number | null = null;
   nombre = '';
-  categoria: Producto['categoria'] = 'Suplemento';
+  categoria: Producto['categoria'] = 'Suplementos';
   precio = 95000;
   stock = 25;
   descripcion = '';
@@ -68,14 +74,37 @@ export class ProductosAdminComponent implements OnInit {
     this.productos = this.productosService.listar();
   }
 
+  normalizarCategoria(cat: string): Producto['categoria'] {
+    if (cat === 'Suplemento') return 'Suplementos';
+    if (cat === 'Implemento') return 'Fuerza';
+    if (cat === 'Ropa deportiva') return 'Ropa';
+    if (
+      cat === 'Suplementos' ||
+      cat === 'Fuerza' ||
+      cat === 'Ropa' ||
+      cat === 'Accesorios' ||
+      cat === 'Kits'
+    ) {
+      return cat;
+    }
+    return 'Suplementos';
+  }
+
+  esRutaImagen(valor: string | undefined): boolean {
+    const v = (valor || '').trim();
+    return v.startsWith('assets/') || v.startsWith('http://') || v.startsWith('https://') || v.startsWith('data:image/');
+  }
+
   get productosFiltrados(): Producto[] {
     return this.productos.filter((p) => {
-      const coincideCat = this.filtroCategoria === 'Todas' || p.categoria === this.filtroCategoria;
+      const catNormalizada = this.normalizarCategoria(p.categoria);
+      const coincideCat = this.filtroCategoria === 'Todas' || catNormalizada === this.filtroCategoria;
       if (!coincideCat) return false;
       if (!this.busqueda.trim()) return true;
       const q = this.busqueda.toLowerCase();
       return (
         p.nombre.toLowerCase().includes(q) ||
+        catNormalizada.toLowerCase().includes(q) ||
         p.categoria.toLowerCase().includes(q) ||
         (p.descripcion && p.descripcion.toLowerCase().includes(q))
       );
@@ -95,7 +124,7 @@ export class ProductosAdminComponent implements OnInit {
   iniciarEdicion(producto: Producto): void {
     this.idEditar = producto.id;
     this.nombre = producto.nombre;
-    this.categoria = producto.categoria;
+    this.categoria = this.normalizarCategoria(producto.categoria);
     this.precio = producto.precio;
     this.stock = producto.stock;
     this.descripcion = producto.descripcion || '';
@@ -208,7 +237,7 @@ export class ProductosAdminComponent implements OnInit {
   limpiarFormulario(): void {
     this.idEditar = null;
     this.nombre = '';
-    this.categoria = 'Suplemento';
+    this.categoria = 'Suplementos';
     this.precio = 95000;
     this.stock = 25;
     this.descripcion = '';

@@ -4,8 +4,10 @@ runmode=dev
 copyrequestbody=true
 
 # datos de conexion a PostgreSQL (cambia la clave por la tuya)
+# También soporta variables de entorno: THF_DB_HOST, THF_DB_PORT, THF_DB_NAME, THF_DB_USER, THF_DB_PASS, THF_DB_SSLMODE
 bd_host=localhost
 bd_puerto=5432
 bd_nombre=db_thehousefit
 bd_usuario=postgres
 bd_clave=tu_clave
+bd_sslmode=disable
