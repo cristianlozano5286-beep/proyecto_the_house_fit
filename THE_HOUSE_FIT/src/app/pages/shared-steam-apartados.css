@@ -473,13 +473,13 @@ button.steam-tag-pill.is-active {
   flex-direction: column;
   justify-content: space-between;
   gap: 14px;
-  background: linear-gradient(135deg, #9d6f18 0%, #ba4914 48%, #8d131a 100%);
-  border: 1px solid rgba(255, 214, 158, 0.24);
+  background: linear-gradient(315deg in oklch, oklch(24.80% 0.0978 30.23) 0.0%, oklch(33.07% 0.1351 29.38) 25.0%, oklch(43.71% 0.1794 29.21) 50.0%, oklch(54.33% 0.2137 30.67) 75.0%, oklch(62.60% 0.2351 32.33) 100.0%);
   box-shadow:
-    0 22px 44px -16px rgba(175, 48, 14, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.26);
+    0 22px 44px -16px rgba(109, 22, 79, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
   color-scheme: only dark;
   color: #ffffff;
+  text-shadow: 0 1px 10px rgba(109, 22, 79, 0.35);
 }
 
 .steam-featured-eyebrow {

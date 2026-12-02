@@ -1,7 +1,8 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../services/auth';
 import { ContenidoService } from '../../services/contenido';
 import { Rutina } from '../../models/contenido.models';
 
@@ -42,6 +43,8 @@ const FOTO_RESPALDO = 'https://images.unsplash.com/photo-1534438327276-14e5300c3
 })
 export class RutinasComponent implements OnInit {
   private readonly contenidoService = inject(ContenidoService);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   readonly tiposEntrenamiento: string[] = ['Fuerza', 'Cardio', 'Funcional', 'Flexibilidad', 'Pérdida de peso'];
   readonly niveles: string[] = ['Principiante', 'Intermedio', 'Avanzado'];
@@ -179,6 +182,16 @@ export class RutinasComponent implements OnInit {
       this.rutinasFiltradas = [...this.rutinasFiltradas].sort((a, b) => b.ejercicios.length - a.ejercicios.length);
     } else {
       this.rutinasFiltradas = [...this.rutinasFiltradas].sort((a, b) => b.id - a.id);
+    }
+  }
+
+  iniciarRutina(event: Event, id: number): void {
+    if (!this.authService.estaAutenticado()) {
+      event.preventDefault();
+      event.stopPropagation();
+      void this.router.navigate(['/register'], {
+        queryParams: { destino: `/rutina/${id}`, motivo: 'rutina' },
+      });
     }
   }
 

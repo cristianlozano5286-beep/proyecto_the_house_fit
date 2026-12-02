@@ -5,7 +5,7 @@
   <section class="imc-hero">
     <div class="imc-hero-inner">
       <nav class="imc-breadcrumb" aria-label="Ruta de navegación">
-        <a routerLink="/">Inicio</a>
+        <a routerLink="/inicio">Inicio</a>
         <span class="crumb-sep">/</span>
         <span class="crumb-current">Calculadora IMC</span>
       </nav>
@@ -220,7 +220,7 @@
 
         <!-- BOTONES DE ACCIÓN -->
         <div class="imc-form-actions">
-          <button type="button" class="btn-calc-primary" (click)="calcularIMC()">
+          <button type="button" class="btn-calc-primary" (click)="solicitarDiagnostico()">
             <span>Calcular Diagnóstico</span>
           </button>
           <button type="button" class="btn-calc-reset" (click)="reiniciar()">

@@ -1,0 +1,235 @@
+<dialog
+  #legalDialog
+  class="thf-legal-dialog"
+  closedby="any"
+  aria-labelledby="thf-legal-title"
+  (cancel)="onDialogCancel($event)"
+  (close)="onDialogNativeClose()"
+>
+  @if (legalService.modalLegalTipo(); as tipoActivo) {
+    <div class="thf-legal-shell">
+      <header class="thf-legal-header">
+        <div class="thf-legal-brand">
+          <span class="thf-legal-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              <path d="m9 12 2 2 4-4"></path>
+            </svg>
+          </span>
+          <div class="thf-legal-heading-wrap">
+            <div class="thf-legal-title-row">
+              <h1 id="thf-legal-title">
+                {{ tipoActivo === 'terminos' ? 'Términos y Condiciones' : 'Política de Privacidad' }}
+              </h1>
+              <span class="thf-legal-version">v{{ legalService.versionLegal }}</span>
+            </div>
+            <p class="thf-legal-meta">
+              The House Fit · Última actualización: {{ legalService.fechaActualizacion }}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="thf-legal-close-btn"
+          (click)="cerrar()"
+          aria-label="Cerrar documento legal"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="thf-legal-tabs" role="tablist" aria-label="Documentos legales de The House Fit">
+        <button
+          type="button"
+          role="tab"
+          class="thf-legal-tab"
+          [class.is-active]="tipoActivo === 'terminos'"
+          [attr.aria-selected]="tipoActivo === 'terminos'"
+          (click)="cambiarTab('terminos')"
+        >
+          Términos y Condiciones
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="thf-legal-tab"
+          [class.is-active]="tipoActivo === 'privacidad'"
+          [attr.aria-selected]="tipoActivo === 'privacidad'"
+          (click)="cambiarTab('privacidad')"
+        >
+          Privacidad y Datos
+        </button>
+      </div>
+
+      <div #legalBody class="thf-legal-body" tabindex="0">
+        @if (tipoActivo === 'terminos') {
+          <section class="thf-legal-intro">
+            <p>
+              Al registrarte y utilizar <strong>The House Fit</strong>, aceptas estos Términos y Condiciones
+              que regulan el acceso a nuestra plataforma digital de gimnasios aliados, reservas de clases,
+              rutinas de entrenamiento, laboratorio de IMC, tienda fitness y portal para anfitriones.
+            </p>
+          </section>
+
+          <article class="thf-legal-section">
+            <h2>1. Registro y Seguridad de la Cuenta</h2>
+            <p>
+              Para acceder a la plataforma debes proporcionar información veraz, actualizada y completa
+              (nombre, apellido y correo electrónico válido), además de verificar tu cuenta mediante el
+              código de seguridad enviado a tu correo. Eres responsable de mantener la confidencialidad
+              de tu contraseña y de todas las actividades realizadas desde tu perfil.
+            </p>
+          </article>
+
+          <article class="thf-legal-section">
+            <h2>2. Uso para Atletas y Usuarios</h2>
+            <p>
+              Los usuarios registrados pueden explorar gimnasios verificados, reservar clases grupales,
+              adquirir membresías o productos de la tienda y publicar reseñas basadas en experiencias reales.
+              Cada sede afiliada establece sus propios horarios, aforos y reglamentos internos de convivencia,
+              los cuales deben respetarse al asistir presencialmente.
+            </p>
+          </article>
+
+          <article class="thf-legal-section">
+            <h2>3. Condiciones para Anfitriones (Creador Gym)</h2>
+            <p>
+              Si te registras como anfitrión para publicar un gimnasio o centro deportivo, garantizas que
+              cuentas con la autorización legal para representar dicha sede y que las fotografías, tarifas,
+              horarios, amenidades e instructores publicados corresponden fielmente a los servicios ofrecidos.
+              The House Fit podrá suspender publicaciones inexactas o que incumplan estándares de seguridad.
+            </p>
+          </article>
+
+          <article class="thf-legal-section">
+            <h2>4. Pagos, Membresías y Tienda</h2>
+            <p>
+              Los pagos de membresías, reservas y productos se procesan a través de las pasarelas habilitadas
+              en la plataforma. Los precios se muestran en pesos colombianos (COP) e incluyen el detalle antes
+              de confirmar cualquier transacción. Las solicitudes de cancelación, reprogramación o reembolso
+              se rigen por las políticas de la sede o comercio correspondiente y la normativa de protección al
+              consumidor vigente en Colombia.
+            </p>
+          </article>
+
+          <article class="thf-legal-section">
+            <h2>5. Salud, Rutinas y Calculadora de IMC</h2>
+            <p>
+              Las rutinas de entrenamiento, guías nutricionales y cálculos de Índice de Masa Corporal (IMC)
+              disponibles en The House Fit tienen fines estrictamente informativos y educativos. No sustituyen
+              un diagnóstico, prescripción médica ni asesoría de un profesional de la salud. Recomendamos
+              consultar a un médico antes de iniciar programas físicos de alta intensidad.
+            </p>
+          </article>
+
+          <article class="thf-legal-section">
+            <h2>6. Propiedad Intelectual y Conducta</h2>
+            <p>
+              El diseño, código, marca, logotipos y contenidos propios de The House Fit están protegidos por
+              las leyes de propiedad intelectual. Está prohibido publicar contenido ofensivo, suplantar
+              identidades, manipular reseñas o realizar accesos no autorizados que afecten la integridad del
+              servicio.
+            </p>
+          </article>
+
+          <article class="thf-legal-section">
+            <h2>7. Modificaciones y Contacto</h2>
+            <p>
+              Podremos actualizar estos términos para reflejar mejoras técnicas o cambios normativos.
+              Cualquier cambio relevante será comunicado en la plataforma. Para consultas, peticiones o
+              reclamos puedes escribirnos a <strong>soporte&#64;thehousefit.co</strong>.
+            </p>
+          </article>
+        } @else {
+          <section class="thf-legal-intro">
+            <p>
+              En <strong>The House Fit</strong> protegemos tus datos personales conforme a la
+              <strong>Ley Estatutaria 1581 de 2012</strong> y demás normas colombianas de protección de
+              datos (Habeas Data). Aquí te explicamos qué información recolectamos y cómo puedes controlarla.
+            </p>
+          </section>
+
+          <article class="thf-legal-section">
+            <h2>1. Datos que Recolectamos</h2>
+            <p>
+              Al crear tu cuenta y usar nuestros servicios recolectamos tu nombre completo, correo
+              electrónico, tipo de perfil (Atleta o Anfitrión), credenciales cifradas, foto de perfil
+              opcional, historial de reservas o pagos y las métricas que decidas registrar voluntariamente
+              en tu perfil o calculadora IMC.
+            </p>
+          </article>
+
+          <article class="thf-legal-section">
+            <h2>2. Finalidad del Tratamiento</h2>
+            <p>
+              Utilizamos tus datos para autenticar tu sesión, enviar códigos de verificación y recuperación
+              de contraseña, gestionar tus reservas en gimnasios aliados, mostrar comprobantes de pago,
+              habilitar la gestión de sedes para anfitriones y mejorar la estabilidad y seguridad del sitio.
+            </p>
+          </article>
+
+          <article class="thf-legal-section">
+            <h2>3. Cookies y Almacenamiento Local</h2>
+            <p>
+              Usamos cookies y almacenamiento local estrictamente necesarios para mantener tu sesión activa,
+              guardar tu preferencia de modo claro/oscuro y proteger tu cuenta. Las cookies funcionales,
+              analíticas o de ofertas son opcionales y puedes activarlas o desactivarlas en cualquier momento.
+            </p>
+            <button type="button" class="thf-legal-inline-btn" (click)="abrirCookies()">
+              Configurar preferencias de cookies →
+            </button>
+          </article>
+
+          <article class="thf-legal-section">
+            <h2>4. Tus Derechos como Titular</h2>
+            <p>
+              En cualquier momento tienes derecho a conocer, actualizar, rectificar y solicitar la supresión
+              de tus datos personales, así como revocar la autorización otorgada, siempre que no exista un
+              deber legal o contractual que requiera conservar la información.
+            </p>
+          </article>
+
+          <article class="thf-legal-section">
+            <h2>5. Seguridad de la Información</h2>
+            <p>
+              Implementamos controles técnicos y administrativos como cifrado de contraseñas, tokens JWT
+              de sesión y validación de acceso por roles para prevenir pérdida, acceso indebido o alteración
+              de tu información personal.
+            </p>
+          </article>
+        }
+      </div>
+
+      <footer class="thf-legal-footer">
+        @if (legalService.modalLegalMostrarAceptar()) {
+          <button type="button" class="thf-legal-btn-secondary" (click)="cerrar()">
+            Cerrar
+          </button>
+          <button
+            type="button"
+            class="thf-legal-btn-primary"
+            (click)="aceptarYContinuar()"
+            autofocus
+          >
+            He leído y acepto los Términos
+          </button>
+        } @else {
+          <button type="button" class="thf-legal-btn-secondary" (click)="abrirCookies()">
+            Configurar cookies
+          </button>
+          <button
+            type="button"
+            class="thf-legal-btn-primary"
+            (click)="cerrar()"
+            autofocus
+          >
+            Entendido
+          </button>
+        }
+      </footer>
+    </div>
+  }
+</dialog>

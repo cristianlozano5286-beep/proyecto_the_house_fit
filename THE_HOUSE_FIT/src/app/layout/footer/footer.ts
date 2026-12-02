@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { LegalConsentService, TipoDocumentoLegal } from '../../services/legal-consent';
 
 @Component({
   selector: 'app-footer',
@@ -9,6 +10,8 @@ import { RouterLink } from '@angular/router';
   styleUrl: './footer.css',
 })
 export class FooterComponent {
+  private readonly legalConsent = inject(LegalConsentService);
+
   anio: number = new Date().getFullYear();
 
   navLinks = [
@@ -20,4 +23,12 @@ export class FooterComponent {
   ];
 
   redes = ['IG', 'FB', 'TK', 'YT'];
+
+  abrirLegal(tipo: TipoDocumentoLegal): void {
+    this.legalConsent.abrirModalLegal(tipo);
+  }
+
+  abrirCookies(): void {
+    this.legalConsent.abrirConfiguracionCookies();
+  }
 }

@@ -1,6 +1,8 @@
-import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { AuthService } from '../../services/auth';
 
 interface Comentario {
   id: number;
@@ -40,6 +42,9 @@ interface Resena {
   styleUrls: ['./blog-publico.css'],
 })
 export class BlogPublicoComponent implements OnInit, OnDestroy {
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+
   // ===== NOTICIAS — toda la información vive acá, el HTML solo la muestra =====
   noticias: Noticia[] = [
     {
@@ -363,6 +368,12 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
   progresoLectura = 0;
 
   verNoticia(noticia: Noticia): void {
+    if (!this.authService.estaAutenticado()) {
+      void this.router.navigate(['/register'], {
+        queryParams: { destino: '/noticias', motivo: 'noticia' },
+      });
+      return;
+    }
     this.noticiaSeleccionada = noticia;
     this.nuevoComentarioNombre = '';
     this.nuevoComentarioTexto = '';
@@ -574,6 +585,12 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
   }
 
   abrirFormularioResena(): void {
+    if (!this.authService.estaAutenticado()) {
+      void this.router.navigate(['/register'], {
+        queryParams: { destino: '/noticias', motivo: 'resena' },
+      });
+      return;
+    }
     this.mostrarFormularioResena = true;
     this.hoverEstrella = 0;
     this.nuevaResena = {

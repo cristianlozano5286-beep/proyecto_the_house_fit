@@ -1,3 +1,4 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 
 // Autenticación
@@ -38,8 +39,9 @@ import { NutricionComponent } from './pages/nutricion/nutricion';
 import { PerfilComponent } from './pages/perfil/perfil';
 import { ContabilidadMembresiasComponent } from './pages/contabilidad-membresias/contabilidad-membresias';
 
-import { authGuard } from './guards/auth-guard';
+import { authGuard, registroGuard } from './guards/auth-guard';
 import { rolGuard } from './guards/rol-guard';
+import { AuthService } from './services/auth';
 
 export const routes: Routes = [
   // ---------- Apartado Dedicado en Pantalla Completa (Mi Perfil · Todos los Roles) ----------
@@ -69,18 +71,21 @@ export const routes: Routes = [
     ],
   },
 
-  // ---------- Sitio principal (requiere registrarse e iniciar sesión) ----------
+  // ---------- Sitio principal público (navegación libre; acciones clave redirigen a registro) ----------
   {
     path: '',
     component: PublicLayoutComponent,
-    canActivate: [authGuard],
-    canActivateChild: [authGuard],
     children: [
-      { path: '', component: InicioComponent },
+      {
+        path: '',
+        pathMatch: 'full',
+        redirectTo: () => (inject(AuthService).estaAutenticado() ? '/inicio' : '/login'),
+      },
+      { path: 'inicio', component: InicioComponent },
       { path: 'gimnasios', component: CatalogoGimnasiosComponent },
       { path: 'rutinas', component: RutinasComponent },
-      { path: 'rutina/:id', component: DetalleRutinasComponent },
-      { path: 'rutinas/:id', component: DetalleRutinasComponent },
+      { path: 'rutina/:id', component: DetalleRutinasComponent, canActivate: [registroGuard], data: { motivo: 'rutina' } },
+      { path: 'rutinas/:id', component: DetalleRutinasComponent, canActivate: [registroGuard], data: { motivo: 'rutina' } },
       { path: 'tienda', component: TiendaComponent },
       { path: 'noticias', component: BlogPublicoComponent },
       { path: 'blog', redirectTo: 'noticias', pathMatch: 'full' },

@@ -18,6 +18,7 @@ import {
 } from '@angular/forms';
 import { AuthService } from '../../services/auth';
 import { CargaInicialService } from '../../services/carga-inicial';
+import { LegalConsentService, TipoDocumentoLegal } from '../../services/legal-consent';
 import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle';
 
 export interface EscenaMinimalRegister {
@@ -207,6 +208,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private authService: AuthService,
     private cargaInicial: CargaInicialService,
+    private legalConsent: LegalConsentService,
     private cdr: ChangeDetectorRef,
     private elRef: ElementRef<HTMLElement>,
     private ngZone: NgZone,
@@ -234,6 +236,9 @@ export class RegisterComponent implements OnInit, OnDestroy {
 
         /** QUINTO CAMPO DEL FORMULARIO */
         confirmarPassword: ['', [Validators.required]],
+
+        /** SEXTO CAMPO: ACEPTACIÓN OBLIGATORIA DE TÉRMINOS Y CONDICIONES */
+        aceptarTerminos: [false, [Validators.requiredTrue]],
       },
       {
         validators: this.passwordsIguales,
@@ -278,6 +283,24 @@ export class RegisterComponent implements OnInit, OnDestroy {
         this.correoRegistrado = correo;
         this.paso = 2;
         await this.reenviarCodigo();
+      }
+
+      if (params['destino']) {
+        this.rutaDestinoPendiente = params['destino'];
+      }
+
+      if (params['motivo'] && this.paso === 1 && !this.authService.estaAutenticado()) {
+        const aviso = this.obtenerAvisoPorMotivo(params['motivo']);
+        this.seccionBloqueadaNombre = aviso.seccion;
+        this.mensajeVerificacion = aviso.mensaje;
+        this.activarPulsoFormulario();
+        if (typeof document !== 'undefined') {
+          setTimeout(() => {
+            const input = document.getElementById('nombre') as HTMLInputElement | null;
+            input?.focus();
+          }, 120);
+        }
+        this.cdr.markForCheck();
       }
     });
 
@@ -324,18 +347,48 @@ export class RegisterComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
-  intentarIrASeccion(ruta: string, nombreSeccion: string): void {
-    if (this.authService.estaAutenticado()) {
-      this.router.navigateByUrl(ruta);
-      return;
+  intentarIrASeccion(ruta: string, _nombreSeccion?: string): void {
+    this.router.navigateByUrl(ruta);
+  }
+
+  private obtenerAvisoPorMotivo(motivo: string): { seccion: string; mensaje: string } {
+    switch (motivo.toLowerCase()) {
+      case 'reservar':
+        return {
+          seccion: 'Reservas',
+          mensaje: 'Crea tu cuenta gratis o inicia sesión para reservar tu membresía.',
+        };
+      case 'rutina':
+        return {
+          seccion: 'Rutinas',
+          mensaje: 'Crea tu cuenta gratis o inicia sesión para iniciar esta rutina.',
+        };
+      case 'tienda':
+        return {
+          seccion: 'Tienda',
+          mensaje: 'Crea tu cuenta gratis o inicia sesión para añadir productos a tu bolsa.',
+        };
+      case 'imc':
+        return {
+          seccion: 'Lab IMC',
+          mensaje: 'Crea tu cuenta gratis o inicia sesión para calcular tu diagnóstico completo.',
+        };
+      case 'noticia':
+        return {
+          seccion: 'Noticias',
+          mensaje: 'Crea tu cuenta gratis o inicia sesión para leer la noticia completa.',
+        };
+      case 'resena':
+        return {
+          seccion: 'Reseñas',
+          mensaje: 'Crea tu cuenta gratis o inicia sesión para publicar una reseña.',
+        };
+      default:
+        return {
+          seccion: 'The House Fit',
+          mensaje: 'Crea tu cuenta gratis o inicia sesión para continuar.',
+        };
     }
-    this.rutaDestinoPendiente = ruta;
-    this.seccionBloqueadaNombre = nombreSeccion;
-    this.mensajeVerificacion = `Completa tu registro o inicia sesión para entrar a ${nombreSeccion}.`;
-    this.activarPulsoFormulario();
-    const input = document.getElementById('nombre') as HTMLInputElement | null;
-    input?.focus();
-    this.cdr.markForCheck();
   }
 
   private activarPulsoFormulario(): void {
@@ -414,6 +467,28 @@ export class RegisterComponent implements OnInit, OnDestroy {
     return this.registerForm.get('confirmarPassword');
   }
 
+  get aceptarTerminos() {
+    return this.registerForm.get('aceptarTerminos');
+  }
+
+  abrirDocumentoLegal(tipo: TipoDocumentoLegal, event?: Event): void {
+    event?.preventDefault();
+    event?.stopPropagation();
+    this.legalConsent.abrirModalLegal(tipo, {
+      mostrarAceptar: true,
+      alAceptar: () => {
+        this.aceptarTerminos?.setValue(true);
+        this.aceptarTerminos?.markAsTouched();
+        this.aceptarTerminos?.markAsDirty();
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  abrirConfiguracionCookies(): void {
+    this.legalConsent.abrirConfiguracionCookies();
+  }
+
   get valorPassword(): string {
     return this.password?.value || '';
   }
@@ -446,6 +521,18 @@ export class RegisterComponent implements OnInit, OnDestroy {
     if (this.registerForm.invalid) {
       this.registerForm.markAllAsTouched();
       this.activarPulsoFormulario();
+      if (this.aceptarTerminos?.invalid && typeof document !== 'undefined') {
+        const camposValidos =
+          this.nombre?.valid &&
+          this.apellido?.valid &&
+          this.correo?.valid &&
+          this.password?.valid &&
+          this.confirmarPassword?.valid &&
+          !this.registerForm.errors?.['passwordsNoCoinciden'];
+        if (camposValidos) {
+          document.getElementById('aceptarTerminos')?.focus();
+        }
+      }
       this.cdr.markForCheck();
       return;
     }
@@ -465,6 +552,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
         return;
       }
 
+      this.legalConsent.registrarAceptacionTerminos(correo, rolElegido);
       this.codigoIngresado = '';
       this.mensajeVerificacion = mensaje ?? '';
       this.correoRegistrado = correo;

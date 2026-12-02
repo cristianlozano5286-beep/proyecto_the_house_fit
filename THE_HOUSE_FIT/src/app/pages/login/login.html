@@ -174,9 +174,9 @@
       <nav class="thf-nav-rail" aria-label="Secciones principales">
         <button
           type="button"
-          (click)="intentarIrASeccion('/', 'Inicio')"
+          (click)="intentarIrASeccion('/inicio', 'Inicio')"
           class="thf-nav-tab"
-          [class.is-active]="rutaDestinoPendiente === '/'"
+          [class.is-active]="rutaDestinoPendiente === '/inicio'"
         >
           <span>Inicio</span>
         </button>
@@ -211,6 +211,14 @@
           [class.is-active]="rutaDestinoPendiente === '/imc'"
         >
           <span>Lab IMC</span>
+        </button>
+        <button
+          type="button"
+          (click)="intentarIrASeccion('/noticias', 'Noticias')"
+          class="thf-nav-tab"
+          [class.is-active]="rutaDestinoPendiente === '/noticias'"
+        >
+          <span>Noticias</span>
         </button>
       </nav>
     </div>
@@ -248,7 +256,11 @@
         <span>APK</span>
       </a>
 
-      <a routerLink="/register" class="thf-btn-primary">
+      <a
+        routerLink="/register"
+        [queryParams]="rutaDestinoPendiente ? { destino: rutaDestinoPendiente } : null"
+        class="thf-btn-primary"
+      >
         <span>Crear cuenta</span>
       </a>
     </div>
@@ -354,8 +366,8 @@
       <div class="thf-pillars-section">
         <div class="thf-section-head">
           <h2>Explora el ecosistema</h2>
-          <button type="button" class="thf-section-link" (click)="irAlFormulario()">
-            Desbloquear catálogo →
+          <button type="button" class="thf-section-link" (click)="intentarIrASeccion('/gimnasios', 'Sedes')">
+            Explorar catálogo →
           </button>
         </div>
 
@@ -414,7 +426,11 @@
                   Verificar →
                 </button>
               } @else if (seccionBloqueadaNombre) {
-                <a routerLink="/register" class="thf-notice-cta">
+                <a
+                  routerLink="/register"
+                  [queryParams]="rutaDestinoPendiente ? { destino: rutaDestinoPendiente } : null"
+                  class="thf-notice-cta"
+                >
                   Registrarse →
                 </a>
               }
@@ -540,8 +556,23 @@
         </div>
 
         <div class="thf-login-footer">
-          <span class="thf-footer-prompt">¿No tienes una cuenta?</span>
-          <a routerLink="/register" class="thf-footer-link">Crear cuenta gratis →</a>
+          <div class="thf-footer-auth-row">
+            <span class="thf-footer-prompt">¿No tienes una cuenta?</span>
+            <a
+              routerLink="/register"
+              [queryParams]="rutaDestinoPendiente ? { destino: rutaDestinoPendiente } : null"
+              class="thf-footer-link"
+            >
+              Crear cuenta gratis →
+            </a>
+          </div>
+          <div class="thf-legal-mini-links" aria-label="Enlaces legales y cookies">
+            <button type="button" class="thf-legal-mini-btn" (click)="abrirDocumentoLegal('terminos')">Términos</button>
+            <span aria-hidden="true">·</span>
+            <button type="button" class="thf-legal-mini-btn" (click)="abrirDocumentoLegal('privacidad')">Privacidad</button>
+            <span aria-hidden="true">·</span>
+            <button type="button" class="thf-legal-mini-btn" (click)="abrirConfiguracionCookies()">Cookies</button>
+          </div>
         </div>
       </div>
     </section>

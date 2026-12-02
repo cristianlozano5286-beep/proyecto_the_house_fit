@@ -1,7 +1,8 @@
 import { Component, DoCheck, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ApiService } from '../../services/api';
+import { Router } from '@angular/router';
+import { AuthService } from '../../services/auth';
 import { PagosService } from '../../services/pagos';
 import {
   CATALOGO_TIENDA,
@@ -55,6 +56,8 @@ const COSTO_ENVIO = 9900;
 export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
   private readonly api = inject(ApiService);
   private readonly pagosService = inject(PagosService);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   productos: ProductoTienda[] = [...CATALOGO_TIENDA];
   readonly iconos = ICONOS_TIENDA;
@@ -304,6 +307,16 @@ export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
     this.productosFiltrados = lista;
   }
 
+  private redirigirARegistroTienda(): void {
+    this.productoDetalle = null;
+    this.bolsaAbierta = false;
+    this.bloqueoScrollActivo = false;
+    this.aplicarBloqueoScroll(false);
+    void this.router.navigate(['/register'], {
+      queryParams: { destino: '/tienda', motivo: 'tienda' },
+    });
+  }
+
   private normalizar(texto: string): string {
     return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   }
@@ -463,6 +476,10 @@ export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
   }
 
   private agregar(p: ProductoTienda, seleccion: Record<string, string>, cantidad: number): void {
+    if (!this.authService.estaAutenticado()) {
+      this.redirigirARegistroTienda();
+      return;
+    }
     const clave = this.claveItem(p.slug, seleccion);
     const existente = this.bolsa.find((i) => i.clave === clave);
     const enBolsa = this.unidadesEnBolsa(p.slug);
@@ -547,6 +564,10 @@ export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
 
   irAPago(): void {
     if (this.bolsa.length === 0) return;
+    if (!this.authService.estaAutenticado()) {
+      this.redirigirARegistroTienda();
+      return;
+    }
     this.pasoBolsa = 'pago';
     this.errorPago = '';
   }
@@ -625,6 +646,10 @@ export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
   }
 
   async procesarPago(): Promise<void> {
+    if (!this.authService.estaAutenticado()) {
+      this.redirigirARegistroTienda();
+      return;
+    }
     if (this.bolsa.length === 0 || this.procesandoPago || !this.pagoValido) return;
 
     this.procesandoPago = true;

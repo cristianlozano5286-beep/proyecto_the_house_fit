@@ -10,7 +10,7 @@ export const rolGuard: CanActivateFn = (route, state) => {
     router.navigate(['/login'], {
       queryParams: {
         bloqueado: '1',
-        destino: state.url || '/',
+        destino: state.url || '/inicio',
       },
     });
     return false;

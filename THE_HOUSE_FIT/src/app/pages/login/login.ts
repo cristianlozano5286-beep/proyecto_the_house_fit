@@ -10,6 +10,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth';
 import { CargaInicialService } from '../../services/carga-inicial';
+import { LegalConsentService, TipoDocumentoLegal } from '../../services/legal-consent';
 import { SocialAuthService } from '../../services/social-auth';
 import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle';
 
@@ -148,6 +149,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private socialAuth: SocialAuthService,
     private cargaInicial: CargaInicialService,
+    private legalConsent: LegalConsentService,
     private cdr: ChangeDetectorRef,
     private elRef: ElementRef<HTMLElement>,
     private ngZone: NgZone,
@@ -171,6 +173,9 @@ export class LoginComponent implements OnInit, OnDestroy {
       }
       if (params['destino']) {
         this.rutaDestinoPendiente = params['destino'];
+        if (this.introActiva) {
+          this.finalizarIntro();
+        }
       }
       if (params['bloqueado'] === '1') {
         const nombreSec = this.obtenerNombreSeccionPorRuta(params['destino'] || '/');
@@ -205,6 +210,15 @@ export class LoginComponent implements OnInit, OnDestroy {
       clearInterval(this.autoSlideTimer);
     }
     this.limpiarTimersIntro();
+    this.legalConsent.setIntroActiva(false);
+  }
+
+  abrirDocumentoLegal(tipo: TipoDocumentoLegal): void {
+    this.legalConsent.abrirModalLegal(tipo);
+  }
+
+  abrirConfiguracionCookies(): void {
+    this.legalConsent.abrirConfiguracionCookies();
   }
 
   private limpiarTimersIntro(): void {
@@ -220,6 +234,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   reproducirIntroBleap(): void {
     this.limpiarTimersIntro();
     this.introActiva = true;
+    this.legalConsent.setIntroActiva(true);
     this.introSaliendo = false;
     this.faseIntro = 1;
     this.subFaseActo2 = 'negacion';
@@ -293,6 +308,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       setTimeout(() => {
         this.introActiva = false;
         this.introSaliendo = false;
+        this.legalConsent.setIntroActiva(false);
         this.cdr.markForCheck();
       }, 550),
     );
@@ -329,18 +345,10 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.seleccionarEscena((this.indiceEscenaActiva + 1) % total);
   }
 
-  intentarIrASeccion(ruta: string, nombreSeccion: string): void {
-    if (this.authService.estaAutenticado()) {
-      this.router.navigateByUrl(ruta);
-      return;
-    }
-
-    this.rutaDestinoPendiente = ruta;
-    this.seccionBloqueadaNombre = nombreSeccion;
-    this.mensaje = `Inicia sesión o regístrate para entrar a ${nombreSeccion}.`;
-    this.activarPulsoFormulario();
-    this.irAlFormulario();
-    this.cdr.markForCheck();
+  intentarIrASeccion(ruta: string, _nombreSeccion?: string): void {
+    this.limpiarTimersIntro();
+    this.legalConsent.setIntroActiva(false);
+    this.router.navigateByUrl(ruta);
   }
 
   private obtenerNombreSeccionPorRuta(ruta: string): string {

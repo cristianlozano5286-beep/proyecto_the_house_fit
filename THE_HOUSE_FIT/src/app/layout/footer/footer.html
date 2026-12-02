@@ -53,9 +53,11 @@
       <div class="bottom-legal">
         <span>© {{ anio }} The House Fit, Inc.</span>
         <span>·</span>
-        <a routerLink="/blog">Privacidad</a>
+        <button type="button" class="footer-legal-btn" (click)="abrirLegal('privacidad')">Privacidad</button>
         <span>·</span>
-        <a routerLink="/blog">Términos</a>
+        <button type="button" class="footer-legal-btn" (click)="abrirLegal('terminos')">Términos</button>
+        <span>·</span>
+        <button type="button" class="footer-legal-btn" (click)="abrirCookies()">Cookies</button>
         <span>·</span>
         <a routerLink="/gimnasios">Mapa del sitio</a>
       </div>

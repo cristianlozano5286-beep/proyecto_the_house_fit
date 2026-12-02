@@ -1,7 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../services/auth';
 
 type ObjetivoPrincipal = 'deficit' | 'mantenimiento' | 'superavit';
 
@@ -27,6 +28,10 @@ interface PlanNutricional {
   styleUrl: './calculadora-imc.css',
 })
 export class CalculadoraImcComponent implements OnInit {
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly STORAGE_PENDIENTE = 'thf_imc_pendiente';
+
   genero: 'masculino' | 'femenino' = 'masculino';
   edad: number | null = 26;
   peso: number | null = 72;
@@ -100,7 +105,66 @@ export class CalculadoraImcComponent implements OnInit {
   };
 
   ngOnInit(): void {
+    if (this.authService.estaAutenticado() && typeof sessionStorage !== 'undefined') {
+      try {
+        const raw = sessionStorage.getItem(this.STORAGE_PENDIENTE);
+        if (raw) {
+          const datos = JSON.parse(raw);
+          if (datos.genero === 'masculino' || datos.genero === 'femenino') {
+            this.genero = datos.genero;
+          }
+          if (typeof datos.edad === 'number') this.edad = datos.edad;
+          if (typeof datos.peso === 'number') this.peso = datos.peso;
+          if (typeof datos.estatura === 'number') this.estatura = datos.estatura;
+          if (
+            datos.nivelActividad === 'sedentario' ||
+            datos.nivelActividad === 'ligero' ||
+            datos.nivelActividad === 'moderado' ||
+            datos.nivelActividad === 'intenso'
+          ) {
+            this.nivelActividad = datos.nivelActividad;
+          }
+          if (
+            datos.objetivoPrincipal === 'deficit' ||
+            datos.objetivoPrincipal === 'mantenimiento' ||
+            datos.objetivoPrincipal === 'superavit'
+          ) {
+            this.objetivoPrincipal = datos.objetivoPrincipal;
+          }
+          sessionStorage.removeItem(this.STORAGE_PENDIENTE);
+        }
+      } catch {
+        // Ignorar errores de lectura de sessionStorage
+      }
+    }
     this.calcularIMC(true);
+  }
+
+  solicitarDiagnostico(): void {
+    if (!this.authService.estaAutenticado()) {
+      if (typeof sessionStorage !== 'undefined') {
+        try {
+          sessionStorage.setItem(
+            this.STORAGE_PENDIENTE,
+            JSON.stringify({
+              genero: this.genero,
+              edad: this.edad,
+              peso: this.peso,
+              estatura: this.estatura,
+              nivelActividad: this.nivelActividad,
+              objetivoPrincipal: this.objetivoPrincipal,
+            }),
+          );
+        } catch {
+          // Ignorar errores de escritura en sessionStorage
+        }
+      }
+      void this.router.navigate(['/register'], {
+        queryParams: { destino: '/imc', motivo: 'imc' },
+      });
+      return;
+    }
+    this.calcularIMC(false);
   }
 
   cambiarGenero(nuevoGenero: 'masculino' | 'femenino'): void {

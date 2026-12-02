@@ -2,6 +2,7 @@ import { ActivatedRouteSnapshot, ViewTransitionInfo } from '@angular/router';
 
 const PUBLIC_ROUTE_ORDER: Record<string, number> = {
   '': 0,
+  inicio: 0,
   gimnasios: 1,
   rutinas: 2,
   rutina: 2,
@@ -213,7 +214,7 @@ export function onAppViewTransitionCreated(info: ViewTransitionInfo): void {
 
   if (
     pendingCardElement &&
-    fromRoot === '' &&
+    (fromRoot === '' || fromRoot === 'inicio') &&
     pendingTargetSegment === toRoot &&
     MORPHABLE_SECTIONS.has(toRoot)
   ) {

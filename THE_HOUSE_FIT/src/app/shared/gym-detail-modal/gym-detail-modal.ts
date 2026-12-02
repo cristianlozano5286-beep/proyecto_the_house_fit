@@ -12,6 +12,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth';
 import { BlogService } from '../../services/blog';
 import { GimnasiosService } from '../../services/gimnasios';
@@ -93,6 +94,7 @@ export class GymDetailModalComponent implements OnDestroy {
   private readonly authService = inject(AuthService);
   private readonly wompiService = inject(WompiPasarelaService);
   private readonly pagosService = inject(PagosService);
+  private readonly router = inject(Router);
 
   @ViewChild('gymDialog') gymDialogRef?: ElementRef<HTMLDialogElement>;
   @ViewChild('modalScroller') modalScrollerRef?: ElementRef<HTMLDivElement>;
@@ -561,7 +563,25 @@ export class GymDetailModalComponent implements OnDestroy {
     return `${simbolo}${valor} ${g.moneda}`;
   }
 
+  private redirigirARegistroReserva(): void {
+    const destino = this.router.url || '/gimnasios';
+    this.desconectarObservadores();
+    const dialog = this.gymDialogRef?.nativeElement;
+    if (dialog?.open) {
+      dialog.close();
+    }
+    this.activeGym.set(null);
+    this.cerrada.emit();
+    void this.router.navigate(['/register'], {
+      queryParams: { destino, motivo: 'reservar' },
+    });
+  }
+
   irAReservar(): void {
+    if (!this.authService.estaAutenticado()) {
+      this.redirigirARegistroReserva();
+      return;
+    }
     this.mostrarFormularioReserva.set(true);
     this.reservaErrorMensaje.set('');
     this.reservaExitoMensaje.set('');
@@ -581,6 +601,10 @@ export class GymDetailModalComponent implements OnDestroy {
   }
 
   async confirmarPagoMembresiaModal(gym: Gimnasio): Promise<void> {
+    if (!this.authService.estaAutenticado()) {
+      this.redirigirARegistroReserva();
+      return;
+    }
     const { nombre, cedula, correo, celular, direccionResidencia, metodoPago } = this.formReserva;
     if (!nombre.trim() || !cedula.trim() || !correo.trim() || !celular.trim() || !direccionResidencia.trim()) {
       this.reservaErrorMensaje.set(
