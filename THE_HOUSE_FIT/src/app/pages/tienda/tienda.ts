@@ -54,11 +54,12 @@ const COSTO_ENVIO = 9900;
   styleUrls: ['./tienda.css'],
 })
 export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
+  private readonly api = inject(ApiService);
   private readonly pagosService = inject(PagosService);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
-  readonly productos: ProductoTienda[] = CATALOGO_TIENDA;
+  productos: ProductoTienda[] = [...CATALOGO_TIENDA];
   readonly iconos = ICONOS_TIENDA;
   readonly umbralEnvioGratis = UMBRAL_ENVIO_GRATIS;
 
@@ -135,6 +136,72 @@ export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
   ngOnInit(): void {
     this.restaurarBolsa();
     this.aplicarFiltros();
+    void this.cargarProductosDesdeBD();
+  }
+
+  private async cargarProductosDesdeBD(): Promise<void> {
+    try {
+      const lista = await this.api.obtener<any[]>('/productos');
+      if (!Array.isArray(lista) || lista.length === 0) return;
+
+      this.productos = lista.map((raw) => this.mapearProductoBD(raw));
+      this.aplicarFiltros();
+    } catch {
+      // Mantiene el catálogo inicial si el backend no responde
+    }
+  }
+
+  private mapearProductoBD(raw: any): ProductoTienda {
+    const slug = String(raw?.slug || `prod-${raw?.id || Date.now()}`);
+    const imagenRaw = String(raw?.imagen || '').trim();
+    const imagenUrl =
+      String(raw?.imagenUrl || '').trim() ||
+      (imagenRaw.startsWith('http') || imagenRaw.startsWith('assets/') ? imagenRaw : undefined);
+
+    const normalizarCategoria = (cat: string): CategoriaTienda => {
+      if (cat === 'Suplemento') return 'Suplementos';
+      if (cat === 'Implemento') return 'Fuerza';
+      if (cat === 'Ropa deportiva') return 'Ropa';
+      if (cat === 'Suplementos' || cat === 'Fuerza' || cat === 'Ropa' || cat === 'Accesorios' || cat === 'Kits') {
+        return cat;
+      }
+      return 'Suplementos';
+    };
+
+    const parseJsonArray = <T>(val: any): T[] => {
+      if (Array.isArray(val)) return val as T[];
+      if (typeof val === 'string') {
+        try {
+          const parsed = JSON.parse(val);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+      return [];
+    };
+
+    return {
+      id: Number(raw?.id ?? 0),
+      slug,
+      imagenUrl,
+      nombre: String(raw?.nombre || ''),
+      subtitulo: String(raw?.subtitulo || ''),
+      descripcion: String(raw?.descripcion || ''),
+      categoria: normalizarCategoria(String(raw?.categoria || '')),
+      precio: Number(raw?.precio ?? 0),
+      precioAntes: raw?.precioAntes != null ? Number(raw.precioAntes) : undefined,
+      stock: Number(raw?.stock ?? 0),
+      icono: String(raw?.icono || 'tub'),
+      etiqueta: raw?.etiqueta ? raw.etiqueta : undefined,
+      incluyeSlugs: Array.isArray(raw?.incluyeSlugs) ? raw.incluyeSlugs : undefined,
+      opciones: parseJsonArray(raw?.opciones),
+      destacados: Array.isArray(raw?.destacados) ? raw.destacados : [],
+      modoUso: raw?.guiaNutricional ? String(raw.guiaNutricional) : undefined,
+      especificaciones: parseJsonArray(raw?.especificaciones),
+      rating: Number(raw?.rating ?? 4.8),
+      resenas: Number(raw?.resenas ?? 0),
+    };
   }
 
   ngDoCheck(): void {
