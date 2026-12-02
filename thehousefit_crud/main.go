@@ -97,10 +97,10 @@ ON CONFLICT (coleccion) DO NOTHING;
 	if err := bd.QueryRow("SELECT COUNT(*) FROM membresias_gym").Scan(&total); err == nil && total == 0 {
 		seed := `
 INSERT INTO membresias_gym (gimnasio_id, gimnasio_nombre, nombre, cedula, correo, celular, direccion_residencia, tipo_membresia, monto, moneda, metodo_pago, fecha_pago, fecha_vencimiento, total_ingresos, ultimo_ingreso) VALUES
-(12, 'KAIROS GYM', 'Alejandro', '1029660209', 'pilodaniel4000@gmail.com', '3028185491', 'Calle 34 A #678, Casa', 'mensual', 116351, 'COP', 'Transferencia / Nequi', TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD'), TO_CHAR(CURRENT_DATE + INTERVAL '30 days', 'YYYY-MM-DD'), 1, 'Recién registrado'),
-(12, 'KAIROS GYM', 'Carlos Andrés Mendoza', '1118542390', 'carlos.mendoza@gmail.com', '3104589210', 'Calle 24 # 18-35, Barrio El Nogal · Yopal', 'mensual', 116351, 'COP', 'Transferencia / Nequi', TO_CHAR(CURRENT_DATE - INTERVAL '5 days', 'YYYY-MM-DD'), TO_CHAR(CURRENT_DATE + INTERVAL '25 days', 'YYYY-MM-DD'), 5, 'Hoy, 06:45 a. m.'),
-(12, 'KAIROS GYM', 'Laura Valentina Rojas', '1052398412', 'laura.rojas.fit@outlook.com', '3217845123', 'Transversal 7 # 35-10, Zona Deportiva · Yopal', 'diaria', 15000, 'COP', 'Efectivo en Sede', TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD'), TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD'), 1, 'Hoy, 07:30 a. m.'),
-(1, 'KAIROS GYM', 'Jhon Sebastián Pérez', '1116890451', 'jhon.perez@yahoo.com', '3148923011', 'Carrera 19 # 14-60, Barrio Centro · Yopal', 'mensual', 120000, 'COP', 'Tarjeta Débito / Crédito', TO_CHAR(CURRENT_DATE - INTERVAL '10 days', 'YYYY-MM-DD'), TO_CHAR(CURRENT_DATE + INTERVAL '20 days', 'YYYY-MM-DD'), 8, 'Hoy, 08:15 a. m.');
+(12, 'KAIROS GYM', 'Alejandro Demo', '1000000100', 'afiliado.demo@example.com', '3000000100', 'Calle 34 A #678 · Yopal', 'mensual', 116351, 'COP', 'Transferencia / Nequi', TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD'), TO_CHAR(CURRENT_DATE + INTERVAL '30 days', 'YYYY-MM-DD'), 1, 'Recién registrado'),
+(12, 'KAIROS GYM', 'Carlos Andrés Mendoza', '1000000101', 'carlos.demo@example.com', '3000000101', 'Calle 24 # 18-35, Barrio El Nogal · Yopal', 'mensual', 116351, 'COP', 'Transferencia / Nequi', TO_CHAR(CURRENT_DATE - INTERVAL '5 days', 'YYYY-MM-DD'), TO_CHAR(CURRENT_DATE + INTERVAL '25 days', 'YYYY-MM-DD'), 5, 'Hoy, 06:45 a. m.'),
+(12, 'KAIROS GYM', 'Laura Valentina Rojas', '1000000102', 'laura.demo@example.com', '3000000102', 'Transversal 7 # 35-10, Zona Deportiva · Yopal', 'diaria', 15000, 'COP', 'Efectivo en Sede', TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD'), TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD'), 1, 'Hoy, 07:30 a. m.'),
+(1, 'KAIROS GYM', 'Jhon Sebastián Pérez', '1000000103', 'jhon.demo@example.com', '3000000103', 'Carrera 19 # 14-60, Barrio Centro · Yopal', 'mensual', 120000, 'COP', 'Tarjeta Débito / Crédito', TO_CHAR(CURRENT_DATE - INTERVAL '10 days', 'YYYY-MM-DD'), TO_CHAR(CURRENT_DATE + INTERVAL '20 days', 'YYYY-MM-DD'), 8, 'Hoy, 08:15 a. m.');
 `
 		_, _ = bd.Exec(seed)
 	}

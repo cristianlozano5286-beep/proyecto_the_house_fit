@@ -3,6 +3,7 @@ package controllers
 import (
 	"encoding/json"
 	"errors"
+	"log"
 	"strconv"
 	"strings"
 	"time"
@@ -46,7 +47,8 @@ func errorCrud(c *beego.Controller, err error) {
 		responderError(c, 409, "Ya existe un registro igual.")
 		return
 	}
-	responderError(c, 502, "El servicio de datos no respondió: "+err.Error())
+	log.Printf("error comunicando con CRUD: %v", err)
+	responderError(c, 502, "El servicio de datos no está disponible en este momento.")
 }
 
 // lee el JSON del cuerpo, si viene mal ya responde el error
@@ -145,6 +147,48 @@ func exigirRol(c *beego.Controller, roles ...string) (*services.Claims, bool) {
 
 	responderError(c, 403, "No tienes permiso para hacer esto.")
 	return nil, false
+}
+
+// gimnasiosDelUsuario devuelve los gimnasios cuyo propietarioId coincide con usuarioID
+func gimnasiosDelUsuario(c *beego.Controller, usuarioID string) (map[int]models.Gimnasio, bool) {
+	var gimnasios []models.Gimnasio
+	if !listarColeccion(c, "gimnasios", &gimnasios) {
+		return nil, false
+	}
+
+	propios := make(map[int]models.Gimnasio)
+	for _, g := range gimnasios {
+		if g.PropietarioId != nil && strconv.Itoa(*g.PropietarioId) == usuarioID {
+			propios[g.Id] = g
+		}
+	}
+	return propios, true
+}
+
+// verificarAccesoGimnasio comprueba que el gimnasio exista y, si el usuario es
+// "Creador gym", que sea el propietario del mismo.
+func verificarAccesoGimnasio(c *beego.Controller, sesion *services.Claims, gimnasioId int) (models.Gimnasio, bool) {
+	var gimnasio models.Gimnasio
+	if gimnasioId <= 0 {
+		responderError(c, 400, "Debes indicar un gimnasio válido.")
+		return gimnasio, false
+	}
+
+	if err := services.NuevoServicioCrud().Obtener("gimnasios", strconv.Itoa(gimnasioId), &gimnasio); err != nil {
+		errorCrud(c, err)
+		return gimnasio, false
+	}
+
+	if sesion.Rol == "Administrador" {
+		return gimnasio, true
+	}
+
+	if gimnasio.PropietarioId == nil || strconv.Itoa(*gimnasio.PropietarioId) != sesion.ID {
+		responderError(c, 403, "Solo el propietario puede gestionar recursos de este gimnasio.")
+		return gimnasio, false
+	}
+
+	return gimnasio, true
 }
 
 // ---------- funciones que se repiten en casi todos los controladores ----------

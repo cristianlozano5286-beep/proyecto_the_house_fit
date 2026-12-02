@@ -21,10 +21,16 @@ type ServicioCrud struct {
 	Cliente *http.Client
 }
 
+// TransporteHTTP permite reemplazar el transporte en pruebas unitarias sin abrir sockets reales.
+var TransporteHTTP http.RoundTripper = http.DefaultTransport
+
 func NuevoServicioCrud() *ServicioCrud {
 	return &ServicioCrud{
-		URL:     beego.AppConfig.DefaultString("url_crud", "http://localhost:3000"),
-		Cliente: &http.Client{Timeout: 10 * time.Second},
+		URL: beego.AppConfig.DefaultString("url_crud", "http://localhost:3000"),
+		Cliente: &http.Client{
+			Timeout:   10 * time.Second,
+			Transport: TransporteHTTP,
+		},
 	}
 }
 

@@ -244,6 +244,11 @@ export class DashboardComponent implements OnInit {
       this.blogService.cargar(),
       this.membresiasService.cargar(),
     ]);
+    const tareas: Promise<void>[] = [this.gimnasiosService.cargar()];
+    if (this.rol === 'Administrador' || this.rol === 'Creador gym') {
+      tareas.push(this.membresiasService.cargar());
+    }
+    await Promise.all(tareas);
     this.recalcularMetricas();
     this.cdr.markForCheck();
   }

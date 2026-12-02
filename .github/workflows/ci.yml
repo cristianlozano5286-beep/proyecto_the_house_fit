@@ -54,10 +54,11 @@ jobs:
           go-version-file: thehousefit_mid/go.mod
           cache-dependency-path: thehousefit_mid/go.sum
 
-      - name: Vet and build MID
+      - name: Vet, build, and test MID
         run: |
           go vet ./...
           go build ./...
+          go test ./...
 
   build-go-crud:
     name: Build Go CRUD
@@ -75,7 +76,8 @@ jobs:
           go-version-file: thehousefit_crud/go.mod
           cache-dependency-path: thehousefit_crud/go.sum
 
-      - name: Vet and build CRUD
+      - name: Vet, build, and test CRUD
         run: |
           go vet ./...
           go build ./...
+          go test ./...
