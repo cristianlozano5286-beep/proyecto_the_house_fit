@@ -106,6 +106,33 @@
           </button>
         }
       </div>
+
+      <!-- Banner Showcase Producto Estrella estilo Apple Store -->
+      @if (categoriaActiva === 'Todo' && !terminoBusqueda && productos.length > 0) {
+        <div class="st-spotlight-banner" (click)="abrirProducto(productos[0])">
+          <div class="st-spotlight-copy">
+            <span class="st-kicker is-orange">EDICIÓN DESTACADA · MÁS VENDIDO</span>
+            <h2>{{ productos[0].nombre }}</h2>
+            <p>{{ productos[0].descripcion }}</p>
+            <div class="st-spotlight-meta">
+              <span class="st-spotlight-price">Desde {{ formatearPrecio(productos[0].precio) }}</span>
+              <span class="st-spotlight-ship">Envío gratis desde {{ formatearPrecio(umbralEnvioGratis) }}</span>
+            </div>
+            <div class="st-spotlight-actions">
+              <button type="button" class="st-btn-primary" (click)="abrirProducto(productos[0]); $event.stopPropagation()">
+                Configurar y comprar
+              </button>
+              <button type="button" class="st-spotlight-link" (click)="seleccionarCategoria('Kits'); $event.stopPropagation()">
+                Ver combos con 20% OFF →
+              </button>
+            </div>
+          </div>
+
+          <div class="st-spotlight-stage" [class.is-dark-stage]="esFotoOscura(productos[0].slug)">
+            <img [src]="rutaImagen(productos[0])" [alt]="productos[0].nombre" class="st-product-img" />
+          </div>
+        </div>
+      }
     </div>
   </header>
 

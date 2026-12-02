@@ -388,3 +388,23 @@
         transform: scale(1);
     }
 }
+
+@media (max-width: 640px) {
+    .dark-page-wrapper {
+        padding: 20px 14px 72px;
+    }
+
+    .card-section {
+        padding: 18px 16px;
+    }
+
+    .grid-row-2,
+    .grid-row-3 {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .actions-resultado {
+        flex-direction: column;
+    }
+}

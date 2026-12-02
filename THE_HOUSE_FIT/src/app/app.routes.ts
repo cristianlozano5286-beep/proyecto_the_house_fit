@@ -68,6 +68,7 @@ export const routes: Routes = [
       { path: 'reservar-clase', component: ReservarClaseComponent },
       { path: 'resenas', component: ResenasComponent },
       { path: 'pagos', component: PagosComponent },
+      { path: 'tienda', component: TiendaComponent },
     ],
   },
 
@@ -116,6 +117,7 @@ export const routes: Routes = [
       { path: 'gimnasios-admin', redirectTo: '/editar-gimnasio', pathMatch: 'full' },
       { path: 'instructores', redirectTo: '/instructores-gestion', pathMatch: 'full' },
       { path: 'productos', redirectTo: '/productos-gestion', pathMatch: 'full' },
+      { path: 'tienda', component: TiendaComponent },
       { path: 'contenido', redirectTo: '/contenido-gestion', pathMatch: 'full' },
       { path: 'entrenamiento', redirectTo: '/mi-espacio/entrenamiento', pathMatch: 'full' },
       { path: 'reservar-clase', redirectTo: '/mi-espacio/reservar-clase', pathMatch: 'full' },

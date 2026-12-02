@@ -967,9 +967,35 @@
    ========================================================================== */
 .v29-overview-bento {
   display: grid;
-  grid-template-columns: 1.35fr 0.95fr 1.05fr;
+  grid-template-columns: 1fr;
   gap: 16px;
   align-items: stretch;
+}
+
+.v29-ratings-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.v29-ratings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.v29-ratings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.v29-ratings-actions .v29-coral-cta {
+  flex: 1 1 220px;
+}
+
+.v29-coral-cta.is-secondary {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--thf-border-default);
 }
 
 .dashboard-card-panel,
