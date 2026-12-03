@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
@@ -56,6 +56,7 @@ export class NoticiasAdminComponent implements OnInit {
     private gimnasiosService: GimnasiosService,
     private authService: AuthService,
     private router: Router,
+    private cdr: ChangeDetectorRef,
   ) {}
 
   async ngOnInit(): Promise<void> {
@@ -81,10 +82,12 @@ export class NoticiasAdminComponent implements OnInit {
     }
     await this.blogService.cargar();
     this.cargar();
+    this.cdr.markForCheck();
   }
 
   cargar(): void {
     this.noticias = [...this.blogService.listarNoticias()].reverse();
+    this.cdr.markForCheck();
   }
 
   get noticiasFiltradas(): Noticia[] {
@@ -166,10 +169,11 @@ export class NoticiasAdminComponent implements OnInit {
     this.imagen = icono;
   }
 
-  guardarNoticia(): void {
+  async guardarNoticia(): Promise<void> {
     if (!this.titulo.trim()) {
       this.tipoMensaje = 'error';
       this.mensaje = 'El título de la noticia u oferta es obligatorio.';
+      this.cdr.markForCheck();
       return;
     }
 
@@ -183,27 +187,41 @@ export class NoticiasAdminComponent implements OnInit {
       gimnasioId: this.gimnasioId,
     };
 
-    if (this.idEditar !== null) {
-      this.blogService.actualizarNoticia(this.idEditar, payload);
-      this.mensaje = `Noticia "${payload.titulo}" actualizada correctamente.`;
-    } else {
-      this.blogService.agregarNoticia(payload);
-      this.mensaje = `Noticia "${payload.titulo}" publicada en la comunidad.`;
+    try {
+      if (this.idEditar !== null) {
+        await this.blogService.actualizarNoticia(this.idEditar, payload);
+        this.mensaje = `Noticia "${payload.titulo}" actualizada correctamente.`;
+      } else {
+        await this.blogService.agregarNoticia(payload);
+        this.mensaje = `Noticia "${payload.titulo}" publicada en la comunidad.`;
+      }
+      this.tipoMensaje = 'success';
+      this.cargar();
+      this.limpiarFormulario();
+      this.pantallaActual = 'hub';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err: any) {
+      this.tipoMensaje = 'error';
+      this.mensaje = err?.message || 'No se pudo guardar la noticia. Intenta de nuevo.';
+    } finally {
+      this.cdr.markForCheck();
     }
-    this.tipoMensaje = 'success';
-    this.cargar();
-    this.limpiarFormulario();
-    this.pantallaActual = 'hub';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  eliminarNoticia(id: number): void {
+  async eliminarNoticia(id: number): Promise<void> {
     const confirmado = confirm('¿Eliminar esta noticia del portal?');
     if (!confirmado) return;
-    this.blogService.eliminarNoticia(id);
-    this.cargar();
-    this.tipoMensaje = 'success';
-    this.mensaje = 'Noticia eliminada correctamente.';
+    try {
+      await this.blogService.eliminarNoticia(id);
+      this.cargar();
+      this.tipoMensaje = 'success';
+      this.mensaje = 'Noticia eliminada correctamente.';
+    } catch (err: any) {
+      this.tipoMensaje = 'error';
+      this.mensaje = err?.message || 'No se pudo eliminar la noticia.';
+    } finally {
+      this.cdr.markForCheck();
+    }
   }
 
   limpiarFormulario(): void {

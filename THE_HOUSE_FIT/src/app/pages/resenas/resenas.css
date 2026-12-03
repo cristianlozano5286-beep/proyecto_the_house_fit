@@ -218,6 +218,10 @@
   align-items: flex-start;
 }
 
+.resenas-main-grid.solo-lectura {
+  grid-template-columns: 1fr;
+}
+
 /* --------------------------------------------------------------------------
    3. COLUMNA IZQUIERDA: FORMULARIO AGREGAR RESEÑA
    -------------------------------------------------------------------------- */

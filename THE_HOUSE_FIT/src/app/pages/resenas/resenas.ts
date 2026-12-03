@@ -1,4 +1,4 @@
-import { Component, OnInit, HostListener } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BlogService } from '../../services/blog';
@@ -17,7 +17,12 @@ export class ResenasComponent implements OnInit {
   resenas: Resena[] = [];
   resenasFiltradas: Resena[] = [];
   gimnasios: { id: number; nombre: string; ciudad?: string }[] = [];
+  gimnasiosParaForm: { id: number; nombre: string; ciudad?: string }[] = [];
+  private gimnasiosPropiosIds = new Set<number>();
   esAdministrador = false;
+  esCreadorGym = false;
+  puedePublicarResena = false;
+  guardando = false;
 
   // Filtro activo de la lista
   filtroGimnasioId: number | null = null;
@@ -40,6 +45,7 @@ export class ResenasComponent implements OnInit {
     private blogService: BlogService,
     private gimnasiosService: GimnasiosService,
     private authService: AuthService,
+    private cdr: ChangeDetectorRef,
   ) {}
 
   @HostListener('document:click', ['$event'])
@@ -57,19 +63,55 @@ export class ResenasComponent implements OnInit {
     this.menuFiltroAbierto = false;
   }
 
-  ngOnInit(): void {
-    this.gimnasios = this.gimnasiosService.listar().map((g) => ({
+  async ngOnInit(): Promise<void> {
+    const rol = this.authService.obtenerRol();
+    const sesion = this.authService.obtenerUsuario();
+    this.esAdministrador = rol === 'Administrador';
+    this.esCreadorGym = rol === 'Creador gym';
+    this.puedePublicarResena = this.esAdministrador || this.esCreadorGym;
+
+    await Promise.all([
+      this.gimnasiosService.cargar(),
+      this.blogService.cargar(),
+    ]);
+
+    const todos = this.gimnasiosService.listar();
+    this.gimnasios = todos.map((g) => ({
       id: g.id,
       nombre: g.nombre,
       ciudad: g.ciudad,
     }));
-    this.esAdministrador = this.authService.obtenerRol() === 'Administrador';
+
+    if (this.esCreadorGym && sesion?.id) {
+      const propios = todos.filter((g) => g.propietarioId === sesion.id);
+      this.gimnasiosPropiosIds = new Set(propios.map((g) => g.id));
+      this.gimnasiosParaForm = propios.map((g) => ({
+        id: g.id,
+        nombre: g.nombre,
+        ciudad: g.ciudad,
+      }));
+      if (this.gimnasiosParaForm.length > 0 && this.gimnasioId === null) {
+        this.gimnasioId = this.gimnasiosParaForm[0].id;
+      }
+    } else {
+      this.gimnasiosPropiosIds = new Set(todos.map((g) => g.id));
+      this.gimnasiosParaForm = [...this.gimnasios];
+    }
+
     this.cargar();
+    this.cdr.markForCheck();
+  }
+
+  puedeEliminarResena(r: Resena): boolean {
+    if (this.esAdministrador) return true;
+    if (this.esCreadorGym) return this.gimnasiosPropiosIds.has(r.gimnasioId);
+    return false;
   }
 
   cargar(): void {
     this.resenas = [...this.blogService.listarResenas()].reverse();
     this.aplicarFiltro();
+    this.cdr.markForCheck();
   }
 
   aplicarFiltro(): void {
@@ -176,7 +218,8 @@ export class ResenasComponent implements OnInit {
     return fechaStr;
   }
 
-  agregarResena(): void {
+  async agregarResena(): Promise<void> {
+    if (!this.puedePublicarResena || this.guardando) return;
     if (!this.gimnasioId) {
       this.mostrarToast('error', 'Por favor selecciona el gimnasio que deseas valorar.');
       return;
@@ -190,43 +233,62 @@ export class ResenasComponent implements OnInit {
       return;
     }
 
-    this.blogService.agregarResena({
-      gimnasioId: this.gimnasioId,
-      usuario: this.authService.obtenerNombre() || 'Atleta The House Fit',
-      titulo: this.titulo.trim(),
-      cuerpo: this.cuerpo.trim(),
-      imagen: this.imagen || '⭐',
-      puntuacion: Number(this.puntuacion),
-    });
+    this.guardando = true;
+    this.cdr.markForCheck();
 
+    try {
+      await this.blogService.agregarResena({
+        gimnasioId: this.gimnasioId,
+        usuario: this.authService.obtenerNombre() || 'Atleta The House Fit',
+        titulo: this.titulo.trim(),
+        cuerpo: this.cuerpo.trim(),
+        imagen: this.imagen || '⭐',
+        puntuacion: Number(this.puntuacion),
+      });
 
-    this.mostrarToast('exito', '¡Tu reseña ha sido publicada con éxito en la comunidad!');
-    this.titulo = '';
-    this.cuerpo = '';
-    this.gimnasioId = null;
-    this.puntuacion = 5;
-    this.hoverPuntuacion = 0;
-    this.cargar();
+      this.mostrarToast('exito', '¡Tu reseña ha sido publicada con éxito en la comunidad!');
+      this.titulo = '';
+      this.cuerpo = '';
+      this.gimnasioId = this.esCreadorGym && this.gimnasiosParaForm.length > 0 ? this.gimnasiosParaForm[0].id : null;
+      this.puntuacion = 5;
+      this.hoverPuntuacion = 0;
+      this.cargar();
+    } catch (err: any) {
+      this.mostrarToast('error', err?.message || 'No se pudo publicar la reseña.');
+    } finally {
+      this.guardando = false;
+      this.cdr.markForCheck();
+    }
   }
 
-  eliminarResena(id: number): void {
+  async eliminarResena(r: Resena): Promise<void> {
+    if (!this.puedeEliminarResena(r)) return;
     const confirmado = confirm('¿Estás seguro de que deseas eliminar esta reseña?');
     if (!confirmado) return;
-    this.blogService.eliminarResena(id);
-    this.mostrarToast('exito', 'Reseña eliminada correctamente.');
-    this.cargar();
+    try {
+      await this.blogService.eliminarResena(r.id);
+      this.mostrarToast('exito', 'Reseña eliminada correctamente.');
+      this.cargar();
+    } catch (err: any) {
+      this.mostrarToast('error', err?.message || 'No se pudo eliminar la reseña.');
+    } finally {
+      this.cdr.markForCheck();
+    }
   }
 
   mostrarToast(tipo: 'exito' | 'error', texto: string): void {
     this.toast = { tipo, texto };
+    this.cdr.markForCheck();
     if (this.toastTimeout) clearTimeout(this.toastTimeout);
     this.toastTimeout = setTimeout(() => {
       this.toast = null;
+      this.cdr.markForCheck();
     }, 4500);
   }
 
   cerrarToast(): void {
     this.toast = null;
+    this.cdr.markForCheck();
   }
 
   enfocarFormulario(): void {

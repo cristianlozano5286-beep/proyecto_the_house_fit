@@ -61,6 +61,7 @@ func init() {
 	// ---------- acceso ----------
 	beego.Router("/api/v1/auth/login", &controllers.AuthController{}, "post:Login")
 	beego.Router("/api/v1/auth/registro", &controllers.AuthController{}, "post:Registro")
+	beego.Router("/api/v1/auth/ser-anfitrion", &controllers.AuthController{}, "post:SerAnfitrion")
 	beego.Router("/api/v1/auth/codigo", &controllers.AuthController{}, "post:PedirCodigo")
 	beego.Router("/api/v1/auth/verificar", &controllers.AuthController{}, "post:VerificarCodigo")
 	beego.Router("/api/v1/auth/recuperar", &controllers.AuthController{}, "post:Recuperar")
@@ -102,7 +103,7 @@ func init() {
 	beego.Router("/api/v1/resenas/promedio/:gimnasioId", &controllers.BlogController{}, "get:Promedio")
 	beego.Router("/api/v1/resenas/:id", &controllers.BlogController{}, "delete:BorrarResena")
 	beego.Router("/api/v1/noticias", &controllers.BlogController{}, "get:ListarNoticias;post:CrearNoticia")
-	beego.Router("/api/v1/noticias/:id", &controllers.BlogController{}, "delete:BorrarNoticia")
+	beego.Router("/api/v1/noticias/:id", &controllers.BlogController{}, "put:ActualizarNoticia;delete:BorrarNoticia")
 
 	// ---------- rutinas, guias e IMC ----------
 	beego.Router("/api/v1/rutinas", &controllers.ContenidoController{}, "get:ListarRutinas;post:CrearRutina")

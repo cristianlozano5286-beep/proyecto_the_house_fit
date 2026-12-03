@@ -35,8 +35,8 @@
     -webkit-backdrop-filter 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Cuando el modal de gimnasio está abierto, ocultamos la barra superior para no invadir el encabezado del modal */
-:host-context(body:has(.airbnb-modal-backdrop)) .airbnb-nav {
+/* Cuando un modal (gimnasio o noticias/reseñas) está abierto, ocultamos la barra superior para no invadir el encabezado del modal */
+:host-context(body:has(.airbnb-modal-backdrop, .nw-overlay, .modal-overlay)) .airbnb-nav {
   z-index: 1 !important;
   opacity: 0 !important;
   visibility: hidden !important;
