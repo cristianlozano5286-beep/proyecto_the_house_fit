@@ -218,6 +218,11 @@
 }
 
 .exercise-list li {
+  display: flex;
+}
+
+.exercise-link-pill {
+  width: 100%;
   background: var(--thf-surface-1);
   padding: 12px 16px;
   border-radius: 12px;
@@ -228,6 +233,43 @@
   gap: 10px;
   border: 1px solid var(--thf-border-subtle);
   line-height: 1.4;
+  cursor: pointer;
+  text-decoration: none;
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.exercise-link-pill:hover {
+  border-color: #ff5722;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.selected-routine-actions {
+  margin-top: 18px;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.btn-start-routine-videos {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: 11px;
+  background: #ff5722;
+  border: 1px solid #ff5722;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.16s ease;
+}
+
+.btn-start-routine-videos:hover {
+  background: #ff6b3d;
+  transform: translateY(-1px);
 }
 
 .check-icon {

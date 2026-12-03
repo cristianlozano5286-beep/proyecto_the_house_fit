@@ -522,69 +522,61 @@ progress.progress-ring[value='100'] {
   height: 125px;
   border-radius: 10px;
   overflow: hidden;
-  background: #0c0f16;
+  background: #141414;
   color-scheme: only dark;
   color: #ffffff;
   border: 1px solid #262626;
-  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), height 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.25s ease;
+  transition: border-color 0.2s ease, box-shadow 0.25s ease;
 }
 
-.exercise-media.is-playing {
-  width: 440px;
-  height: 320px;
+.exercise-media.is-clickable {
+  cursor: pointer;
+}
+
+.exercise-media.is-clickable:hover {
   border-color: #ff5722;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), 0 0 20px rgba(255, 87, 34, 0.35);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 14px rgba(255, 87, 34, 0.28);
 }
 
-.exercise-media img {
+.exercise-thumb-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center;
   display: block;
+  filter: brightness(0.75);
+  transition: transform 0.28s ease, filter 0.25s ease;
 }
 
-.exercise-media.has-demo img {
-  object-fit: contain;
-  padding: 6px;
-  background: #0c0f16;
+.exercise-media.is-clickable:hover .exercise-thumb-img {
+  transform: scale(1.06);
+  filter: brightness(0.88);
 }
 
-.badge-tecnica {
+.play-center-btn {
   position: absolute;
-  bottom: 8px;
-  right: 8px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   z-index: 2;
+  width: 48px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(20, 20, 20, 0.86);
+  border: 1.5px solid #ff5722;
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  background: rgba(10, 10, 10, 0.82);
-  backdrop-filter: blur(4px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 6px;
-  padding: 4px 9px;
-  font-size: 11px;
-  font-weight: 600;
-  color: #f5f5f5;
-  line-height: 1.2;
+  justify-content: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.badge-tecnica .badge-icon {
-  color: #ff5722;
-  font-size: 10px;
-  line-height: 1;
-}
-
-.badge-tecnica.is-playing {
+.exercise-media.is-clickable:hover .play-center-btn {
   background: #ff5722;
-  border-color: #ff5722;
-  color: #ffffff;
-}
-
-.badge-tecnica.is-playing .badge-icon {
-  color: #ffffff;
+  transform: translate(-50%, -50%) scale(1.08);
+  box-shadow: 0 0 20px rgba(255, 87, 34, 0.65);
 }
 
 .exercise-num {
@@ -1013,11 +1005,6 @@ progress.progress-ring[value='100'] {
     width: 100%;
     height: 180px;
   }
-
-  .exercise-media.is-playing {
-    width: 100%;
-    height: 340px;
-  }
 }
 
 /* Banner de sesión completada al 100% */
@@ -1273,5 +1260,86 @@ progress.progress-ring[value='100'] {
     left: 16px;
     right: 16px;
     bottom: 16px;
+  }
+}
+
+/* Modal lazy-loaded para reproducción de YouTube */
+.video-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.video-modal-card {
+  width: 100%;
+  max-width: 820px;
+  background: #141414;
+  border: 1px solid #262626;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+}
+
+.video-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid #262626;
+}
+
+.video-modal-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.video-modal-close {
+  background: #ff5722;
+  border: 1px solid #ff5722;
+  color: #ffffff;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.16s ease;
+}
+
+.video-modal-close:hover {
+  background: #ff6b3d;
+}
+
+.video-modal-frame-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000000;
+}
+
+.video-modal-frame-wrap iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+@media (max-width: 768px) {
+  .video-modal-backdrop {
+    padding: 0;
+  }
+
+  .video-modal-card {
+    width: 94%;
   }
 }

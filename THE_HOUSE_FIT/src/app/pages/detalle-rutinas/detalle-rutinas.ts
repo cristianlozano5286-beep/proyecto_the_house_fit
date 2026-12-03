@@ -10,14 +10,15 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ContenidoService } from '../../services/contenido';
 import { Rutina } from '../../models/contenido.models';
 
 export interface InfoEjercicio {
   instrucciones: string;
-  imagenUrl: string;
-  secuenciaUrls: string[];
+  miniaturaUrl: string | null;
+  videoUrl?: string;
   musculoObjetivo: string;
   seriesReps: string;
   tipTecnico: string;
@@ -28,6 +29,7 @@ interface EjercicioCatalogo {
   claves: string[];
   instrucciones: string;
   claveImagen: string;
+  videoUrl?: string;
   musculoObjetivo: string;
   seriesReps: string;
   tipTecnico: string;
@@ -259,143 +261,22 @@ const INFO_GENERICA: Omit<EjercicioCatalogo, 'claves' | 'claveImagen'> = {
   totalSeries: 4,
 };
 
-// Todas las URLs verificadas con HTTP 200 (cero miniaturas rotas)
-const IMAGENES_EJERCICIO: Record<string, string> = {
-  'trote': 'https://images.unsplash.com/photo-1434608519344-49d77a699e1d?w=600&h=400&fit=crop&auto=format',
-  'bicicleta': 'https://images.unsplash.com/photo-1534258936925-c58bed479fcb?w=600&h=400&fit=crop&auto=format',
-  'cuerda': 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&h=400&fit=crop&auto=format',
-  'burpee': 'https://i.imgur.com/FkBKMxW.png',
-  'mountain-climber': 'https://images.unsplash.com/photo-1574680096145-d05b474e2155?w=600&h=400&fit=crop&auto=format',
-  'jumping-jack': 'https://images.unsplash.com/photo-1549576490-b0b4831ef60a?w=600&h=400&fit=crop&auto=format',
-  'hiit': 'https://images.unsplash.com/photo-1601422407692-ec4eeec1d9b3?w=600&h=400&fit=crop&auto=format',
-  'kettlebell': 'https://images.unsplash.com/photo-1517963879433-6ad2b056d712?w=600&h=400&fit=crop&auto=format',
-  'sentadilla-salto': 'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=600&h=400&fit=crop&auto=format',
-  'sentadilla': 'https://images.unsplash.com/photo-1574680096145-d05b474e2155?w=600&h=400&fit=crop&auto=format',
-  'press-banca': 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=600&h=400&fit=crop&auto=format',
-  'peso-muerto': 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=600&h=400&fit=crop&auto=format',
-  'dominada': 'https://images.unsplash.com/photo-1598971639058-fab3c3109a00?w=600&h=400&fit=crop&auto=format',
-  'plancha': 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=600&h=400&fit=crop&auto=format',
-  'zancada': 'https://images.unsplash.com/photo-1546483875-ad9014c88eba?w=600&h=400&fit=crop&auto=format',
-  'remo': 'https://images.unsplash.com/photo-1519505907962-0a6cb0167c73?w=600&h=400&fit=crop&auto=format',
-  'curl': 'https://images.unsplash.com/photo-1526506118085-60ce8714f8c5?w=600&h=400&fit=crop&auto=format',
-  'press-militar': 'https://images.unsplash.com/photo-1540497077202-7c8a3999166f?w=600&h=400&fit=crop&auto=format',
-  'isquiotibiales': 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=600&h=400&fit=crop&auto=format',
-  'cadera': 'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=600&h=400&fit=crop&auto=format',
-  'yoga-flow': 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=600&h=400&fit=crop&auto=format',
-};
-
-// Secuencias ordenadas de ejecución paso a paso (al hacer clic/tap se intercalan en orden)
-const SECUENCIAS_EJERCICIO: Record<string, string[]> = {
-  'burpee': [
-    'https://i.imgur.com/FkBKMxW.png', // Paso 1 (https://imgur.com/a/fNS0r8l)
-    'https://i.imgur.com/OLI885i.png', // Paso 2 (https://imgur.com/a/cTq6pwK)
-    'https://i.imgur.com/Qp60Vkx.png', // Paso 3 (https://imgur.com/a/9rhdbBx)
-  ],
-  'trote': [
-    IMAGENES_EJERCICIO['trote'],
-    IMAGENES_EJERCICIO['cuerda'],
-    IMAGENES_EJERCICIO['jumping-jack'],
-  ],
-  'bicicleta': [
-    IMAGENES_EJERCICIO['bicicleta'],
-    IMAGENES_EJERCICIO['trote'],
-    IMAGENES_EJERCICIO['hiit'],
-  ],
-  'cuerda': [
-    IMAGENES_EJERCICIO['cuerda'],
-    IMAGENES_EJERCICIO['jumping-jack'],
-    IMAGENES_EJERCICIO['sentadilla-salto'],
-  ],
-  'mountain-climber': [
-    IMAGENES_EJERCICIO['mountain-climber'],
-    IMAGENES_EJERCICIO['plancha'],
-    IMAGENES_EJERCICIO['hiit'],
-  ],
-  'jumping-jack': [
-    IMAGENES_EJERCICIO['jumping-jack'],
-    IMAGENES_EJERCICIO['cuerda'],
-    IMAGENES_EJERCICIO['sentadilla-salto'],
-  ],
-  'hiit': [
-    IMAGENES_EJERCICIO['hiit'],
-    IMAGENES_EJERCICIO['sentadilla-salto'],
-    IMAGENES_EJERCICIO['mountain-climber'],
-  ],
-  'kettlebell': [
-    IMAGENES_EJERCICIO['kettlebell'],
-    IMAGENES_EJERCICIO['peso-muerto'],
-    IMAGENES_EJERCICIO['sentadilla'],
-  ],
-  'sentadilla-salto': [
-    IMAGENES_EJERCICIO['sentadilla-salto'],
-    IMAGENES_EJERCICIO['sentadilla'],
-    IMAGENES_EJERCICIO['zancada'],
-  ],
-  'sentadilla': [
-    IMAGENES_EJERCICIO['sentadilla'],
-    IMAGENES_EJERCICIO['sentadilla-salto'],
-    IMAGENES_EJERCICIO['zancada'],
-  ],
-  'press-banca': [
-    IMAGENES_EJERCICIO['press-banca'],
-    IMAGENES_EJERCICIO['press-militar'],
-    IMAGENES_EJERCICIO['remo'],
-  ],
-  'peso-muerto': [
-    IMAGENES_EJERCICIO['peso-muerto'],
-    IMAGENES_EJERCICIO['kettlebell'],
-    IMAGENES_EJERCICIO['remo'],
-  ],
-  'dominada': [
-    IMAGENES_EJERCICIO['dominada'],
-    IMAGENES_EJERCICIO['remo'],
-    IMAGENES_EJERCICIO['curl'],
-  ],
-  'plancha': [
-    IMAGENES_EJERCICIO['plancha'],
-    IMAGENES_EJERCICIO['mountain-climber'],
-    IMAGENES_EJERCICIO['yoga-flow'],
-  ],
-  'zancada': [
-    IMAGENES_EJERCICIO['zancada'],
-    IMAGENES_EJERCICIO['sentadilla'],
-    IMAGENES_EJERCICIO['sentadilla-salto'],
-  ],
-  'remo': [
-    IMAGENES_EJERCICIO['remo'],
-    IMAGENES_EJERCICIO['dominada'],
-    IMAGENES_EJERCICIO['peso-muerto'],
-  ],
-  'curl': [
-    IMAGENES_EJERCICIO['curl'],
-    IMAGENES_EJERCICIO['press-militar'],
-    IMAGENES_EJERCICIO['press-banca'],
-  ],
-  'press-militar': [
-    IMAGENES_EJERCICIO['press-militar'],
-    IMAGENES_EJERCICIO['press-banca'],
-    IMAGENES_EJERCICIO['curl'],
-  ],
-  'isquiotibiales': [
-    IMAGENES_EJERCICIO['isquiotibiales'],
-    IMAGENES_EJERCICIO['cadera'],
-    IMAGENES_EJERCICIO['yoga-flow'],
-  ],
-  'cadera': [
-    IMAGENES_EJERCICIO['cadera'],
-    IMAGENES_EJERCICIO['isquiotibiales'],
-    IMAGENES_EJERCICIO['yoga-flow'],
-  ],
-  'yoga-flow': [
-    IMAGENES_EJERCICIO['yoga-flow'],
-    IMAGENES_EJERCICIO['cadera'],
-    IMAGENES_EJERCICIO['plancha'],
-  ],
-  'default': [
-    FOTO_RESPALDO_EJ,
-    IMAGENES_EJERCICIO['sentadilla'],
-    IMAGENES_EJERCICIO['plancha'],
-  ],
+// URLs de YouTube por clave de ejercicio (vista previa y modal de video)
+const VIDEOS_EJERCICIO: Record<string, string> = {
+  'press-banca': 'https://www.youtube.com/shorts/74ji1uDCLpI?si=80e8TgF4txwV5zqk',
+  'remo': 'https://www.youtube.com/shorts/1k9AeOIR9-8?si=XefKL7vYlp0LWMuK',
+  'press-militar': 'https://youtube.com/shorts/1M6JMpgAtS0?si=J7V-QF6x4zE2qWIt',
+  'curl': 'https://youtube.com/shorts/gSYqGJNFqWE?si=6bVU-MGhW9E0Y8aw',
+  'burpee': 'https://youtube.com/shorts/Nvcd1vohMS4?si=g1oC_XeHEtjBEOoQ',
+  'kettlebell': 'https://youtube.com/shorts/AlgF5QHpUdY?si=1gV0MVk7UZehvsv0',
+  'mountain-climber': 'https://youtube.com/shorts/6yM_1B1QbJQ?si=TrhQ24FAiVBLyoI7',
+  'sentadilla-salto': 'https://youtube.com/shorts/9hi65bciMdA?si=wCWCA-9g3zBzoJJE',
+  'isquiotibiales': 'https://youtube.com/shorts/zLQ4q2li4Lo?si=ujyrCqCxD1MyIXDy',
+  'cadera': 'https://youtube.com/shorts/Xuhq_NaXATA?si=dNOUL_n0fnROTDtq',
+  'yoga-flow': 'https://youtube.com/shorts/yPyGktpDOwk?si=tVbEJuL7b-90jfcE',
+  'hiit': 'https://youtube.com/shorts/eY97D2jR-kA?si=VYDLGmEmx_ti32HH',
+  'sentadilla': 'https://youtube.com/shorts/kYPPcb3ucCE?si=iOTy712KnZJZPuCP',
+  'plancha': 'https://youtube.com/shorts/YSTW07QZxKQ?si=MIORml2MKD-F9lnm',
 };
 
 @Component({
@@ -408,6 +289,7 @@ const SECUENCIAS_EJERCICIO: Record<string, string[]> = {
 export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly contenidoService = inject(ContenidoService);
+  private readonly sanitizer = inject(DomSanitizer);
 
   @ViewChild('sessionProgressRing') sessionProgressRingRef?: ElementRef<HTMLProgressElement>;
   @ViewChild('sessionCockpitCard') sessionCockpitRef?: ElementRef<HTMLElement>;
@@ -418,8 +300,8 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
   readonly completadosSet = signal<Set<number>>(new Set());
   readonly seriesChecked = signal<Map<number, Set<number>>>(new Map());
   readonly ejercicioActivo = signal(0);
-  readonly ejercicioReproduciendo = signal<number | null>(null);
-  readonly frameSecuencia = signal(0);
+  readonly activeVideoUrl = signal<SafeResourceUrl | null>(null);
+  readonly activeVideoTitle = signal<string>('');
   readonly tecnicasAbiertas = signal<Set<number>>(new Set([0]));
   readonly filtroEstado = signal<'todos' | 'pendientes' | 'completados'>('todos');
 
@@ -433,7 +315,6 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
 
   private timerInterval: ReturnType<typeof setInterval> | null = null;
   private finDockTimeout: ReturnType<typeof setTimeout> | null = null;
-  private secuenciaInterval: ReturnType<typeof setInterval> | null = null;
   private ringObserver: MutationObserver | null = null;
 
   ngOnInit(): void {
@@ -445,7 +326,7 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
         this.rutina = rutinas.find((r) => r.id === id);
         this.otrasRutinas = rutinas.filter((r) => r.id !== id).slice(0, 3);
         this.ejercicioActivo.set(0);
-        this.detenerDemoMedia();
+        this.cerrarVideoModal();
         this.tecnicasAbiertas.set(new Set([0]));
         this.filtroEstado.set('todos');
         this.reiniciarTimer(this.duracionDescanso());
@@ -467,7 +348,7 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
   ngOnDestroy(): void {
     this.detenerInterval();
     this.limpiarFinDockTimeout();
-    this.detenerDemoMedia();
+    this.cerrarVideoModal();
     this.ringObserver?.disconnect();
     this.ringObserver = null;
   }
@@ -475,6 +356,13 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
   @HostListener('window:scroll')
   onWindowScroll(): void {
     this.actualizarVisibilidadHeaderTimer();
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.activeVideoUrl()) {
+      this.cerrarVideoModal();
+    }
   }
 
   private actualizarVisibilidadHeaderTimer(): void {
@@ -493,38 +381,54 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
     this.sesionTimerIniciada.set(false);
   }
 
-  toggleDemoMedia(event: Event, idx: number, totalFrames: number): void {
+  extraerYoutubeId(url?: string): string | null {
+    if (!url) return null;
+    const match = url.match(
+      /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+    );
+    return match ? match[1] : null;
+  }
+
+  youtubeEmbedSafeUrl(url?: string): SafeResourceUrl | null {
+    const videoId = this.extraerYoutubeId(url);
+    if (!videoId) return null;
+    return this.sanitizer.bypassSecurityTrustResourceUrl(
+      `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1`
+    );
+  }
+
+  cerrarVideoModal(): void {
+    this.activeVideoUrl.set(null);
+    this.activeVideoTitle.set('');
+  }
+
+  obtenerMiniaturaVideo(ejercicio: string): string | null {
+    const nombreLower = ejercicio.toLowerCase();
+    const encontrado = BASE_EJERCICIOS.find((e) =>
+      e.claves.some((clave) => nombreLower.includes(clave))
+    );
+    const clave = encontrado ? encontrado.claveImagen : 'default';
+    const url = encontrado?.videoUrl || VIDEOS_EJERCICIO[clave];
+    const videoId = this.extraerYoutubeId(url);
+    return videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : null;
+  }
+
+  abrirVideoEjercicio(event: Event, idx: number, info: InfoEjercicio, tituloEjercicio: string): void {
     event.stopPropagation();
     this.ejercicioActivo.set(idx);
-    if (totalFrames <= 1) return;
-
-    if (this.ejercicioReproduciendo() === idx) {
-      this.detenerDemoMedia();
-      return;
+    if (!info.videoUrl) return;
+    const safeUrl = this.youtubeEmbedSafeUrl(info.videoUrl);
+    if (safeUrl) {
+      this.activeVideoTitle.set(tituloEjercicio);
+      this.activeVideoUrl.set(safeUrl);
     }
-
-    this.detenerDemoMedia();
-    this.ejercicioReproduciendo.set(idx);
-    this.frameSecuencia.set(1 % totalFrames);
-    this.secuenciaInterval = setInterval(() => {
-      this.frameSecuencia.update((actual) => (actual + 1) % totalFrames);
-    }, 750);
   }
 
-  private detenerDemoMedia(): void {
-    if (this.secuenciaInterval) {
-      clearInterval(this.secuenciaInterval);
-      this.secuenciaInterval = null;
+  onThumbError(event: Event): void {
+    const img = event.target as HTMLImageElement | null;
+    if (img) {
+      img.style.display = 'none';
     }
-    this.ejercicioReproduciendo.set(null);
-    this.frameSecuencia.set(0);
-  }
-
-  imagenActiva(idx: number, info: InfoEjercicio): string {
-    if (this.ejercicioReproduciendo() === idx && info.secuenciaUrls.length > 1) {
-      return info.secuenciaUrls[this.frameSecuencia() % info.secuenciaUrls.length];
-    }
-    return info.imagenUrl;
   }
 
   private conectarProgressObserver(): void {
@@ -855,14 +759,12 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
 
     const ref = encontrado ?? INFO_GENERICA;
     const claveImg = encontrado ? encontrado.claveImagen : 'default';
-
-    const imagenUrl = IMAGENES_EJERCICIO[claveImg] || FOTO_RESPALDO_EJ;
-    const secuenciaUrls = SECUENCIAS_EJERCICIO[claveImg] ?? [];
+    const videoUrl = ref.videoUrl || VIDEOS_EJERCICIO[claveImg] || undefined;
 
     return {
       instrucciones: ref.instrucciones,
-      imagenUrl,
-      secuenciaUrls,
+      miniaturaUrl: this.obtenerMiniaturaVideo(nombre),
+      videoUrl,
       musculoObjetivo: ref.musculoObjetivo,
       seriesReps: ref.seriesReps,
       tipTecnico: ref.tipTecnico,

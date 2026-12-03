@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ContenidoService } from '../../services/contenido';
 import { AuthService } from '../../services/auth';
 import { GuiaFisica, GuiaNutricional, Rutina } from '../../models/contenido.models';
@@ -25,7 +26,7 @@ export interface CategoriaInfo {
 
 @Component({
   selector: 'app-entrenamiento',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './entrenamiento.html',
   styleUrl: './entrenamiento.css',
 })
@@ -74,7 +75,7 @@ export class EntrenamientoComponent implements OnInit {
   guiaNutricional: GuiaNutricional | undefined;
   copiadoExitoso = false;
 
-  constructor(private contenidoService: ContenidoService, private authService: AuthService) {}
+  constructor(private contenidoService: ContenidoService, private authService: AuthService) { }
 
   async ngOnInit(): Promise<void> {
     this.nombreUsuario = this.authService.obtenerNombre();
@@ -254,7 +255,7 @@ export class EntrenamientoComponent implements OnInit {
 
   getComidasDesglosadas(): ComidaDesglosada[] {
     const raw = this.guiaNutricional?.ejemploComidas || '';
-    
+
     let desayuno = 'Avena con maní, banano y batido de proteína';
     let almuerzo = 'Pechuga de pollo a la plancha, arroz integral y aguacate';
     let cena = 'Pasta con carne magra, ensalada verde y aceite de oliva';
@@ -357,7 +358,7 @@ ${this.getCategoriaInfo().estrategiaEntrenamiento}
       setTimeout(() => {
         this.copiadoExitoso = false;
       }, 3000);
-    } catch (_) {}
+    } catch (_) { }
   }
 
   private obtenerGuiaFallback(categoria: string): GuiaNutricional {

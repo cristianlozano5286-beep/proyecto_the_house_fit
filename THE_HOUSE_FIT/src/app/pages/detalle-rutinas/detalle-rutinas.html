@@ -152,28 +152,23 @@
       @let ejercicio = r.ejercicios[i];
       @let info = infoEjercicio(ejercicio);
       <article class="exercise-row-card" [class.is-active]="ejercicioActivo() === i"
-        [class.is-playing-card]="ejercicioReproduciendo() === i" [class.is-done]="esCompletado(i)"
-        (click)="ejercicioActivo.set(i)">
-        <div class="exercise-media" [class.is-playing]="ejercicioReproduciendo() === i"
-          [class.has-demo]="info.secuenciaUrls.length > 1" role="button" tabindex="0"
-          [attr.aria-pressed]="ejercicioReproduciendo() === i"
-          [attr.aria-label]="(ejercicioReproduciendo() === i ? 'Pausar demostración de ' : 'Ver técnica de ') + ejercicio"
-          (click)="toggleDemoMedia($event, i, info.secuenciaUrls.length)"
-          (keydown.enter)="toggleDemoMedia($event, i, info.secuenciaUrls.length)"
-          (keydown.space)="$event.preventDefault(); toggleDemoMedia($event, i, info.secuenciaUrls.length)">
+        [class.is-done]="esCompletado(i)" (click)="ejercicioActivo.set(i)">
+        <div class="exercise-media" [class.is-clickable]="!!info.videoUrl" [attr.role]="info.videoUrl ? 'button' : null"
+          [attr.tabindex]="info.videoUrl ? 0 : null"
+          [attr.aria-label]="info.videoUrl ? 'Reproducir video de ' + ejercicio : null"
+          (click)="abrirVideoEjercicio($event, i, info, ejercicio)"
+          (keydown.enter)="abrirVideoEjercicio($event, i, info, ejercicio)"
+          (keydown.space)="$event.preventDefault(); abrirVideoEjercicio($event, i, info, ejercicio)">
           <span class="exercise-num">#0{{ i + 1 }}</span>
-          <img [src]="imagenActiva(i, info)" [alt]="ejercicio" loading="lazy" decoding="async"
-            (error)="onImgError($event)" />
-          @if (info.secuenciaUrls.length > 1) {
-          <span class="badge-tecnica" [class.is-playing]="ejercicioReproduciendo() === i">
-            @if (ejercicioReproduciendo() === i) {
-            <span class="badge-icon" aria-hidden="true">⏸</span>
-            <span>Pausar ({{ (frameSecuencia() % info.secuenciaUrls.length) + 1 }}/{{ info.secuenciaUrls.length
-              }})</span>
-            } @else {
-            <span class="badge-icon" aria-hidden="true">▶</span>
-            <span>Ver movimiento</span>
-            }
+          @if (info.miniaturaUrl) {
+          <img class="exercise-thumb-img" [src]="info.miniaturaUrl" [alt]="ejercicio" loading="lazy" decoding="async"
+            (error)="onThumbError($event)" />
+          }
+          @if (info.videoUrl) {
+          <span class="play-center-btn" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="8 5 19 12 8 19 8 5" />
+            </svg>
           </span>
           }
         </div>
@@ -339,6 +334,25 @@
       </button>
     </div>
   </aside>
+  }
+
+  @if (activeVideoUrl(); as videoUrl) {
+  <div class="video-modal-backdrop" (click)="cerrarVideoModal()" role="dialog" aria-modal="true"
+    [attr.aria-label]="'Video de ' + activeVideoTitle()">
+    <div class="video-modal-card" (click)="$event.stopPropagation()">
+      <div class="video-modal-head">
+        <h3 class="video-modal-title">{{ activeVideoTitle() }}</h3>
+        <button type="button" class="video-modal-close" (click)="cerrarVideoModal()" aria-label="Cerrar video">
+          ✕ Cerrar
+        </button>
+      </div>
+      <div class="video-modal-frame-wrap">
+        <iframe [src]="videoUrl" [title]="activeVideoTitle()"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen></iframe>
+      </div>
+    </div>
+  </div>
   }
 </div>
 } @else {
