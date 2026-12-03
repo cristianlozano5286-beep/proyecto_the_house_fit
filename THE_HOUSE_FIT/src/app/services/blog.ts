@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Noticia, Resena } from '../models/blog.models';
-import { ApiService, reemplazarLista } from './api';
+import { ApiService, mensajeDeError, reemplazarLista } from './api';
 
 const RESENAS_INICIALES: Resena[] = [
   {
@@ -109,18 +109,34 @@ const NOTICIAS_INICIALES: Noticia[] = [
 export class BlogService {
   private resenas: Resena[] = [...RESENAS_INICIALES];
   private noticias: Noticia[] = [...NOTICIAS_INICIALES];
+  private resenasSincronizadas = false;
+  private noticiasSincronizadas = false;
 
   constructor(private api: ApiService) {}
 
   async cargar(): Promise<void> {
-    try {
-      const resenas = await this.api.obtener<Resena[]>('/resenas');
-      const noticias = await this.api.obtener<Noticia[]>('/noticias');
-      if (resenas && resenas.length > 0) reemplazarLista(this.resenas, resenas);
-      if (noticias && noticias.length > 0) reemplazarLista(this.noticias, noticias);
-    } catch {
-      // Mantiene datos iniciales si no hay conexión
+    const [resResenas, resNoticias] = await Promise.allSettled([
+      this.api.obtener<Resena[]>('/resenas'),
+      this.api.obtener<Noticia[]>('/noticias'),
+    ]);
+
+    if (resResenas.status === 'fulfilled' && Array.isArray(resResenas.value)) {
+      reemplazarLista(this.resenas, resResenas.value);
+      this.resenasSincronizadas = true;
     }
+
+    if (resNoticias.status === 'fulfilled' && Array.isArray(resNoticias.value)) {
+      reemplazarLista(this.noticias, resNoticias.value);
+      this.noticiasSincronizadas = true;
+    }
+  }
+
+  resenasDesdeServidor(): boolean {
+    return this.resenasSincronizadas;
+  }
+
+  noticiasDesdeServidor(): boolean {
+    return this.noticiasSincronizadas;
   }
 
   // ----- Reseñas -----
@@ -139,22 +155,28 @@ export class BlogService {
     return Number((total / lista.length).toFixed(1));
   }
 
-  agregarResena(resena: Omit<Resena, 'id' | 'fecha'>): void {
-    const nueva: Resena = { ...resena, id: Date.now(), fecha: new Date().toISOString().slice(0, 10) };
-    this.resenas.push(nueva);
-
-    this.api
-      .crear<Resena>('/resenas', resena)
-      .then((creada) => Object.assign(nueva, creada))
-      .catch((error) => console.warn(error));
+  async agregarResena(resena: Omit<Resena, 'id' | 'fecha'>): Promise<Resena> {
+    try {
+      const creada = await this.api.crear<Resena>('/resenas', resena);
+      this.resenas.push(creada);
+      this.resenasSincronizadas = true;
+      return creada;
+    } catch (error) {
+      throw new Error(mensajeDeError(error));
+    }
   }
 
-  eliminarResena(id: number): void {
-    reemplazarLista(
-      this.resenas,
-      this.resenas.filter((r) => r.id !== id),
-    );
-    this.api.borrar('/resenas/' + id).catch((error) => console.warn(error));
+  async eliminarResena(id: number): Promise<void> {
+    try {
+      await this.api.borrar('/resenas/' + id);
+      reemplazarLista(
+        this.resenas,
+        this.resenas.filter((r) => r.id !== id),
+      );
+      this.resenasSincronizadas = true;
+    } catch (error) {
+      throw new Error(mensajeDeError(error));
+    }
   }
 
   // ----- Noticias -----
@@ -162,29 +184,43 @@ export class BlogService {
     return this.noticias;
   }
 
-  agregarNoticia(noticia: Omit<Noticia, 'id' | 'fecha'>): void {
-    const nueva: Noticia = { ...noticia, id: Date.now(), fecha: new Date().toISOString().slice(0, 10) };
-    this.noticias.push(nueva);
-
-    this.api
-      .crear<Noticia>('/noticias', noticia)
-      .then((creada) => Object.assign(nueva, creada))
-      .catch((error) => console.warn(error));
-  }
-
-  actualizarNoticia(id: number, cambios: Partial<Noticia>): void {
-    const item = this.noticias.find((n) => n.id === id);
-    if (item) {
-      Object.assign(item, cambios);
-      this.api.actualizar('/noticias/' + id, cambios).catch((error) => console.warn(error));
+  async agregarNoticia(noticia: Omit<Noticia, 'id' | 'fecha'>): Promise<Noticia> {
+    try {
+      const creada = await this.api.crear<Noticia>('/noticias', noticia);
+      this.noticias.push(creada);
+      this.noticiasSincronizadas = true;
+      return creada;
+    } catch (error) {
+      throw new Error(mensajeDeError(error));
     }
   }
 
-  eliminarNoticia(id: number): void {
-    reemplazarLista(
-      this.noticias,
-      this.noticias.filter((n) => n.id !== id),
-    );
-    this.api.borrar('/noticias/' + id).catch((error) => console.warn(error));
+  async actualizarNoticia(id: number, cambios: Partial<Noticia>): Promise<Noticia> {
+    try {
+      const actualizada = await this.api.actualizar<Noticia>('/noticias/' + id, cambios);
+      const item = this.noticias.find((n) => n.id === id);
+      if (item) {
+        Object.assign(item, actualizada);
+      } else {
+        this.noticias.push(actualizada);
+      }
+      this.noticiasSincronizadas = true;
+      return actualizada;
+    } catch (error) {
+      throw new Error(mensajeDeError(error));
+    }
+  }
+
+  async eliminarNoticia(id: number): Promise<void> {
+    try {
+      await this.api.borrar('/noticias/' + id);
+      reemplazarLista(
+        this.noticias,
+        this.noticias.filter((n) => n.id !== id),
+      );
+      this.noticiasSincronizadas = true;
+    } catch (error) {
+      throw new Error(mensajeDeError(error));
+    }
   }
 }

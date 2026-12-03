@@ -52,6 +52,20 @@ export class AuthService {
     }
   }
 
+  // Convierte una cuenta Usuario ya verificada en Creador gym (pide correo y contraseña)
+  async convertirEnAnfitrion(correo: string, password: string): Promise<string | null> {
+    try {
+      const respuesta = await this.api.crear<RespuestaSesion>('/auth/ser-anfitrion', {
+        correo: correo.trim().toLowerCase(),
+        password,
+      });
+      this.guardarSesion(respuesta);
+      return null;
+    } catch (error) {
+      return mensajeDeError(error);
+    }
+  }
+
   async iniciarSesionGoogle(payload: { credential?: string; accessToken?: string }): Promise<string | null> {
     try {
       const respuesta = await this.api.crear<RespuestaSesion>('/auth/oauth/google', payload);

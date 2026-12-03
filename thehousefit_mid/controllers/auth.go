@@ -82,6 +82,55 @@ func (c *AuthController) Login() {
 	responder(&c.Controller, 200, respuesta)
 }
 
+// POST /api/v1/auth/ser-anfitrion
+// convierte una cuenta Usuario ya verificada en Creador gym.
+// Pide correo y contraseña (igual que el login); no sirve para ningun otro rol.
+func (c *AuthController) SerAnfitrion() {
+	var solicitud models.SolicitudLogin
+
+	if !leerCuerpo(&c.Controller, &solicitud) {
+		return
+	}
+
+	usuario, err := buscarUsuarioPorCorreo(limpiarCorreo(solicitud.Correo))
+	if err != nil {
+		errorCrud(&c.Controller, err)
+		return
+	}
+
+	if usuario == nil || bcrypt.CompareHashAndPassword([]byte(usuario.Password), []byte(solicitud.Password)) != nil {
+		responderError(&c.Controller, 401, "Correo o contraseña incorrectos.")
+		return
+	}
+
+	if !usuario.CorreoVerificado {
+		responderError(&c.Controller, 403, "Primero verifica tu correo.")
+		return
+	}
+
+	if usuario.Rol != "Usuario" && usuario.Rol != "Creador gym" {
+		responderError(&c.Controller, 403, "Esta cuenta no se puede convertir en Creador gym.")
+		return
+	}
+
+	if usuario.Rol == "Usuario" {
+		cambios := map[string]interface{}{"rol": "Creador gym"}
+		if err := services.NuevoServicioCrud().Actualizar("usuarios", strconv.Itoa(usuario.Id), cambios, nil); err != nil {
+			errorCrud(&c.Controller, err)
+			return
+		}
+		usuario.Rol = "Creador gym"
+	}
+
+	respuesta, err := armarSesion(usuario)
+	if err != nil {
+		responderError(&c.Controller, 500, "No se pudo crear el token.")
+		return
+	}
+
+	responder(&c.Controller, 200, respuesta)
+}
+
 // POST /api/v1/auth/registro
 func (c *AuthController) Registro() {
 	var solicitud models.SolicitudRegistro

@@ -115,9 +115,32 @@ func crudMockBasico(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && r.URL.Path == "/instructores/5":
 		_ = json.NewEncoder(w).Encode(models.Instructor{Id: 5, Nombre: "Coach Ajeno", GimnasioId: &gym2})
 	case r.Method == http.MethodGet && r.URL.Path == "/noticias/8":
-		_ = json.NewEncoder(w).Encode(models.Noticia{Id: 8, Titulo: "Noticia Ajena", GimnasioId: &gym2})
+		_ = json.NewEncoder(w).Encode(models.Noticia{Id: 8, Titulo: "Noticia Ajena", Cuerpo: "Contenido ajeno", Tipo: "Novedad", GimnasioId: &gym2})
 	case r.Method == http.MethodGet && r.URL.Path == "/noticias/9":
-		_ = json.NewEncoder(w).Encode(models.Noticia{Id: 9, Titulo: "Noticia Propia", GimnasioId: &gym1})
+		_ = json.NewEncoder(w).Encode(models.Noticia{Id: 9, Titulo: "Noticia Propia", Cuerpo: "Contenido propio", Tipo: "Novedad", GimnasioId: &gym1})
+	case r.Method == http.MethodGet && r.URL.Path == "/noticias/10":
+		_ = json.NewEncoder(w).Encode(models.Noticia{Id: 10, Titulo: "Noticia Global", Cuerpo: "Contenido global", Tipo: "Novedad", GimnasioId: nil})
+	case r.Method == http.MethodPut && (r.URL.Path == "/noticias/9" || r.URL.Path == "/noticias/10"):
+		var body map[string]interface{}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if r.URL.Path == "/noticias/9" {
+			body["id"] = 9
+		} else {
+			body["id"] = 10
+		}
+		_ = json.NewEncoder(w).Encode(body)
+	case r.Method == http.MethodPost && r.URL.Path == "/resenas":
+		w.WriteHeader(http.StatusCreated)
+		var body map[string]interface{}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		body["id"] = 31
+		_ = json.NewEncoder(w).Encode(body)
+	case r.Method == http.MethodGet && r.URL.Path == "/resenas/11":
+		_ = json.NewEncoder(w).Encode(models.Resena{Id: 11, GimnasioId: 20, Titulo: "Reseña Ajena", Cuerpo: "Texto", Puntuacion: 5})
+	case r.Method == http.MethodGet && r.URL.Path == "/resenas/12":
+		_ = json.NewEncoder(w).Encode(models.Resena{Id: 12, GimnasioId: 10, Titulo: "Reseña Propia", Cuerpo: "Texto", Puntuacion: 5})
+	case r.Method == http.MethodDelete && r.URL.Path == "/resenas/12":
+		w.WriteHeader(http.StatusNoContent)
 	default:
 		w.WriteHeader(http.StatusNotFound)
 		_, _ = w.Write([]byte(`{"error":"no encontrado"}`))
@@ -275,5 +298,125 @@ func TestPermisosUsuariosInstructoresNoticias(t *testing.T) {
 	})
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("esperaba 403 al borrar noticia ajena, obtuvo %d", rec.Code)
+	}
+
+	// PUT /noticias/8 (de gym ajeno 20) como Creador gym -> 403
+	rec = ejecutarControlador(http.MethodPut, "/api/v1/noticias/8", tokCreador,
+		[]byte(`{"titulo":"Editada","cuerpo":"Nuevo texto suficientemente largo","tipo":"Novedad"}`),
+		map[string]string{":id": "8"}, func(ctx *context.Context) {
+			ctrl := &BlogController{}
+			ctrl.Init(ctx, "BlogController", "ActualizarNoticia", ctrl)
+			ctrl.ActualizarNoticia()
+		})
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("esperaba 403 al editar noticia ajena, obtuvo %d", rec.Code)
+	}
+
+	// PUT /noticias/10 (global) como Creador gym -> 403
+	rec = ejecutarControlador(http.MethodPut, "/api/v1/noticias/10", tokCreador,
+		[]byte(`{"titulo":"Editada","cuerpo":"Nuevo texto suficientemente largo","tipo":"Novedad"}`),
+		map[string]string{":id": "10"}, func(ctx *context.Context) {
+			ctrl := &BlogController{}
+			ctrl.Init(ctx, "BlogController", "ActualizarNoticia", ctrl)
+			ctrl.ActualizarNoticia()
+		})
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("esperaba 403 al editar noticia global como Creador gym, obtuvo %d", rec.Code)
+	}
+
+	// PUT /noticias/9 (de gym propio 10) como Creador gym -> 200
+	rec = ejecutarControlador(http.MethodPut, "/api/v1/noticias/9", tokCreador,
+		[]byte(`{"titulo":"Noticia Propia Editada","cuerpo":"Contenido actualizado de sede propia","tipo":"Promoción","gimnasioId":10}`),
+		map[string]string{":id": "9"}, func(ctx *context.Context) {
+			ctrl := &BlogController{}
+			ctrl.Init(ctx, "BlogController", "ActualizarNoticia", ctrl)
+			ctrl.ActualizarNoticia()
+		})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("esperaba 200 al editar noticia propia, obtuvo %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// PUT /noticias/10 (global) como Administrador -> 200
+	rec = ejecutarControlador(http.MethodPut, "/api/v1/noticias/10", tokAdmin,
+		[]byte(`{"titulo":"Noticia Global Editada","cuerpo":"Contenido global actualizado","tipo":"Oferta","gimnasioId":null}`),
+		map[string]string{":id": "10"}, func(ctx *context.Context) {
+			ctrl := &BlogController{}
+			ctrl.Init(ctx, "BlogController", "ActualizarNoticia", ctrl)
+			ctrl.ActualizarNoticia()
+		})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("esperaba 200 al editar noticia global como Administrador, obtuvo %d: %s", rec.Code, rec.Body.String())
+	}
+
+	tokUsuario := generarTokenPrueba(t, "3", "atleta@test.com", "Atleta", "Usuario")
+
+	// POST /resenas como Usuario -> 403
+	rec = ejecutarControlador(http.MethodPost, "/api/v1/resenas", tokUsuario,
+		[]byte(`{"gimnasioId":10,"titulo":"Excelente","cuerpo":"Muy buen ambiente en la sede","puntuacion":5}`),
+		nil, func(ctx *context.Context) {
+			ctrl := &BlogController{}
+			ctrl.Init(ctx, "BlogController", "CrearResena", ctrl)
+			ctrl.CrearResena()
+		})
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("esperaba 403 al crear reseña como Usuario, obtuvo %d", rec.Code)
+	}
+
+	// POST /resenas en gym ajeno (20) como Creador gym -> 403
+	rec = ejecutarControlador(http.MethodPost, "/api/v1/resenas", tokCreador,
+		[]byte(`{"gimnasioId":20,"titulo":"Excelente","cuerpo":"Muy buen ambiente en la sede","puntuacion":5}`),
+		nil, func(ctx *context.Context) {
+			ctrl := &BlogController{}
+			ctrl.Init(ctx, "BlogController", "CrearResena", ctrl)
+			ctrl.CrearResena()
+		})
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("esperaba 403 al crear reseña en gym ajeno como Creador gym, obtuvo %d", rec.Code)
+	}
+
+	// POST /resenas en gym propio (10) como Creador gym -> 201
+	rec = ejecutarControlador(http.MethodPost, "/api/v1/resenas", tokCreador,
+		[]byte(`{"gimnasioId":10,"titulo":"Reseña Propia","cuerpo":"Contenido de reseña de sede propia","puntuacion":5}`),
+		nil, func(ctx *context.Context) {
+			ctrl := &BlogController{}
+			ctrl.Init(ctx, "BlogController", "CrearResena", ctrl)
+			ctrl.CrearResena()
+		})
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("esperaba 201 al crear reseña en gym propio como Creador gym, obtuvo %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// POST /resenas como Administrador -> 201
+	rec = ejecutarControlador(http.MethodPost, "/api/v1/resenas", tokAdmin,
+		[]byte(`{"gimnasioId":20,"titulo":"Reseña Admin","cuerpo":"Contenido publicado por administrador","puntuacion":5}`),
+		nil, func(ctx *context.Context) {
+			ctrl := &BlogController{}
+			ctrl.Init(ctx, "BlogController", "CrearResena", ctrl)
+			ctrl.CrearResena()
+		})
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("esperaba 201 al crear reseña como Administrador, obtuvo %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// DELETE /resenas/11 (de gym ajeno 20) como Creador gym -> 403
+	rec = ejecutarControlador(http.MethodDelete, "/api/v1/resenas/11", tokCreador, nil,
+		map[string]string{":id": "11"}, func(ctx *context.Context) {
+			ctrl := &BlogController{}
+			ctrl.Init(ctx, "BlogController", "BorrarResena", ctrl)
+			ctrl.BorrarResena()
+		})
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("esperaba 403 al borrar reseña ajena como Creador gym, obtuvo %d", rec.Code)
+	}
+
+	// DELETE /resenas/12 (de gym propio 10) como Creador gym -> 204
+	rec = ejecutarControlador(http.MethodDelete, "/api/v1/resenas/12", tokCreador, nil,
+		map[string]string{":id": "12"}, func(ctx *context.Context) {
+			ctrl := &BlogController{}
+			ctrl.Init(ctx, "BlogController", "BorrarResena", ctrl)
+			ctrl.BorrarResena()
+		})
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("esperaba 204 al borrar reseña propia como Creador gym, obtuvo %d: %s", rec.Code, rec.Body.String())
 	}
 }

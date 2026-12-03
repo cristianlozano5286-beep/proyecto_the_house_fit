@@ -317,6 +317,16 @@
                     Acceder →
                   </a>
                 }
+                @if (puedeConvertirCuenta) {
+                  <button
+                    type="button"
+                    class="thf-notice-cta"
+                    (click)="convertirCuentaEnAnfitrion()"
+                    [disabled]="cargandoSubmit"
+                  >
+                    Ya tengo cuenta: convertirla en Creador gym →
+                  </button>
+                }
               </div>
             }
 
