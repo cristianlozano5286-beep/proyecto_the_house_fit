@@ -140,96 +140,7 @@ export class DashboardComponent implements OnInit {
   filtroMetas: 'todas' | 'prioridad' | 'hoy' | 'proximas' | 'completadas' = 'todas';
   mostrarInputNuevaMeta = false;
   nuevaMetaTexto = '';
-  metasDeportivas: MetaDeportivaV29[] = [
-    {
-      id: 1,
-      titulo: 'Validar reservas de clase y cupos de alta demanda',
-      subtitulo: 'CrossFit WOD & Spinning Nocturno · Sede Principal',
-      grupo: 'prioridad',
-      etiqueta: 'Alta prioridad',
-      colorEtiqueta: 'coral',
-      responsable: 'Equipo Coach',
-      completada: false,
-      ruta: '/mi-espacio/reservar-clase',
-    },
-    {
-      id: 2,
-      titulo: 'Actualizar control de membresías e ingresos por cédula',
-      subtitulo: 'Sincronización en vivo con recepción y pases diarios',
-      grupo: 'prioridad',
-      etiqueta: 'Recepción',
-      colorEtiqueta: 'coral',
-      responsable: 'Control Sede',
-      completada: false,
-      ruta: '/contabilidad-gestion',
-    },
-    {
-      id: 3,
-      titulo: 'Completar bloque de hipertrofia y registro de cargas',
-      subtitulo: '4 series × 10 reps · Progresión biomecánica guiada',
-      grupo: 'hoy',
-      etiqueta: 'Hoy · 18:00',
-      colorEtiqueta: 'amber',
-      responsable: 'Mi Entrenamiento',
-      completada: false,
-      ruta: '/mi-espacio/entrenamiento',
-    },
-    {
-      id: 4,
-      titulo: 'Recálculo de IMC, TDEE y distribución de macronutrientes',
-      subtitulo: 'Ajuste calórico mensual en The House Fit Lab',
-      grupo: 'hoy',
-      etiqueta: 'Nutrición Lab',
-      colorEtiqueta: 'emerald',
-      responsable: 'Fit Lab',
-      completada: false,
-      ruta: '/imc',
-    },
-    {
-      id: 5,
-      titulo: 'Revisión de stock de Proteína Whey Isolate y Creatina',
-      subtitulo: 'Catálogo oficial de suplementación e implementos Pro',
-      grupo: 'proximas',
-      etiqueta: 'Tienda Pro',
-      colorEtiqueta: 'sky',
-      responsable: 'Tienda Fit',
-      completada: false,
-      ruta: '/tienda',
-    },
-    {
-      id: 6,
-      titulo: 'Explorar nuevas sedes aliadas y comparar planes mensuales',
-      subtitulo: 'Recorrido por gimnasios verificados en Casanare y Colombia',
-      grupo: 'proximas',
-      etiqueta: 'Catálogo',
-      colorEtiqueta: 'amber',
-      responsable: 'Comunidad',
-      completada: false,
-      ruta: '/gimnasios',
-    },
-    {
-      id: 7,
-      titulo: 'Verificación de perfil deportivo e insignia de cuenta activa',
-      subtitulo: 'Datos sincronizados correctamente en el portal',
-      grupo: 'completadas',
-      etiqueta: 'Completado',
-      colorEtiqueta: 'emerald',
-      responsable: 'Mi Perfil',
-      completada: true,
-      ruta: '/mi-perfil',
-    },
-    {
-      id: 8,
-      titulo: 'Activación de sesión segura multi-pestaña y preferencias',
-      subtitulo: 'Persistencia verificada en tiempo real',
-      grupo: 'completadas',
-      etiqueta: 'Verificado',
-      colorEtiqueta: 'emerald',
-      responsable: 'Sistema',
-      completada: true,
-      ruta: '/panel/dashboard',
-    },
-  ];
+  metasDeportivas: MetaDeportivaV29[] = [];
 
   // Vista 3 (Saved V29 -> Guardados & Colecciones)
   filtroGuardados: 'todo' | 'sede' | 'rutina' | 'audio' | 'nota' = 'todo';
@@ -324,8 +235,15 @@ export class DashboardComponent implements OnInit {
       sessionStorage.removeItem('thehousefit_anuncio_editado');
     }
 
+    this.restaurarMetasUsuario();
     this.recalcularMetricas();
 
+    await Promise.all([
+      this.gimnasiosService.cargar(),
+      this.gimnasiosService.cargarFavoritos(),
+      this.blogService.cargar(),
+      this.membresiasService.cargar(),
+    ]);
     const tareas: Promise<void>[] = [this.gimnasiosService.cargar()];
     if (this.rol === 'Administrador' || this.rol === 'Creador gym') {
       tareas.push(this.membresiasService.cargar());
@@ -363,161 +281,45 @@ export class DashboardComponent implements OnInit {
   }
 
   private construirGuardadosYComunidad(): void {
-    const sedes = this.gimnasiosService.listar().slice(0, 2);
-    const sede1 = sedes[0];
-    const sede2 = sedes[1];
+    const sedesGuardadas = this.gimnasiosService.listarFavoritos();
 
-    this.itemsGuardados = [
-      {
-        id: 101,
-        tipo: 'sede',
-        tipoLabel: 'Sede Destacada',
-        titulo: sede1 ? sede1.nombre : 'Kairos Center Gym',
-        subtitulo: sede1 ? `${sede1.barrio} · ${sede1.ciudad}` : 'Centro · Yopal',
-        valorDestacado: sede1 ? `$${sede1.precio.toLocaleString('es-CO')}` : '$120.000',
-        esCoralGradiente: true,
-        ruta: this.esAdmin ? '/editar-gimnasio' : '/gimnasios',
-        metaExtra: 'Membresía Mensual & Pase Diario',
-      },
-      {
-        id: 102,
-        tipo: 'audio',
-        tipoLabel: 'Sesión Ritmo HIIT',
-        titulo: 'Protocolo Tabata & Sprint Metabólico',
-        subtitulo: 'Cadencia guiada 170 BPM · Intervalos 40s / 20s',
-        duracion: '28 min',
-        ondas: [35, 68, 92, 48, 84, 100, 62, 78, 44, 90, 74, 52, 86, 60, 40],
-        ruta: '/mi-espacio/entrenamiento',
-        metaExtra: 'Audio-guía de intensidad anaeróbica',
-      },
-      {
-        id: 103,
-        tipo: 'rutina',
-        tipoLabel: 'Plan Pro',
-        titulo: 'Hipertrofia Empuje & Tracción V29',
-        subtitulo: 'Enfoque biomecánico · 5 días por semana',
-        valorDestacado: '94% Efectividad',
-        ruta: '/rutinas',
-        metaExtra: 'Actualizado hace 2 días',
-      },
-      {
-        id: 104,
-        tipo: 'sede',
-        tipoLabel: 'Box & Funcional',
-        titulo: sede2 ? sede2.nombre : 'Titanes Fitness Box',
-        subtitulo: sede2 ? `${sede2.barrio} · ${sede2.ciudad}` : 'Zona Deportiva · Yopal',
-        valorDestacado: sede2 ? `$${sede2.precio.toLocaleString('es-CO')}` : '$135.000',
-        esCoralGradiente: true,
-        ruta: '/gimnasios',
-        metaExtra: 'Favorito entre atletas ★ 4.9',
-      },
-      {
-        id: 105,
-        tipo: 'audio',
-        tipoLabel: 'Mindset & Movilidad',
-        titulo: 'Recuperación Activa & Respiración Box',
-        subtitulo: 'Enfriamiento post-entreno y control vagal',
-        duracion: '16 min',
-        ondas: [28, 42, 58, 76, 64, 50, 82, 70, 46, 62, 54, 38, 48, 34, 24],
-        ruta: '/mi-espacio/reservar-clase',
-        metaExtra: 'Sesión guiada por Coach Élite',
-      },
-      {
-        id: 106,
-        tipo: 'nota',
-        tipoLabel: 'Nota Fit Lab',
-        titulo: 'Distribución Proteica & Ventana Anabólica',
-        subtitulo: '2.0g/kg peso corporal + 5g Creatina Monohidratada diaria',
-        ruta: '/imc',
-        metaExtra: 'Sincronizado con Calculadora IMC',
-      },
-    ];
+    this.itemsGuardados = sedesGuardadas.map((sede, idx) => ({
+      id: sede.id,
+      tipo: 'sede',
+      tipoLabel: 'Sede Guardada',
+      titulo: sede.nombre,
+      subtitulo: `${sede.barrio ? sede.barrio + ' · ' : ''}${sede.ciudad}`,
+      valorDestacado: `$${sede.precio.toLocaleString('es-CO')}`,
+      esCoralGradiente: idx === 0,
+      ruta: '/gimnasios',
+      metaExtra: sede.horario || 'Sede verificada en The House Fit',
+    }));
+  }
 
-    const coaches: Instructor[] = this.instructoresService.listar();
-    const coach1 = coaches[0];
-    const coach2 = coaches[1];
+  private claveMetasUsuario(): string {
+    const correo = this.authService.obtenerCorreo().trim().toLowerCase() || 'anon';
+    return `thf_metas_${correo}`;
+  }
 
-    if (this.hilosComunidad.length === 0) {
-      this.hilosComunidad = [
-        {
-          id: 1,
-          nombre: coach1 ? coach1.nombre : 'Coach Carlos Mendoza',
-          cargo: coach1 ? `${coach1.especialidad} · ${coach1.experiencia} años exp.` : 'Especialista Fuerza & CrossFit',
-          sedeNombre: sede1 ? sede1.nombre : 'Kairos Center Gym',
-          categoria: 'coach',
-          avatarIniciales: coach1 ? this.obtenerInicialesTexto(coach1.nombre) : 'CM',
-          hora: 'Hace 12 min',
-          noLeidos: 2,
-          insigniaValor: 'Coach Élite ★ 4.9',
-          etapaSede: 'Cupos Activos Hoy',
-          rutaAccion: '/mi-espacio/reservar-clase',
-          documentoAdjunto: 'Plan_Fuerza_Progresiva_V29.pdf',
-          mensajes: [
-            {
-              autor: 'remoto',
-              texto: '¡Hola! Ya dejé ajustada la progresión de cargas para esta semana. Recuerda priorizar técnica en sentadilla libre y press inclinado.',
-              hora: '10:15 a. m.',
-            },
-            {
-              autor: 'propio',
-              texto: '¡Perfecto! Hoy entreno a las 6:00 p. m. y reviso el bloque de hipertrofia en Mi Entrenamiento.',
-              hora: '10:18 a. m.',
-            },
-            {
-              autor: 'remoto',
-              texto: 'Excelente, te adjunto la guía rápida de calentamiento articular y series de aproximación.',
-              hora: '10:21 a. m.',
-            },
-          ],
-        },
-        {
-          id: 2,
-          nombre: coach2 ? coach2.nombre : 'Valeria Ríos · Nutrición & Yoga',
-          cargo: coach2 ? `${coach2.especialidad} · ${coach2.experiencia} años exp.` : 'Movilidad, Core & Metabolismo',
-          sedeNombre: sede2 ? sede2.nombre : 'The House Fit Studio',
-          categoria: 'coach',
-          avatarIniciales: coach2 ? this.obtenerInicialesTexto(coach2.nombre) : 'VR',
-          hora: 'Hace 45 min',
-          noLeidos: 0,
-          insigniaValor: 'Especialista Fit Lab',
-          etapaSede: 'Sesiones Lun - Sáb',
-          rutaAccion: '/imc',
-          documentoAdjunto: 'Guia_Macronutrientes_TDEE.pdf',
-          mensajes: [
-            {
-              autor: 'remoto',
-              texto: 'Revisé tus métricas en la calculadora IMC. Manteniendo un superávit limpio de +250 kcal ganarás masa magra sin perder definición.',
-              hora: '09:30 a. m.',
-            },
-            {
-              autor: 'propio',
-              texto: 'Genial, voy a combinarlo con la proteína Whey de la tienda oficial.',
-              hora: '09:40 a. m.',
-            },
-          ],
-        },
-        {
-          id: 3,
-          nombre: 'Recepción & Control por Cédula',
-          cargo: 'Validación instantánea de membresías y pases diarios',
-          sedeNombre: sede1 ? sede1.nombre : 'Red Oficial The House Fit',
-          categoria: 'sede',
-          avatarIniciales: 'RC',
-          hora: 'Hoy',
-          noLeidos: 1,
-          insigniaValor: `${this.Estadisticas.MembresiasActivas || 4} Afiliados Activos`,
-          etapaSede: 'Sincronizado en vivo',
-          rutaAccion: this.esAdmin ? '/contabilidad-gestion' : '/mi-espacio/pagos',
-          documentoAdjunto: 'Reporte_Membresias_Activas.pdf',
-          mensajes: [
-            {
-              autor: 'remoto',
-              texto: 'Todos los pagos de membresía mensual y pase diario registrados por cédula se actualizan automáticamente en el panel.',
-              hora: '08:00 a. m.',
-            },
-          ],
-        },
-      ];
+  private restaurarMetasUsuario(): void {
+    try {
+      const crudo = localStorage.getItem(this.claveMetasUsuario());
+      if (!crudo) {
+        this.metasDeportivas = [];
+        return;
+      }
+      const lista = JSON.parse(crudo);
+      this.metasDeportivas = Array.isArray(lista) ? lista : [];
+    } catch {
+      this.metasDeportivas = [];
+    }
+  }
+
+  private guardarMetasUsuario(): void {
+    try {
+      localStorage.setItem(this.claveMetasUsuario(), JSON.stringify(this.metasDeportivas));
+    } catch {
+      /* almacenamiento no disponible */
     }
   }
 
@@ -529,25 +331,59 @@ export class DashboardComponent implements OnInit {
     return nombre.slice(0, 2).toUpperCase();
   }
 
-  get topSedesDestacadas(): { nombre: string; ciudad: string; precio: string; ocupacion: number; rating: string }[] {
+  get topSedesDestacadas(): {
+    id: number;
+    nombre: string;
+    ciudad: string;
+    precio: string;
+    rating: number;
+    ratingTexto: string;
+    totalResenas: number;
+    porcentajeRating: number;
+  }[] {
     const base = this.misGimnasios.length > 0 ? this.misGimnasios : this.gimnasiosService.listar();
-    const filtradas = base
-      .filter((g) =>
+    const resenas = this.blogService.listarResenas();
+
+    const filtradas = base.filter(
+      (g) =>
         !this.busquedaGlobal.trim() ||
         g.nombre.toLowerCase().includes(this.busquedaGlobal.toLowerCase()) ||
         g.ciudad.toLowerCase().includes(this.busquedaGlobal.toLowerCase()),
-      )
-      .slice(0, 3);
+    );
 
-    const porcentajes = [92, 84, 78];
-    const ratings = ['4.9', '4.8', '4.7'];
-    return filtradas.map((g, i) => ({
-      nombre: g.nombre,
-      ciudad: g.ciudad,
-      precio: `$${g.precio.toLocaleString('es-CO')}`,
-      ocupacion: porcentajes[i] || 80,
-      rating: ratings[i] || '4.8',
-    }));
+    const conRating = filtradas.map((g) => {
+      const deSede = resenas.filter((r) => Number(r.gimnasioId) === Number(g.id));
+      const promedio =
+        deSede.length > 0
+          ? deSede.reduce((acc, r) => acc + Number(r.puntuacion || 0), 0) / deSede.length
+          : 0;
+
+      return {
+        id: g.id,
+        nombre: g.nombre,
+        ciudad: g.ciudad,
+        precio: `$${g.precio.toLocaleString('es-CO')}`,
+        rating: promedio,
+        ratingTexto: deSede.length > 0 ? promedio.toFixed(1) : '0.0',
+        totalResenas: deSede.length,
+        porcentajeRating: deSede.length > 0 ? Math.min(100, Math.max(0, (promedio / 5) * 100)) : 0,
+      };
+    });
+
+    return conRating
+      .sort((a, b) => b.rating - a.rating || b.totalResenas - a.totalResenas)
+      .slice(0, 6);
+  }
+
+  get totalResenasRed(): number {
+    return this.blogService.listarResenas().length;
+  }
+
+  get calificacionRedPromedio(): string {
+    const resenas = this.blogService.listarResenas();
+    if (resenas.length === 0) return '0.0';
+    const suma = resenas.reduce((acc, r) => acc + Number(r.puntuacion || 0), 0);
+    return (suma / resenas.length).toFixed(1);
   }
 
   get agendaDiaActual() {
@@ -583,6 +419,7 @@ export class DashboardComponent implements OnInit {
     meta.grupo = meta.completada ? 'completadas' : 'hoy';
     meta.etiqueta = meta.completada ? 'Completado' : 'En curso';
     meta.colorEtiqueta = meta.completada ? 'emerald' : 'coral';
+    this.guardarMetasUsuario();
   }
 
   agregarMetaRapida(): void {
@@ -591,7 +428,7 @@ export class DashboardComponent implements OnInit {
     this.metasDeportivas.unshift({
       id: Date.now(),
       titulo: limpio,
-      subtitulo: 'Meta personalizada agregada desde tu Dashboard V29',
+      subtitulo: 'Meta personal registrada en tu panel',
       grupo: 'prioridad',
       etiqueta: 'Prioridad Hoy',
       colorEtiqueta: 'coral',
@@ -601,6 +438,7 @@ export class DashboardComponent implements OnInit {
     });
     this.nuevaMetaTexto = '';
     this.mostrarInputNuevaMeta = false;
+    this.guardarMetasUsuario();
   }
 
   metasPorGrupo(grupo: 'prioridad' | 'hoy' | 'proximas' | 'completadas'): MetaDeportivaV29[] {

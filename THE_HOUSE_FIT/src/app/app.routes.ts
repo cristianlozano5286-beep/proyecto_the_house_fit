@@ -109,6 +109,10 @@ export const routes: Routes = [
         path: 'pagos',
         loadComponent: () => import('./pages/pagos/pagos').then((m) => m.PagosComponent),
       },
+      {
+        path: 'tienda',
+        loadComponent: () => import('./pages/tienda/tienda').then((m) => m.TiendaComponent),
+      },
     ],
   },
 
@@ -230,6 +234,10 @@ export const routes: Routes = [
       { path: 'gimnasios-admin', redirectTo: '/editar-gimnasio', pathMatch: 'full' },
       { path: 'instructores', redirectTo: '/instructores-gestion', pathMatch: 'full' },
       { path: 'productos', redirectTo: '/productos-gestion', pathMatch: 'full' },
+      {
+        path: 'tienda',
+        loadComponent: () => import('./pages/tienda/tienda').then((m) => m.TiendaComponent),
+      },
       { path: 'contenido', redirectTo: '/contenido-gestion', pathMatch: 'full' },
       { path: 'entrenamiento', redirectTo: '/mi-espacio/entrenamiento', pathMatch: 'full' },
       { path: 'reservar-clase', redirectTo: '/mi-espacio/reservar-clase', pathMatch: 'full' },

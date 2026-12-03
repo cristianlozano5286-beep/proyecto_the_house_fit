@@ -40,6 +40,7 @@ export class SidebarComponent {
     { id: 'productos', icono: '🛒', nombre: 'Productos', ruta: '/productos-gestion', roles: ['Administrador', 'Creador gym'] },
     { id: 'contenido', icono: '📋', nombre: 'Rutinas y guías', ruta: '/contenido-gestion', roles: ['Administrador', 'Creador gym', 'Entrenador'] },
     { id: 'entrenamiento', icono: '🥗', nombre: 'Mi entrenamiento', ruta: '/mi-espacio/entrenamiento', roles: ['Usuario', 'Entrenador'] },
+    { id: 'tienda', icono: '🛍️', nombre: 'Tienda', ruta: '/panel/tienda', roles: ['Administrador', 'Creador gym', 'Usuario', 'Entrenador'] },
     { id: 'reservar-clase', icono: '📅', nombre: 'Reservar clase', ruta: '/mi-espacio/reservar-clase', roles: ['Usuario', 'Entrenador'] },
     { id: 'resenas', icono: '⭐', nombre: 'Reseñas', ruta: '/mi-espacio/resenas', roles: ['Administrador', 'Usuario', 'Entrenador'] },
     { id: 'noticias', icono: '📰', nombre: 'Noticias', ruta: '/noticias-gestion', roles: ['Administrador', 'Creador gym'] },

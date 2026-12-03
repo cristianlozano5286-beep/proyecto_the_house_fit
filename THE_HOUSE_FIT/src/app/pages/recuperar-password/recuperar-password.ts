@@ -42,7 +42,7 @@ export class RecuperarPasswordComponent implements OnDestroy {
     private authService: AuthService,
     private router: Router,
     private cdr: ChangeDetectorRef,
-  ) {}
+  ) { }
 
   ngOnDestroy(): void {
     this.detenerContadorReenvio();
@@ -57,8 +57,34 @@ export class RecuperarPasswordComponent implements OnDestroy {
     return /^\d{6}$/.test(this.codigo.trim());
   }
 
-  get tieneMin6(): boolean {
-    return this.nuevaPassword.length >= 6;
+  get tieneMin12(): boolean {
+    return this.nuevaPassword.length >= 12;
+  }
+
+  get tieneMayuscula(): boolean {
+    return /[A-Z]/.test(this.nuevaPassword);
+  }
+
+  get tieneMinuscula(): boolean {
+    return /[a-z]/.test(this.nuevaPassword);
+  }
+
+  get tieneNumero(): boolean {
+    return /\d/.test(this.nuevaPassword);
+  }
+
+  get tieneSimbolo(): boolean {
+    return /[^A-Za-z0-9\s]/.test(this.nuevaPassword);
+  }
+
+  get passwordSegura(): boolean {
+    return (
+      this.tieneMin12 &&
+      this.tieneMayuscula &&
+      this.tieneMinuscula &&
+      this.tieneNumero &&
+      this.tieneSimbolo
+    );
   }
 
   get coincidenPasswords(): boolean {
@@ -193,8 +219,10 @@ export class RecuperarPasswordComponent implements OnDestroy {
     this.passwordTocada = true;
     this.confirmarTocada = true;
 
-    if (!this.nuevaPassword || this.nuevaPassword.length < 6) {
-      this.mostrarError('La nueva contraseña debe tener mínimo 6 caracteres.');
+    if (!this.nuevaPassword || !this.passwordSegura) {
+      this.mostrarError(
+        'La contraseña debe tener mínimo 12 caracteres e incluir mayúscula, minúscula, número y símbolo.'
+      );
       this.nuevaPasswordInput?.nativeElement.focus();
       return;
     }

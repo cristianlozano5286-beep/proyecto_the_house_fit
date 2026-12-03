@@ -362,13 +362,18 @@ func (c *AuthController) Restablecer() {
 
 	correo := limpiarCorreo(solicitud.Correo)
 
-	if len(solicitud.NuevaPassword) < 6 {
-		responderError(&c.Controller, 400, "La contraseña debe tener mínimo 6 caracteres.")
+	if len(solicitud.NuevaPassword) < 12 {
+		responderError(&c.Controller, 400, "La contraseña debe tener mínimo 12 caracteres.")
 		return
 	}
 
 	if len(solicitud.NuevaPassword) > 72 {
 		responderError(&c.Controller, 400, "La contraseña es demasiado larga.")
+		return
+	}
+
+	if errMsg := validarComplejidadPassword(solicitud.NuevaPassword); errMsg != "" {
+		responderError(&c.Controller, 400, errMsg)
 		return
 	}
 
@@ -496,6 +501,26 @@ func (c *AuthController) ActualizarPerfil() {
 
 func limpiarCorreo(correo string) string {
 	return strings.ToLower(strings.TrimSpace(correo))
+}
+
+func validarComplejidadPassword(pwd string) string {
+	var tieneMayus, tieneMinus, tieneNum, tieneSimbolo bool
+	for _, r := range pwd {
+		switch {
+		case r >= 'A' && r <= 'Z':
+			tieneMayus = true
+		case r >= 'a' && r <= 'z':
+			tieneMinus = true
+		case r >= '0' && r <= '9':
+			tieneNum = true
+		case strings.ContainsRune("!@#$%^&*()-_=+[]{}|;:'\",.<>?/`~\\", r) || (r > 32 && r < 127):
+			tieneSimbolo = true
+		}
+	}
+	if !tieneMayus || !tieneMinus || !tieneNum || !tieneSimbolo {
+		return "La contraseña debe incluir al menos una mayúscula, una minúscula, un número y un símbolo."
+	}
+	return ""
 }
 
 // busca en el CRUD al usuario con ese correo, devuelve nil si no existe
