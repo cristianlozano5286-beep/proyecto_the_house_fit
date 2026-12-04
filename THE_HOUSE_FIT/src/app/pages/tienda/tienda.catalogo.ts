@@ -15,6 +15,8 @@ export interface ValorOpcion {
   delta?: number;
   /** Color de muestra (solo para opciones de tipo Color). */
   color?: string;
+  /** Imagen específica para esta variante (tamaño, peso, medida, color). */
+  imagenUrl?: string;
 }
 
 export interface OpcionProducto {
@@ -77,8 +79,22 @@ export const CATALOGO_TIENDA: ProductoTienda[] = [
     icono: 'tub',
     etiqueta: 'Más vendido',
     opciones: [
-      { nombre: 'Tamaño', valores: [{ etiqueta: '2 lb' }, { etiqueta: '5 lb', delta: 170000 }] },
-      { nombre: 'Sabor', valores: [{ etiqueta: 'Chocolate suizo' }, { etiqueta: 'Vainilla francesa' }, { etiqueta: 'Fresa' }, { etiqueta: 'Cookies & cream' }] },
+      {
+        nombre: 'Tamaño',
+        valores: [
+          { etiqueta: '2 lb', imagenUrl: 'assets/store/whey-isolate.jpg' },
+          { etiqueta: '5 lb', delta: 170000, imagenUrl: 'assets/store/whey-isolate-5lb.jpg' },
+        ],
+      },
+      {
+        nombre: 'Sabor',
+        valores: [
+          { etiqueta: 'Chocolate suizo', imagenUrl: 'assets/store/whey-isolate.jpg' },
+          { etiqueta: 'Vainilla francesa', imagenUrl: 'assets/store/whey-vainilla.jpg' },
+          { etiqueta: 'Fresa', imagenUrl: 'assets/store/whey-fresa.jpg' },
+          { etiqueta: 'Cookies & cream', imagenUrl: 'assets/store/whey-cookies.jpg' },
+        ],
+      },
     ],
     destacados: ['27 g de proteína aislada por servicio', '6 g de BCAA naturales', 'Menos de 1 g de azúcar', 'Certificado libre de sustancias prohibidas'],
     modoUso: 'Mezcla 1 scoop (30 g) con 250 ml de agua o leche fría después de entrenar. En días de descanso, tómalo entre comidas.',
@@ -98,7 +114,16 @@ export const CATALOGO_TIENDA: ProductoTienda[] = [
     stock: 64,
     icono: 'jar',
     etiqueta: 'Más vendido',
-    opciones: [{ nombre: 'Tamaño', valores: [{ etiqueta: '300 g' }, { etiqueta: '500 g', delta: 40000 }, { etiqueta: '1 kg', delta: 110000 }] }],
+    opciones: [
+      {
+        nombre: 'Tamaño',
+        valores: [
+          { etiqueta: '300 g', imagenUrl: 'assets/store/creatina.jpg' },
+          { etiqueta: '500 g', delta: 40000, imagenUrl: 'assets/store/creatina-500g.webp' },
+          { etiqueta: '1 kg', delta: 110000, imagenUrl: 'assets/store/creatina-1kg.webp' },
+        ],
+      },
+    ],
     destacados: ['5 g por servicio, sin sabor', 'Micronizada para disolverse fácil', 'Aumenta fuerza y potencia', 'Sin rellenos ni aditivos'],
     modoUso: 'Toma 5 g al día, todos los días, con agua o junto a tu batido. No necesita fase de carga.',
     especificaciones: [{ k: 'Servicios', v: '60 · 100 · 200' }, { k: 'Pureza', v: '99,9 %' }],
@@ -117,7 +142,16 @@ export const CATALOGO_TIENDA: ProductoTienda[] = [
     stock: 32,
     icono: 'tub',
     etiqueta: 'Nuevo',
-    opciones: [{ nombre: 'Sabor', valores: [{ etiqueta: 'Frutos rojos' }, { etiqueta: 'Mango maracuyá' }, { etiqueta: 'Limonada azul' }] }],
+    opciones: [
+      {
+        nombre: 'Sabor',
+        valores: [
+          { etiqueta: 'Frutos rojos', imagenUrl: 'assets/store/pre-workout.jpg' },
+          { etiqueta: 'Mango maracuyá', imagenUrl: 'assets/store/pre-workout-mango.jpg' },
+          { etiqueta: 'Limonada azul', imagenUrl: 'assets/store/pre-workout-azul.jpg' },
+        ],
+      },
+    ],
     destacados: ['200 mg de cafeína por servicio', '6 g de L-citrulina', '3,2 g de beta-alanina', 'Sin bajón de energía'],
     modoUso: 'Mezcla 1 scoop con 300 ml de agua 20–30 minutos antes de entrenar. No exceder 1 servicio al día.',
     especificaciones: [{ k: 'Servicios', v: '30' }, { k: 'Cafeína', v: '200 mg' }],
@@ -134,7 +168,16 @@ export const CATALOGO_TIENDA: ProductoTienda[] = [
     precio: 99900,
     stock: 40,
     icono: 'jar',
-    opciones: [{ nombre: 'Sabor', valores: [{ etiqueta: 'Sandía' }, { etiqueta: 'Uva' }, { etiqueta: 'Limón' }] }],
+    opciones: [
+      {
+        nombre: 'Sabor',
+        valores: [
+          { etiqueta: 'Sandía', imagenUrl: 'assets/store/bcaa-sandia.jpg' },
+          { etiqueta: 'Uva', imagenUrl: 'assets/store/bcaa-uva.jpg' },
+          { etiqueta: 'Limón', imagenUrl: 'assets/store/bcaa-limon.jpg' },
+        ],
+      },
+    ],
     destacados: ['7 g de BCAA por servicio', 'Electrolitos añadidos', 'Cero azúcar', 'Ideal durante el entrenamiento'],
     modoUso: 'Mezcla 1 scoop en 500 ml de agua y bébelo durante tu sesión.',
     especificaciones: [{ k: 'Servicios', v: '40' }],
@@ -154,8 +197,20 @@ export const CATALOGO_TIENDA: ProductoTienda[] = [
     icono: 'pouch',
     etiqueta: 'Oferta',
     opciones: [
-      { nombre: 'Tamaño', valores: [{ etiqueta: '6 lb' }, { etiqueta: '12 lb', delta: 150000 }] },
-      { nombre: 'Sabor', valores: [{ etiqueta: 'Chocolate' }, { etiqueta: 'Vainilla' }] },
+      {
+        nombre: 'Tamaño',
+        valores: [
+          { etiqueta: '6 lb', imagenUrl: 'assets/store/mass-gainer.jpg' },
+          { etiqueta: '12 lb', delta: 150000, imagenUrl: 'assets/store/mass-gainer-12lb.png' },
+        ],
+      },
+      {
+        nombre: 'Sabor',
+        valores: [
+          { etiqueta: 'Chocolate', imagenUrl: 'assets/store/mass-gainer.jpg' },
+          { etiqueta: 'Vainilla', imagenUrl: 'assets/store/mass-gainer-vainilla.jpg' },
+        ],
+      },
     ],
     destacados: ['50 g de proteína por servicio', 'Carbohidratos de avena y arroz', 'Enzimas digestivas', 'Sin azúcares añadidos'],
     modoUso: 'Mezcla 2 scoops con 500 ml de leche entre comidas o después de entrenar.',
@@ -173,7 +228,16 @@ export const CATALOGO_TIENDA: ProductoTienda[] = [
     precio: 79900,
     stock: 120,
     icono: 'bar',
-    opciones: [{ nombre: 'Sabor', valores: [{ etiqueta: 'Chocolate maní' }, { etiqueta: 'Cookies & cream' }, { etiqueta: 'Caramelo salado' }] }],
+    opciones: [
+      {
+        nombre: 'Sabor',
+        valores: [
+          { etiqueta: 'Chocolate maní', imagenUrl: 'assets/store/barras-proteina.jpg' },
+          { etiqueta: 'Cookies & cream', imagenUrl: 'assets/store/barras-cookies.jpg' },
+          { etiqueta: 'Caramelo salado', imagenUrl: 'assets/store/barras-caramelo.jpg' },
+        ],
+      },
+    ],
     destacados: ['20 g de proteína por barra', 'Solo 2 g de azúcar', 'Alta en fibra', 'Caja de 12 unidades'],
     modoUso: 'Consume 1 barra como snack entre comidas o después de entrenar.',
     especificaciones: [{ k: 'Unidades', v: '12' }, { k: 'Peso por barra', v: '60 g' }],
@@ -190,7 +254,15 @@ export const CATALOGO_TIENDA: ProductoTienda[] = [
     precio: 69900,
     stock: 75,
     icono: 'pill',
-    opciones: [{ nombre: 'Tamaño', valores: [{ etiqueta: '60 cápsulas' }, { etiqueta: '120 cápsulas', delta: 45000 }] }],
+    opciones: [
+      {
+        nombre: 'Tamaño',
+        valores: [
+          { etiqueta: '60 cápsulas', imagenUrl: 'assets/store/multivitaminico.jpg' },
+          { etiqueta: '120 cápsulas', delta: 45000, imagenUrl: 'assets/store/multivitaminico-120.jpg' },
+        ],
+      },
+    ],
     destacados: ['24 micronutrientes esenciales', 'Vitamina D3 + K2', 'Zinc y magnesio', '1 cápsula al día'],
     modoUso: 'Toma 1 cápsula al día con el desayuno.',
     especificaciones: [{ k: 'Presentación', v: 'Cápsulas vegetales' }],
@@ -208,7 +280,16 @@ export const CATALOGO_TIENDA: ProductoTienda[] = [
     stock: 90,
     icono: 'tube',
     etiqueta: 'Nuevo',
-    opciones: [{ nombre: 'Sabor', valores: [{ etiqueta: 'Naranja' }, { etiqueta: 'Limón' }, { etiqueta: 'Frutos tropicales' }] }],
+    opciones: [
+      {
+        nombre: 'Sabor',
+        valores: [
+          { etiqueta: 'Naranja', imagenUrl: 'assets/store/electrolitos-naranja.jpg' },
+          { etiqueta: 'Limón', imagenUrl: 'assets/store/electrolitos-limon.jpg' },
+          { etiqueta: 'Frutos tropicales', imagenUrl: 'assets/store/electrolitos-tropical.jpg' },
+        ],
+      },
+    ],
     destacados: ['Sodio, potasio y magnesio', 'Cero calorías', 'Efervescente, sabor suave', 'Tubo de 20 tabletas'],
     modoUso: 'Disuelve 1 tableta en 500 ml de agua durante o después del ejercicio.',
     especificaciones: [{ k: 'Tabletas', v: '20' }],
@@ -228,7 +309,15 @@ export const CATALOGO_TIENDA: ProductoTienda[] = [
     stock: 9,
     icono: 'dumbbell',
     etiqueta: 'Edición limitada',
-    opciones: [{ nombre: 'Peso', valores: [{ etiqueta: 'Par 24 kg' }, { etiqueta: 'Par 32 kg', delta: 400000 }] }],
+    opciones: [
+      {
+        nombre: 'Peso',
+        valores: [
+          { etiqueta: 'Par 24 kg', imagenUrl: 'assets/store/mancuernas-ajustables.jpg' },
+          { etiqueta: 'Par 32 kg', delta: 400000, imagenUrl: 'assets/store/mancuernas-32kg.png' },
+        ],
+      },
+    ],
     destacados: ['15 pesos distintos por mancuerna', 'Selector de un solo giro', 'Base de almacenamiento incluida', 'Garantía de 2 años'],
     especificaciones: [{ k: 'Rango', v: '2–24 kg · 2–32 kg' }, { k: 'Material', v: 'Acero y polímero' }],
     rating: 4.9,
@@ -244,7 +333,17 @@ export const CATALOGO_TIENDA: ProductoTienda[] = [
     precio: 189900,
     stock: 26,
     icono: 'kettlebell',
-    opciones: [{ nombre: 'Peso', valores: [{ etiqueta: '12 kg' }, { etiqueta: '16 kg', delta: 40000 }, { etiqueta: '20 kg', delta: 80000 }, { etiqueta: '24 kg', delta: 120000 }] }],
+    opciones: [
+      {
+        nombre: 'Peso',
+        valores: [
+          { etiqueta: '12 kg', imagenUrl: 'assets/store/kettlebell.jpg' },
+          { etiqueta: '16 kg', delta: 40000, imagenUrl: 'assets/store/kettlebell-16kg.jpg' },
+          { etiqueta: '20 kg', delta: 80000, imagenUrl: 'assets/store/kettlebell-20kg.jpg' },
+          { etiqueta: '24 kg', delta: 120000, imagenUrl: 'assets/store/kettlebell-24kg.jpg' },
+        ],
+      },
+    ],
     destacados: ['Tamaño estándar de competición', 'Agarre texturizado', 'Base plana y estable', 'Acero de una sola pieza'],
     especificaciones: [{ k: 'Material', v: 'Acero fundido' }],
     rating: 4.8,
