@@ -1416,10 +1416,24 @@ export class PublicarGimnasioComponent implements OnInit {
       this.guardarBorrador('titulo-gimnasio');
       this.pantallaActual = 'titulo-gimnasio';
     } else if (this.pantallaActual === 'titulo-gimnasio') {
-      if (!this.tituloGimnasio.trim()) {
+      const titulo = this.tituloGimnasio.trim().replace(/\s+/g, ' ');
+      if (!titulo) {
         alert('Por favor ingresa un título representativo para tu gimnasio.');
         return;
       }
+      if (titulo.length < 5 || titulo.length > 40) {
+        alert('El título debe tener entre 5 y 40 caracteres.');
+        return;
+      }
+      if (titulo.split(' ').length > 4) {
+        alert('El título no puede tener más de 4 palabras.');
+        return;
+      }
+      if (!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ]+$/.test(titulo)) {
+        alert('El título solo puede contener letras, números y espacios.');
+        return;
+      }
+      this.tituloGimnasio = titulo;
       // Avanza a Aspectos destacados (Nueva Imagen 3)
       this.guardarBorrador('descripcion-aspectos');
       this.pantallaActual = 'descripcion-aspectos';

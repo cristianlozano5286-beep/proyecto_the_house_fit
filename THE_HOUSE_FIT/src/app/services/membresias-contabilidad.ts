@@ -412,10 +412,10 @@ export class MembresiasContabilidadService {
     const metodoAuditado = `${datos.metodoPago} · Aprobado`.slice(0, 80);
     const ultimoIngresoAuditado = `Pagado ${fechaHora} · ${referenciaPago}`.slice(0, 80);
 
-    const cedulaLimpia = datos.cedula.trim();
+    const cedulaLimpia = String(datos.cedula ?? '').trim();
     const existente = this.afiliados.find(
       (a) =>
-        a.cedula.replace(/\D+/g, '') === cedulaLimpia.replace(/\D+/g, '') &&
+        String(a.cedula ?? '').replace(/\D+/g, '') === cedulaLimpia.replace(/\D+/g, '') &&
         Number(a.gimnasioId) === Number(datos.gimnasioId)
     );
 

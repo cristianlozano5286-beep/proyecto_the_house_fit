@@ -172,10 +172,10 @@ export class GimnasiosAdminComponent implements OnInit {
   ];
 
   titulosSugeridos: string[] = [
-    'The House Fit Performance Center',
-    'Iron Temple & CrossFit Box',
-    'Olympus Gym & Fitness Studio',
-    'Titanes Fitness Club Casanare',
+    'House Fit Center',
+    'Iron Temple Box',
+    'Olympus Gym',
+    'Titanes Fitness',
   ];
 
   // Biblioteca de fotos profesionales sugeridas
