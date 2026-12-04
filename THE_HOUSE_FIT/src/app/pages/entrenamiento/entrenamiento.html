@@ -215,38 +215,92 @@
     </div>
 
     <div class="calculator-box mt-16">
-      <div class="form-row">
+      <div class="calc-fields-grid">
         <div class="form-group">
           <label for="imc-peso">Peso actual (kg)</label>
           <div class="input-wrapper">
-            <span class="input-icon" aria-hidden="true">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 3v18"></path>
-                <path d="M5 7h14"></path>
-                <path d="M4 17h16"></path>
-              </svg>
-            </span>
-            <input id="imc-peso" type="number" [(ngModel)]="peso" placeholder="Ej. 70" />
+            <input id="imc-peso" type="number" min="30" max="250" step="0.5" [(ngModel)]="peso" placeholder="Ej. 55" />
             <span class="unit">kg</span>
           </div>
         </div>
+
         <div class="form-group">
-          <label for="imc-estatura">Estatura (metros)</label>
+          <label for="imc-estatura">Estatura (m o cm)</label>
           <div class="input-wrapper">
-            <span class="input-icon" aria-hidden="true">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 6H3"></path>
-                <path d="M10 12H3"></path>
-                <path d="M10 18H3"></path>
-                <line x1="17" y1="10" x2="17" y2="20"></line>
-              </svg>
-            </span>
-            <input id="imc-estatura" type="number" step="0.01" [(ngModel)]="estatura" placeholder="Ej. 1.74" />
-            <span class="unit">m</span>
+            <input id="imc-estatura" type="number" step="0.01" [(ngModel)]="estatura" placeholder="Ej. 1.74 o 174" />
+            <span class="unit">m/cm</span>
           </div>
         </div>
+
+        <div class="form-group">
+          <label for="imc-edad">Edad (años)</label>
+          <div class="input-wrapper">
+            <input id="imc-edad" type="number" min="14" max="95" [(ngModel)]="edad" placeholder="Ej. 22" />
+            <span class="unit">años</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Sexo biológico</label>
+          <div class="sex-pills-row" role="group" aria-label="Sexo biológico">
+            <button type="button" class="choice-pill" [class.active]="sexoBiologico === 'masculino'"
+              (click)="sexoBiologico = 'masculino'">Masculino</button>
+            <button type="button" class="choice-pill" [class.active]="sexoBiologico === 'femenino'"
+              (click)="sexoBiologico = 'femenino'">Femenino</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="imc-actividad">Nivel de actividad física</label>
+          <select id="imc-actividad" class="dark-select" [(ngModel)]="nivelActividad">
+            <option value="sedentario">Sedentario (poco o nada de ejercicio)</option>
+            <option value="ligero">Ligero (1 a 3 días/semana)</option>
+            <option value="moderado">Moderado (3 a 5 días/semana)</option>
+            <option value="intenso">Intenso (6 a 7 días/semana)</option>
+          </select>
+        </div>
+
+        <div class="form-group form-group-wide">
+          <label>Objetivo principal</label>
+          <div class="goal-pills-row" role="group" aria-label="Objetivo principal">
+            <button type="button" class="choice-pill" [class.active]="objetivoNutricional === 'perder_grasa'"
+              (click)="objetivoNutricional = 'perder_grasa'">Perder grasa (-400 kcal)</button>
+            <button type="button" class="choice-pill" [class.active]="objetivoNutricional === 'mantener'"
+              (click)="objetivoNutricional = 'mantener'">Mantener peso (0 kcal)</button>
+            <button type="button" class="choice-pill" [class.active]="objetivoNutricional === 'ganar_masa'"
+              (click)="objetivoNutricional = 'ganar_masa'">Ganar masa muscular (+350 kcal)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="advanced-toggle-wrap mt-12">
+        <button type="button" class="advanced-toggle-btn" (click)="avanzadosAbiertos = !avanzadosAbiertos"
+          [attr.aria-expanded]="avanzadosAbiertos">
+          <span>Datos avanzados opcionales</span>
+          <span aria-hidden="true">{{ avanzadosAbiertos ? '▲' : '▼' }}</span>
+        </button>
+
+        @if (avanzadosAbiertos) {
+        <div class="calc-fields-grid mt-12">
+          <div class="form-group">
+            <label for="imc-cintura">Perímetro de cintura (cm)</label>
+            <div class="input-wrapper">
+              <input id="imc-cintura" type="number" min="40" max="200" [(ngModel)]="cinturaCm" placeholder="Opcional (ej. 78)" />
+              <span class="unit">cm</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="imc-preferencia">Preferencia alimentaria</label>
+            <select id="imc-preferencia" class="dark-select" [(ngModel)]="preferenciaAlimentaria">
+              <option value="sin_restricciones">Sin restricciones</option>
+              <option value="alta_proteina">Alta en proteína</option>
+              <option value="vegetariana">Vegetariana</option>
+              <option value="sin_lactosa">Sin lactosa</option>
+            </select>
+          </div>
+        </div>
+        }
       </div>
 
       <button type="button" class="btn btn-primary mt-16" (click)="calcularImc()">
@@ -311,7 +365,7 @@
                 <small>&lt; 18.5</small>
               </div>
             </div>
-            <div class="scale-item" [class.active-scale]="categoriaIMC === 'Peso normal'">
+            <div class="scale-item" [class.active-scale]="categoriaIMC === 'Peso saludable' || categoriaIMC === 'Peso normal'">
               <span class="scale-dot dot-normal"></span>
               <div class="scale-text">
                 <strong>Normal</strong>
@@ -362,9 +416,9 @@
               </svg>
             </div>
             <div class="vital-content">
-              <span class="vital-label">Estrategia Calórica</span>
-              <span class="vital-value">{{ getCategoriaInfo().calorias }}</span>
-              <span class="vital-status status-info">Adaptado a tu tasa metabólica</span>
+              <span class="vital-label">Calorías Diarias Recomendadas</span>
+              <span class="vital-value">{{ caloriasDiariasObjetivo }} kcal/día</span>
+              <span class="vital-status status-info">TMB base: {{ tmbBase }} kcal (Mifflin-St Jeor)</span>
             </div>
           </div>
 
@@ -376,11 +430,23 @@
               </svg>
             </div>
             <div class="vital-content">
-              <span class="vital-label">Proteína & Hidratación</span>
-              <span class="vital-value">{{ getGramosProteina() }}g prot · {{ getLitrosAgua() }}L agua</span>
-              <span class="vital-status status-info">Meta diaria recomendada</span>
+              <span class="vital-label">Macronutrientes e Hidratación</span>
+              <span class="vital-value">{{ proteinaGramos }}g prot · {{ carbohidratosGramos }}g carb · {{ grasasGramos }}g grasas</span>
+              <span class="vital-status status-info">Hidratación: {{ getLitrosAgua() }} L/día</span>
             </div>
           </div>
+        </div>
+
+        <div class="gym-bridge-card mt-20">
+          <div class="bridge-info">
+            <div class="bridge-badge">Sugerencia personalizada</div>
+            <h4 class="bridge-title">{{ getCategoriaInfo().enfoque }}</h4>
+            <p class="bridge-text">{{ sugerenciaPersonalizada() }}</p>
+          </div>
+          <button type="button" class="btn-explore-routine"
+            (click)="irARutinasSugeridas(rutinaRecomendadaPorObjetivo())">
+            <span>Explorar rutina de {{ rutinaRecomendadaPorObjetivo() }} →</span>
+          </button>
         </div>
       </div>
 
@@ -418,19 +484,6 @@
           </div>
           }
         </div>
-      </div>
-
-      <div class="gym-bridge-card mt-20">
-        <div class="bridge-info">
-          <div class="bridge-badge">Enfoque de gimnasio recomendado</div>
-          <h4 class="bridge-title">{{ getCategoriaInfo().enfoque }}</h4>
-          <p class="bridge-text">{{ getCategoriaInfo().estrategiaEntrenamiento }}</p>
-        </div>
-        <button type="button" class="btn-bridge-action"
-          (click)="irARutinasSugeridas(getCategoriaInfo().rutinaSugerida)">
-          <span>Ver Rutinas de {{ getCategoriaInfo().rutinaSugerida }}</span>
-          <span class="arrow-symbol" aria-hidden="true">→</span>
-        </button>
       </div>
     </div>
     }

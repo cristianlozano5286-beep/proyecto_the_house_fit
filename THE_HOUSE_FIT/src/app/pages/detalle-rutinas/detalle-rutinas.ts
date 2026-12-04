@@ -277,6 +277,11 @@ const VIDEOS_EJERCICIO: Record<string, string> = {
   'hiit': 'https://youtube.com/shorts/eY97D2jR-kA?si=VYDLGmEmx_ti32HH',
   'sentadilla': 'https://youtube.com/shorts/kYPPcb3ucCE?si=iOTy712KnZJZPuCP',
   'plancha': 'https://youtube.com/shorts/YSTW07QZxKQ?si=MIORml2MKD-F9lnm',
+  'trote': 'https://youtube.com/shorts/z9JVDimRB5A?si=shEp_mQSHrYZVWja',
+  'bicicleta': 'https://youtube.com/shorts/M9ODrHwSBXk?si=aF-iG78UojDFJDuj',
+  'cuerda': 'https://youtube.com/shorts/3azuuJRbhjw?si=AZTbU8yPklvGOii_',
+
+
 };
 
 @Component({

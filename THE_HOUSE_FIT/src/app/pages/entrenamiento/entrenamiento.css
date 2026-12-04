@@ -1049,6 +1049,198 @@
 }
 
 /* =====================================================================
+   FORMULARIO FISIOLÓGICO Y PANEL DE 4 RESULTADOS (PASO 3)
+   ===================================================================== */
+.calc-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.form-group-wide {
+  grid-column: span 2;
+}
+
+.sex-pills-row,
+.goal-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choice-pill {
+  flex: 1 1 auto;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #141414;
+  border: 1px solid #262626;
+  color: #d4d4d8;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.choice-pill:hover {
+  border-color: rgba(255, 87, 34, 0.55);
+  color: #ffffff;
+}
+
+.choice-pill.active {
+  background: rgba(255, 87, 34, 0.16);
+  border-color: #ff5722;
+  color: #ffffff;
+}
+
+.dark-select {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: #141414;
+  border: 1px solid #262626;
+  color: #f4f4f5;
+  font-family: inherit;
+  font-size: 13.5px;
+  outline: none;
+  cursor: pointer;
+}
+
+.dark-select:focus {
+  border-color: #ff5722;
+}
+
+.advanced-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #141414;
+  border: 1px solid #262626;
+  color: #cbd5e1;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.advanced-toggle-btn:hover {
+  border-color: rgba(255, 87, 34, 0.5);
+  color: #ffffff;
+}
+
+.plan-results-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.result-metric-card {
+  background: #141414;
+  border: 1px solid #262626;
+  border-radius: 16px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.result-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #a1a1aa;
+}
+
+.result-value {
+  font-size: 26px;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.1;
+}
+
+.result-value small {
+  font-size: 13px;
+  font-weight: 600;
+  color: #a1a1aa;
+}
+
+.result-value.text-accent {
+  color: #ff5722;
+}
+
+.result-sub {
+  font-size: 12.5px;
+  color: #94a3b8;
+}
+
+.macros-summary-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.macro-chip {
+  padding: 6px 11px;
+  border-radius: 8px;
+  background: #161616;
+  border: 1px solid #262626;
+  font-size: 12.5px;
+  color: #e4e4e7;
+}
+
+.macro-chip.chip-prot {
+  border-color: rgba(255, 87, 34, 0.5);
+}
+
+.macro-chip.chip-carb {
+  border-color: rgba(6, 182, 212, 0.45);
+}
+
+.macro-chip.chip-fat {
+  border-color: rgba(234, 179, 8, 0.45);
+}
+
+.result-suggestion-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #d4d4d8;
+}
+
+.btn-explore-routine {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  background: #ff5722;
+  border: 1px solid #ff5722;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-explore-routine:hover {
+  background: #ff6b3d;
+}
+
+@media (max-width: 900px) {
+  .calc-fields-grid,
+  .plan-results-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-group-wide {
+    grid-column: span 1;
+  }
+}
+
+/* =====================================================================
    BADGES Y UTILIDADES
    ===================================================================== */
 .badge {
