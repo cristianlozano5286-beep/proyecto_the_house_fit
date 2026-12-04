@@ -236,6 +236,7 @@ export class EntrenamientoComponent implements OnInit {
           estrategiaEntrenamiento: 'Prioriza levantamientos multiarticulares (sentadillas, press de banca, peso muerto) con series pesadas de 8 a 12 repeticiones. Limita el cardio excesivo para favorecer el anabolismo.',
           rutinaSugerida: 'Fuerza',
         };
+      case 'Peso saludable':
       case 'Peso normal':
         return {
           color: '#10b981',
@@ -373,6 +374,7 @@ export class EntrenamientoComponent implements OnInit {
       case 'Bajo peso':
         snack = 'Batido calórico con crema de cacahuate, banano y semillas';
         break;
+      case 'Peso saludable':
       case 'Peso normal':
         snack = 'Yogur griego con almendras y frutos rojos';
         break;
@@ -431,12 +433,14 @@ export class EntrenamientoComponent implements OnInit {
       .map((c) => `• ${c.momento} (${c.etiqueta}): ${c.detalle}`)
       .join('\n');
 
+    const estRaw = Number(this.estatura || 1.74);
+    const estMetros = estRaw > 3 ? (estRaw / 100).toFixed(2) : estRaw.toFixed(2);
     const texto = `THE HOUSE FIT - PLAN NUTRICIONAL & IMC
 Diagnóstico: ${this.categoriaIMC} (IMC: ${this.imc} kg/m²)
-Peso Actual: ${this.peso} kg | Estatura: ${this.estatura} m
+Peso Actual: ${this.peso} kg | Estatura: ${estMetros} m
 Rango Saludable: ${rango.min} - ${rango.max} kg (${rango.diferenciaTexto})
-Meta Calórica: ${this.getCategoriaInfo().calorias}
-Proteína sugerida: ${this.getGramosProteina()} g/día | Agua: ${this.getLitrosAgua()} L/día
+Meta Calórica: ${this.caloriasDiariasObjetivo} kcal/día (TMB base: ${this.tmbBase} kcal)
+Macros Diarios: Proteína ${this.proteinaGramos} g | Carbohidratos ${this.carbohidratosGramos} g | Grasas ${this.grasasGramos} g | Agua: ${this.getLitrosAgua()} L/día
 
 GUÍA RECOMENDADA:
 ${this.guiaNutricional.titulo}
@@ -469,6 +473,7 @@ ${this.getCategoriaInfo().estrategiaEntrenamiento}
           recomendaciones: 'Aumenta la ingesta calórica con proteínas magras, carbohidratos complejos y grasas saludables.',
           ejemploComidas: 'Desayuno: avena con maní y banano. Almuerzo: pollo, arroz y aguacate. Cena: pasta con carne y ensalada.',
         };
+      case 'Peso saludable':
       case 'Peso normal':
         return {
           id: 992,

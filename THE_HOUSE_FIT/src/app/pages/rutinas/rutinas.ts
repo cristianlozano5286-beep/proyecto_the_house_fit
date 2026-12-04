@@ -70,7 +70,10 @@ export class RutinasComponent implements OnInit {
   readonly filtrosMovilAbiertos = signal(false);
   readonly vistasRapidasAbiertas = signal<Set<number>>(new Set());
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
+    this.rutinas = this.contenidoService.listarRutinas();
+    this.aplicarFiltros();
+    await this.contenidoService.cargar();
     this.rutinas = this.contenidoService.listarRutinas();
     this.aplicarFiltros();
   }

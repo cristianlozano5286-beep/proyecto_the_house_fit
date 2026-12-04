@@ -108,13 +108,13 @@
             <label for="input-edad" class="param-label">EDAD</label>
             <div class="stepper-input-group">
               <button type="button" class="stepper-btn" (click)="ajustarEdad(-1)" aria-label="Restar un año">−</button>
-              <input id="input-edad" type="number" [(ngModel)]="edad" min="12"
+              <input id="input-edad" type="number" [(ngModel)]="edad" (ngModelChange)="calcularIMC(true)" min="12"
                 max="100" placeholder="26" />
               <span class="unit-tag">años</span>
               <button type="button" class="stepper-btn" (click)="ajustarEdad(1)" aria-label="Sumar un año">+</button>
             </div>
           </div>
-          <input type="range" class="custom-range-slider" [(ngModel)]="edad"
+          <input type="range" class="custom-range-slider" [(ngModel)]="edad" (ngModelChange)="calcularIMC(true)"
             min="14" max="85" step="1" />
           <div class="range-limits">
             <span>14 años</span>
@@ -128,13 +128,13 @@
             <label for="input-peso" class="param-label">PESO CORPORAL</label>
             <div class="stepper-input-group">
               <button type="button" class="stepper-btn" (click)="ajustarPeso(-0.5)" aria-label="Restar peso">−</button>
-              <input id="input-peso" type="number" [(ngModel)]="peso" min="30"
+              <input id="input-peso" type="number" [(ngModel)]="peso" (ngModelChange)="calcularIMC(true)" min="30"
                 max="220" step="0.5" placeholder="72" />
               <span class="unit-tag">kg</span>
               <button type="button" class="stepper-btn" (click)="ajustarPeso(0.5)" aria-label="Sumar peso">+</button>
             </div>
           </div>
-          <input type="range" class="custom-range-slider" [(ngModel)]="peso"
+          <input type="range" class="custom-range-slider" [(ngModel)]="peso" (ngModelChange)="calcularIMC(true)"
             min="40" max="160" step="0.5" />
           <div class="range-limits">
             <span>40 kg</span>
@@ -149,14 +149,14 @@
             <div class="stepper-input-group">
               <button type="button" class="stepper-btn" (click)="ajustarEstatura(-0.01)"
                 aria-label="Restar estatura">−</button>
-              <input id="input-estatura" type="number" [(ngModel)]="estatura"
+              <input id="input-estatura" type="number" [(ngModel)]="estatura" (ngModelChange)="calcularIMC(true)"
                 min="1.20" max="2.30" step="0.01" placeholder="1.75" />
               <span class="unit-tag">m</span>
               <button type="button" class="stepper-btn" (click)="ajustarEstatura(0.01)"
                 aria-label="Sumar estatura">+</button>
             </div>
           </div>
-          <input type="range" class="custom-range-slider" [(ngModel)]="estatura"
+          <input type="range" class="custom-range-slider" [(ngModel)]="estatura" (ngModelChange)="calcularIMC(true)"
             min="1.40" max="2.10" step="0.01" />
           <div class="range-limits">
             <span>1.40 m</span>
