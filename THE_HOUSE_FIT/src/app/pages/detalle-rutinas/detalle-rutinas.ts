@@ -280,8 +280,11 @@ const VIDEOS_EJERCICIO: Record<string, string> = {
   'trote': 'https://youtube.com/shorts/z9JVDimRB5A?si=shEp_mQSHrYZVWja',
   'bicicleta': 'https://youtube.com/shorts/M9ODrHwSBXk?si=aF-iG78UojDFJDuj',
   'cuerda': 'https://youtube.com/shorts/3azuuJRbhjw?si=AZTbU8yPklvGOii_',
-
-
+  // Listas para pegar tus URLs de YouTube:
+  'jumping-jack': '',
+  'peso-muerto': '',
+  'dominada': '',
+  'zancada': '',
 };
 
 @Component({
@@ -323,18 +326,26 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
   private ringObserver: MutationObserver | null = null;
 
   ngOnInit(): void {
-    this.route.paramMap.subscribe((params) => {
+    this.route.paramMap.subscribe(async (params) => {
       const idParam = params.get('id');
       if (idParam) {
         const id = +idParam;
-        const rutinas = this.contenidoService.listarRutinas();
-        this.rutina = rutinas.find((r) => r.id === id);
-        this.otrasRutinas = rutinas.filter((r) => r.id !== id).slice(0, 3);
+        const aplicarRutina = () => {
+          const rutinas = this.contenidoService.listarRutinas();
+          this.rutina = rutinas.find((r) => r.id === id);
+          this.otrasRutinas = rutinas.filter((r) => r.id !== id).slice(0, 3);
+        };
+
+        aplicarRutina();
         this.ejercicioActivo.set(0);
         this.cerrarVideoModal();
         this.tecnicasAbiertas.set(new Set([0]));
         this.filtroEstado.set('todos');
         this.reiniciarTimer(this.duracionDescanso());
+        this.restaurarProgresoLocal();
+
+        await this.contenidoService.cargar();
+        aplicarRutina();
         this.restaurarProgresoLocal();
 
         setTimeout(() => this.conectarProgressObserver(), 0);

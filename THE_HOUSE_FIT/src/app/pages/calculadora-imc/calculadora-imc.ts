@@ -169,24 +169,29 @@ export class CalculadoraImcComponent implements OnInit {
 
   cambiarGenero(nuevoGenero: 'masculino' | 'femenino'): void {
     this.genero = nuevoGenero;
+    this.calcularIMC(true);
   }
 
   cambiarActividad(nivel: 'sedentario' | 'ligero' | 'moderado' | 'intenso'): void {
     this.nivelActividad = nivel;
+    this.calcularIMC(true);
   }
 
   cambiarObjetivo(objetivo: ObjetivoPrincipal): void {
     this.objetivoPrincipal = objetivo;
+    this.calcularIMC(true);
   }
 
   ajustarEdad(delta: number): void {
     const actual = this.edad || 25;
     this.edad = Math.max(12, Math.min(100, actual + delta));
+    this.calcularIMC(true);
   }
 
   ajustarPeso(delta: number): void {
     const actual = this.peso || 70;
     this.peso = Math.round(Math.max(30, Math.min(250, actual + delta)) * 10) / 10;
+    this.calcularIMC(true);
   }
 
   ajustarEstatura(delta: number): void {
@@ -195,6 +200,7 @@ export class CalculadoraImcComponent implements OnInit {
       actual = actual / 100;
     }
     this.estatura = Math.round(Math.max(1.2, Math.min(2.3, actual + delta)) * 100) / 100;
+    this.calcularIMC(true);
   }
 
   calcularIMC(silencioso = false): void {
