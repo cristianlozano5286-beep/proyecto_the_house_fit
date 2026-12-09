@@ -603,6 +603,7 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
       this.completadosSet.set(todos);
       this.seriesChecked.set(mapa);
     }
+    this.ocultarDockSiTermino();
     this.guardarProgresoLocal();
   }
 
@@ -753,11 +754,24 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
         return;
       }
       const parsed = JSON.parse(raw);
-      this.completadosSet.set(new Set(Array.isArray(parsed.completados) ? parsed.completados : []));
+      const totalEjercicios = this.rutina.ejercicios.length;
+      const completadosValidos = Array.isArray(parsed.completados)
+        ? parsed.completados
+          .map(Number)
+          .filter((idx: number) => Number.isInteger(idx) && idx >= 0 && idx < totalEjercicios)
+        : [];
+      this.completadosSet.set(new Set(completadosValidos));
+
       const mapa = new Map<number, Set<number>>();
       if (parsed.series && typeof parsed.series === 'object') {
         for (const [k, v] of Object.entries(parsed.series)) {
-          if (Array.isArray(v)) mapa.set(Number(k), new Set(v.map(Number)));
+          const idx = Number(k);
+          if (Number.isInteger(idx) && idx >= 0 && idx < totalEjercicios && Array.isArray(v)) {
+            const seriesValidas = v.map(Number).filter((s) => Number.isInteger(s) && s >= 1);
+            if (seriesValidas.length > 0) {
+              mapa.set(idx, new Set(seriesValidas));
+            }
+          }
         }
       }
       this.seriesChecked.set(mapa);

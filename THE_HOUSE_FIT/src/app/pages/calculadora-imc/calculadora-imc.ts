@@ -1,7 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth';
 
 type ObjetivoPrincipal = 'deficit' | 'mantenimiento' | 'superavit';
@@ -29,8 +29,6 @@ interface PlanNutricional {
 })
 export class CalculadoraImcComponent implements OnInit {
   private readonly authService = inject(AuthService);
-  private readonly router = inject(Router);
-  private readonly STORAGE_PENDIENTE = 'thf_imc_pendiente';
 
   genero: 'masculino' | 'femenino' = 'masculino';
   edad: number | null = 26;
@@ -105,93 +103,50 @@ export class CalculadoraImcComponent implements OnInit {
   };
 
   ngOnInit(): void {
-    if (this.authService.estaAutenticado() && typeof sessionStorage !== 'undefined') {
-      try {
-        const raw = sessionStorage.getItem(this.STORAGE_PENDIENTE);
-        if (raw) {
-          const datos = JSON.parse(raw);
-          if (datos.genero === 'masculino' || datos.genero === 'femenino') {
-            this.genero = datos.genero;
-          }
-          if (typeof datos.edad === 'number') this.edad = datos.edad;
-          if (typeof datos.peso === 'number') this.peso = datos.peso;
-          if (typeof datos.estatura === 'number') this.estatura = datos.estatura;
-          if (
-            datos.nivelActividad === 'sedentario' ||
-            datos.nivelActividad === 'ligero' ||
-            datos.nivelActividad === 'moderado' ||
-            datos.nivelActividad === 'intenso'
-          ) {
-            this.nivelActividad = datos.nivelActividad;
-          }
-          if (
-            datos.objetivoPrincipal === 'deficit' ||
-            datos.objetivoPrincipal === 'mantenimiento' ||
-            datos.objetivoPrincipal === 'superavit'
-          ) {
-            this.objetivoPrincipal = datos.objetivoPrincipal;
-          }
-          sessionStorage.removeItem(this.STORAGE_PENDIENTE);
-        }
-      } catch {
-        // Ignorar errores de lectura de sessionStorage
-      }
-    }
-    this.calcularIMC(true);
+    this.mostrarResultado = false;
+    this.imc = null;
+    this.planActual = null;
+  }
+
+  estaAutenticado(): boolean {
+    return this.authService.estaAutenticado();
+  }
+
+  get objetivoRutinaQueryParam(): 'grasa' | 'resistencia' | 'fuerza' {
+    if (this.objetivoPrincipal === 'deficit') return 'grasa';
+    if (this.objetivoPrincipal === 'superavit') return 'fuerza';
+    return 'resistencia';
   }
 
   solicitarDiagnostico(): void {
-    if (!this.authService.estaAutenticado()) {
-      if (typeof sessionStorage !== 'undefined') {
-        try {
-          sessionStorage.setItem(
-            this.STORAGE_PENDIENTE,
-            JSON.stringify({
-              genero: this.genero,
-              edad: this.edad,
-              peso: this.peso,
-              estatura: this.estatura,
-              nivelActividad: this.nivelActividad,
-              objetivoPrincipal: this.objetivoPrincipal,
-            }),
-          );
-        } catch {
-          // Ignorar errores de escritura en sessionStorage
-        }
-      }
-      void this.router.navigate(['/register'], {
-        queryParams: { destino: '/imc', motivo: 'imc' },
-      });
-      return;
-    }
     this.calcularIMC(false);
+    if (!this.mensajeError && typeof window !== 'undefined' && window.innerWidth <= 992 && typeof document !== 'undefined') {
+      setTimeout(() => {
+        document.getElementById('imc-resultados')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 40);
+    }
   }
 
   cambiarGenero(nuevoGenero: 'masculino' | 'femenino'): void {
     this.genero = nuevoGenero;
-    this.calcularIMC(true);
   }
 
   cambiarActividad(nivel: 'sedentario' | 'ligero' | 'moderado' | 'intenso'): void {
     this.nivelActividad = nivel;
-    this.calcularIMC(true);
   }
 
   cambiarObjetivo(objetivo: ObjetivoPrincipal): void {
     this.objetivoPrincipal = objetivo;
-    this.calcularIMC(true);
   }
 
   ajustarEdad(delta: number): void {
     const actual = this.edad || 25;
     this.edad = Math.max(12, Math.min(100, actual + delta));
-    this.calcularIMC(true);
   }
 
   ajustarPeso(delta: number): void {
     const actual = this.peso || 70;
     this.peso = Math.round(Math.max(30, Math.min(250, actual + delta)) * 10) / 10;
-    this.calcularIMC(true);
   }
 
   ajustarEstatura(delta: number): void {
@@ -200,7 +155,6 @@ export class CalculadoraImcComponent implements OnInit {
       actual = actual / 100;
     }
     this.estatura = Math.round(Math.max(1.2, Math.min(2.3, actual + delta)) * 100) / 100;
-    this.calcularIMC(true);
   }
 
   calcularIMC(silencioso = false): void {
@@ -284,44 +238,99 @@ export class CalculadoraImcComponent implements OnInit {
     const tdee = Math.round(tmb * (factores[this.nivelActividad] || 1.55));
     this.caloriasMantenimiento = tdee;
 
+    const pisoMinimo = this.genero === 'femenino' ? 1200 : 1500;
     let factorProteina = 1.9;
     let pctGrasasObjetivo = 0.28;
 
     if (this.objetivoPrincipal === 'deficit') {
-      this.caloriasObjetivo = Math.max(1200, tdee - 400);
+      this.caloriasObjetivo = Math.max(pisoMinimo, tdee - 400);
       this.ingestaSubtitulo = '-400 kcal de déficit aplicado';
       factorProteina = 2.0;
       pctGrasasObjetivo = 0.25;
     } else if (this.objetivoPrincipal === 'superavit') {
-      this.caloriasObjetivo = tdee + 300;
+      this.caloriasObjetivo = Math.max(pisoMinimo, tdee + 300);
       this.ingestaSubtitulo = '+300 kcal de superávit limpio';
       factorProteina = 1.8;
       pctGrasasObjetivo = 0.25;
     } else {
-      this.caloriasObjetivo = tdee;
-      this.ingestaSubtitulo = `Mantenimiento: ${tdee} kcal`;
+      this.caloriasObjetivo = Math.max(pisoMinimo, tdee);
+      this.ingestaSubtitulo = `Mantenimiento: ${this.caloriasObjetivo} kcal`;
       factorProteina = 1.9;
       pctGrasasObjetivo = 0.28;
     }
 
     // Cálculo nutricional (1g P = 4 kcal, 1g C = 4 kcal, 1g G = 9 kcal)
-    this.proteinaDiaria = Math.round(this.peso * factorProteina);
-    const proteinaKcal = this.proteinaDiaria * 4;
-    const grasasKcalObjetivo = this.caloriasObjetivo * pctGrasasObjetivo;
+    // Garantiza que grasas + proteína + mínimo 20% de carbohidratos nunca superen caloriasObjetivo
+    const totalKcal = Math.max(1, this.caloriasObjetivo);
+    const grasasKcalObjetivo = totalKcal * pctGrasasObjetivo;
     this.grasasGramos = Math.round(grasasKcalObjetivo / 9);
     const grasasKcalReales = this.grasasGramos * 9;
-    const carbosKcal = Math.max(0, this.caloriasObjetivo - proteinaKcal - grasasKcalReales);
+
+    const minCarbosKcal = totalKcal * 0.20;
+    const maxProteinaGramos = Math.max(0, Math.floor((totalKcal - grasasKcalReales - minCarbosKcal) / 4));
+    const proteinaDeseada = Math.round(this.peso * factorProteina);
+    this.proteinaDiaria = Math.min(proteinaDeseada, maxProteinaGramos);
+
+    const proteinaKcal = this.proteinaDiaria * 4;
+    const carbosKcal = Math.max(0, totalKcal - proteinaKcal - grasasKcalReales);
     this.carbosGramos = Math.round(carbosKcal / 4);
 
-    const totalKcal = Math.max(1, this.caloriasObjetivo);
     this.proteinaPct = Math.min(100, Math.round((proteinaKcal / totalKcal) * 100));
     this.grasasPct = Math.min(100 - this.proteinaPct, Math.round((grasasKcalReales / totalKcal) * 100));
     this.carbosPct = Math.max(0, 100 - this.proteinaPct - this.grasasPct);
 
     this.aguaDiaria = (this.peso * 0.038).toFixed(1);
 
-    this.planActual = this.planesPorObjetivo[this.objetivoPrincipal];
+    this.planActual = this.obtenerPlanDinamico(imc);
     this.mostrarResultado = true;
+  }
+
+  private obtenerPlanDinamico(imc: number): PlanNutricional {
+    const base = this.planesPorObjetivo[this.objetivoPrincipal];
+    const esSedentario = this.nivelActividad === 'sedentario';
+
+    if (this.objetivoPrincipal === 'deficit') {
+      if (imc >= 25) {
+        return {
+          ...base,
+          titulo: 'Plan de Pérdida de Peso y Reducción de Grasa',
+          enfoqueEntrenamiento: esSedentario
+            ? 'Inicio progresivo con cardio de bajo impacto (caminata rápida, bici o elíptica) + movilidad articular 3 días/semana para quemar grasa cuidando las articulaciones.'
+            : 'Cardio quema-grasa y circuitos metabólicos 3–4 días/semana combinados con tonificación general.',
+        };
+      }
+      return {
+        ...base,
+        titulo: 'Plan de Definición y Oxidación de Grasa',
+        enfoqueEntrenamiento:
+          'Fuerza 3–4 días/semana para preservar masa muscular + acondicionamiento metabólico / HIIT.',
+      };
+    }
+
+    if (this.objetivoPrincipal === 'mantenimiento') {
+      return {
+        ...base,
+        enfoqueEntrenamiento: esSedentario
+          ? 'Activación física general, movilidad y cardio moderado 2–3 días/semana para mejorar salud cardiovascular.'
+          : 'Combinación equilibrada de fuerza y acondicionamiento físico 3–5 días/semana para mantener composición corporal.',
+      };
+    }
+
+    if (imc < 18.5) {
+      return {
+        ...base,
+        titulo: 'Plan de Recuperación de Peso y Masa Muscular',
+        enfoqueEntrenamiento:
+          'Rutinas de fuerza progresiva 3–4 días/semana con descansos completos y mínimo gasto cardiovascular extra.',
+      };
+    }
+
+    return {
+      ...base,
+      titulo: 'Plan de Hipertrofia y Ganancia Muscular',
+      enfoqueEntrenamiento:
+        'Entrenamiento de fuerza e hipertrofia estructurada 4–5 días/semana con sobrecarga progresiva.',
+    };
   }
 
   reiniciar(): void {
@@ -332,6 +341,8 @@ export class CalculadoraImcComponent implements OnInit {
     this.nivelActividad = 'moderado';
     this.objetivoPrincipal = 'mantenimiento';
     this.mensajeError = '';
-    this.calcularIMC(true);
+    this.imc = null;
+    this.mostrarResultado = false;
+    this.planActual = null;
   }
 }
