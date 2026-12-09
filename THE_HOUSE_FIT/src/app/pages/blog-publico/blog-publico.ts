@@ -364,8 +364,7 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
   copiado = false;
 
   likesDe(n: Noticia): number {
-    const base = 12 + (Math.abs(n.id) % 35);
-    return base + (this.likesSet.has(n.id) ? 1 : 0);
+    return this.likesSet.has(n.id) ? 1 : 0;
   }
 
   meGusta(n: Noticia): boolean {
@@ -800,9 +799,14 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
     return parrafo.trim().startsWith('"');
   }
 
+  get nombreUsuarioPerfil(): string {
+    return (this.authService.obtenerNombre() || '').trim();
+  }
+
   agregarComentario(): void {
     if (!this.noticiaSeleccionada) return;
-    if (this.nuevoComentarioNombre.trim().length < 2 || this.nuevoComentarioTexto.trim().length < 3) return;
+    const nombre = this.nombreUsuarioPerfil;
+    if (nombre.length < 2 || this.nuevoComentarioTexto.trim().length < 3) return;
 
     const nuevoId = this.noticiaSeleccionada.comentarios.length > 0
       ? Math.max(...this.noticiaSeleccionada.comentarios.map(c => c.id)) + 1
@@ -810,13 +814,12 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
 
     this.noticiaSeleccionada.comentarios.push({
       id: nuevoId,
-      nombre: this.nuevoComentarioNombre.trim(),
+      nombre,
       texto: this.nuevoComentarioTexto.trim(),
       fecha: new Date().toISOString().split('T')[0]
     });
     this.cuenta.comentarios = this.totalComentarios;
 
-    this.nuevoComentarioNombre = '';
     this.nuevoComentarioTexto = '';
   }
 

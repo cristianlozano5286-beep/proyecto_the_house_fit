@@ -353,7 +353,7 @@
 
           <div class="nw-comment-form">
             <div class="nw-cf-head">
-              <div class="nw-cf-avatar">{{ nuevoComentarioNombre.trim() ? nuevoComentarioNombre.trim().charAt(0).toUpperCase() : '?' }}</div>
+              <div class="nw-cf-avatar">{{ nombreUsuarioPerfil ? nombreUsuarioPerfil.charAt(0).toUpperCase() : '?' }}</div>
               <div>
                 <span class="nw-cf-title">Únete a la conversación</span>
                 <span class="nw-cf-sub">Tu comentario aparecerá de inmediato en el artículo</span>
@@ -362,7 +362,7 @@
 
             <div class="nw-cf-field">
               <svg class="nw-cf-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-              <input type="text" class="nw-cf-input" placeholder="Tu nombre o apodo" [(ngModel)]="nuevoComentarioNombre" maxlength="40" />
+              <span class="nw-cf-input" style="cursor: default; user-select: none;">{{ nombreUsuarioPerfil }}</span>
             </div>
 
             <textarea class="nw-cf-textarea" placeholder="¿Qué opinas de esta noticia? Escribe tu comentario aquí..." [(ngModel)]="nuevoComentarioTexto" rows="3" maxlength="300"></textarea>
@@ -373,7 +373,7 @@
                 <span class="nw-chars">{{ nuevoComentarioTexto.length }} / 300</span>
               </div>
               <button type="button" class="nw-cf-submit" (click)="agregarComentario()"
-                [disabled]="nuevoComentarioNombre.trim().length < 2 || nuevoComentarioTexto.trim().length < 3">
+                [disabled]="nombreUsuarioPerfil.length < 2 || nuevoComentarioTexto.trim().length < 3">
                 <span>Publicar comentario</span>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
               </button>
@@ -524,7 +524,7 @@
         <div class="rv-field">
           <label>Título de la noticia *</label>
           <input type="text" class="nw-cf-input nw-plain-input" placeholder="Ej. Nueva promoción de matrícula 20% OFF"
-            [(ngModel)]="formNoticia.titulo" maxlength="100" />
+            [(ngModel)]="formNoticia.titulo" maxlength="250" />
         </div>
 
         <div class="rv-field">
