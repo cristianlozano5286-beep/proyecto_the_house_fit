@@ -15,6 +15,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth';
 import { BlogService } from '../../services/blog';
+import { mensajeDeError } from '../../services/api';
 import { GimnasiosService } from '../../services/gimnasios';
 import { InstructoresService } from '../../services/instructores';
 import { MembresiasContabilidadService } from '../../services/membresias-contabilidad';
@@ -113,16 +114,30 @@ export class GymDetailModalComponent implements OnDestroy {
   readonly favVersion = signal(0);
   readonly localToast = signal('');
 
+  // Formulario rápido de reseña dentro del modal del gimnasio
+  readonly mostrarFormResenaModal = signal(false);
+  readonly guardandoResenaModal = signal(false);
+  readonly errorResenaModal = signal('');
+  formResenaModal = {
+    titulo: '',
+    cuerpo: '',
+    puntuacion: 5,
+  };
+
   readonly promedioModal = computed(() => {
+    this.blogService.resenasVersion();
     const gym = this.activeGym();
     return gym ? this.blogService.promedioPuntuacion(gym.id) : 0;
   });
 
-  readonly esFavoritoAtletasModal = computed(() => (this.promedioModal() || 4.8) >= 4.7);
+  readonly esFavoritoAtletasModal = computed(() => this.totalResenasModal() > 0 && this.promedioModal() >= 4.7);
 
   readonly resenasModal = computed(() => {
+    this.blogService.resenasVersion();
     const gym = this.activeGym();
-    return gym ? this.blogService.resenasPorGimnasio(gym.id) : [];
+    return gym
+      ? [...this.blogService.resenasPorGimnasio(gym.id)].sort((a, b) => Number(b.id) - Number(a.id))
+      : [];
   });
 
   readonly totalResenasModal = computed(() => this.resenasModal().length);
@@ -205,6 +220,10 @@ export class GymDetailModalComponent implements OnDestroy {
     this.mostrarDescripcionCompleta.set(false);
     this.reservaExitoMensaje.set('');
     this.reservaErrorMensaje.set('');
+    this.mostrarFormResenaModal.set(false);
+    this.errorResenaModal.set('');
+    this.formResenaModal = { titulo: '', cuerpo: '', puntuacion: 5 };
+    void this.blogService.cargar();
 
     const usr = this.authService.obtenerUsuario();
     this.formReserva = {
@@ -482,13 +501,16 @@ export class GymDetailModalComponent implements OnDestroy {
   }
 
   criteriosRating(gymId: number): CriterioRating[] {
-    const avg = Math.min(5, Math.max(4.4, this.promedio(gymId) || 4.8));
+    const avg = this.promedio(gymId);
+    if (avg <= 0) {
+      return [];
+    }
     const vals = [
-      Math.min(5, +(avg + 0.1).toFixed(1)),
-      Math.min(5, +avg.toFixed(1)),
-      Math.min(5, +(avg + 0.05).toFixed(1)),
-      Math.min(5, +(avg - 0.1).toFixed(1)),
-      Math.min(5, +avg.toFixed(1)),
+      Math.min(5, Math.max(1, +(avg + 0.1).toFixed(1))),
+      Math.min(5, Math.max(1, +avg.toFixed(1))),
+      Math.min(5, Math.max(1, +(avg + 0.05).toFixed(1))),
+      Math.min(5, Math.max(1, +(avg - 0.1).toFixed(1))),
+      Math.min(5, Math.max(1, +avg.toFixed(1))),
     ];
     const labels = [
       'Equipamiento y máquinas',
@@ -532,11 +554,64 @@ export class GymDetailModalComponent implements OnDestroy {
   }
 
   esFavoritoAtletas(gymId: number): boolean {
-    return (this.promedio(gymId) || 4.8) >= 4.7;
+    return this.totalResenas(gymId) > 0 && this.promedio(gymId) >= 4.7;
   }
 
   promedio(gymId: number): number {
+    this.blogService.resenasVersion();
     return this.blogService.promedioPuntuacion(gymId);
+  }
+
+  abrirFormularioResenaModal(gym: Gimnasio): void {
+    if (!this.authService.estaAutenticado()) {
+      this.desconectarObservadores();
+      const dialog = this.gymDialogRef?.nativeElement;
+      if (dialog?.open) dialog.close();
+      this.activeGym.set(null);
+      this.cerrada.emit();
+      void this.router.navigate(['/register'], {
+        queryParams: { destino: `/mi-espacio/resenas?gimnasioId=${gym.id}`, motivo: 'resena' },
+      });
+      return;
+    }
+    this.mostrarFormResenaModal.set(!this.mostrarFormResenaModal());
+    this.errorResenaModal.set('');
+  }
+
+  async publicarResenaEnModal(gym: Gimnasio): Promise<void> {
+    if (this.guardandoResenaModal()) return;
+    const titulo = this.formResenaModal.titulo.trim();
+    const cuerpo = this.formResenaModal.cuerpo.trim();
+    const puntuacion = Number(this.formResenaModal.puntuacion);
+    if (!titulo || !cuerpo) {
+      this.errorResenaModal.set('Escribe un título y tu comentario para publicar la reseña.');
+      return;
+    }
+    if (puntuacion < 1 || puntuacion > 5) {
+      this.errorResenaModal.set('Selecciona una calificación de 1 a 5 estrellas.');
+      return;
+    }
+
+    this.guardandoResenaModal.set(true);
+    this.errorResenaModal.set('');
+    try {
+      await this.blogService.agregarResena({
+        gimnasioId: gym.id,
+        usuario: this.authService.obtenerNombre() || 'Atleta The House Fit',
+        titulo,
+        cuerpo,
+        imagen: '⭐',
+        puntuacion,
+      });
+      this.formResenaModal = { titulo: '', cuerpo: '', puntuacion: 5 };
+      this.mostrarFormResenaModal.set(false);
+      this.mostrarToastEnModal(`Reseña guardada en PostgreSQL para ${gym.nombre}`);
+      this.toastMensaje.emit(`Reseña publicada en ${gym.nombre}`);
+    } catch (error) {
+      this.errorResenaModal.set(mensajeDeError(error));
+    } finally {
+      this.guardandoResenaModal.set(false);
+    }
   }
 
   resenasDe(gymId: number): Resena[] {
@@ -587,8 +662,11 @@ export class GymDetailModalComponent implements OnDestroy {
     this.reservaExitoMensaje.set('');
     const scroller = this.modalScrollerRef?.nativeElement;
     const card = scroller?.querySelector('#gym-booking-sidebar') as HTMLElement | null;
-    if (card && scroller && scroller.scrollTop > 520) {
-      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    const esMovil = typeof window !== 'undefined' && window.innerWidth <= 920;
+    if (card && scroller && (esMovil || scroller.scrollTop > 520)) {
+      setTimeout(() => {
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 30);
     }
   }
 

@@ -31,7 +31,7 @@
       </span>
       <span class="stat-info"><span class="stat-number">{{ cuenta.calificacion.toFixed(1) }}</span><span class="stat-label">Calificación</span></span>
       <span class="stat-stars" aria-hidden="true">
-        <span *ngFor="let llena of getEstrellas(calificacionPromedio)" [class.on]="llena">★</span>
+        <span *ngFor="let llena of getEstrellas(calificacionPromedio); trackBy: trackByIndex" [class.on]="llena">★</span>
       </span>
     </div>
     <div class="stat-box st-comments">
@@ -123,7 +123,7 @@
 
     <!-- Grid de noticias -->
     <div class="nw-grid">
-      <article class="nw-card" *ngFor="let n of noticiasGrid; let i = index"
+      <article class="nw-card" *ngFor="let n of noticiasGrid; let i = index; trackBy: trackById"
         [ngClass]="categoriaClase(n.categoria)" [style.animation-delay.ms]="i * 70"
         (click)="verNoticia(n)" tabindex="0" (keydown.enter)="verNoticia(n)">
         <div class="nw-card-art">
@@ -179,19 +179,19 @@
           <span class="rv-big-score">{{ calificacionPromedio.toFixed(1) }}</span>
           <div class="rv-big-meta">
             <div class="rv-big-stars" aria-hidden="true">
-              <span *ngFor="let llena of getEstrellas(calificacionPromedio)" [class.filled]="llena">★</span>
+              <span *ngFor="let llena of getEstrellas(calificacionPromedio); trackBy: trackByIndex" [class.filled]="llena">★</span>
             </div>
             <span class="rv-big-count">Basado en <strong>{{ totalResenas }}</strong> reseñas de la comunidad</span>
           </div>
         </div>
-        <button type="button" class="rv-write-btn" *ngIf="esAdmin" (click)="abrirFormularioResena()">
+        <button type="button" class="rv-write-btn" *ngIf="puedePublicarResena" (click)="abrirFormularioResena()">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
           <span>Escribir una reseña</span>
         </button>
       </div>
 
       <div class="rv-bars-col">
-        <div class="rv-bar-row" *ngFor="let item of distribucionEstrellas">
+        <div class="rv-bar-row" *ngFor="let item of distribucionEstrellas; trackBy: trackByEstrella">
           <span class="rv-bar-label">{{ item.estrellas }} ★</span>
           <div class="rv-bar-track"><div class="rv-bar-fill" [style.width.%]="item.porcentaje"></div></div>
           <span class="rv-bar-pct">{{ item.porcentaje }}%</span>
@@ -211,7 +211,7 @@
 
     <!-- Grid de reseñas -->
     <div class="rv-grid">
-      <article class="rv-card" *ngFor="let r of resenasFiltradas; let i = index"
+      <article class="rv-card" *ngFor="let r of resenasFiltradas; let i = index; trackBy: trackById"
         [ngClass]="claseGym(r.gimnasio)" [style.animation-delay.ms]="i * 60">
         <span class="rv-quote-mark" aria-hidden="true">“</span>
 
@@ -234,11 +234,12 @@
 
         <div class="rv-rating-row">
           <div class="rv-stars">
-            <span *ngFor="let llena of getEstrellas(r.calificacion)" [class.filled]="llena">★</span>
+            <span *ngFor="let llena of getEstrellas(r.calificacion); trackBy: trackByIndex" [class.filled]="llena">★</span>
           </div>
           <span class="rv-score-badge">{{ r.calificacion }}.0</span>
         </div>
 
+        <h4 class="rv-title" *ngIf="r.titulo" style="margin: 0 0 6px; font-size: 0.98rem; color: var(--thf-text, #fff);">{{ r.titulo }}</h4>
         <p class="rv-text">{{ r.texto }}</p>
 
         <div class="rv-card-foot">
@@ -394,7 +395,7 @@
           </div>
 
           <div class="nw-related-grid">
-            <button type="button" class="nw-related-card" *ngFor="let r of relacionadas" [ngClass]="categoriaClase(r.categoria)" (click)="abrirRelacionada(r, lector)">
+            <button type="button" class="nw-related-card" *ngFor="let r of relacionadas; trackBy: trackById" [ngClass]="categoriaClase(r.categoria)" (click)="abrirRelacionada(r, lector)">
               <span class="nw-related-cover">
                 <img [src]="imagenDe(r)" [alt]="r.titulo" loading="lazy" />
                 <span class="nw-related-badge">{{ r.categoria }}</span>
@@ -432,8 +433,8 @@
     </div>
   </div>
 
-  <!-- ===== MODAL: NUEVA RESEÑA (SOLO ADMINISTRADOR Y CREADOR GYM) ===== -->
-  <div class="nw-overlay" *ngIf="esAdmin && mostrarFormularioResena" (click)="cerrarFormularioResena()">
+  <!-- ===== MODAL: NUEVA RESEÑA ===== -->
+  <div class="nw-overlay" *ngIf="puedePublicarResena && mostrarFormularioResena" (click)="cerrarFormularioResena()">
     <div class="rv-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
       <div class="rv-modal-head">
         <div class="rv-modal-title-wrap">
@@ -442,7 +443,7 @@
           </span>
           <div>
             <h2>Publicar reseña</h2>
-            <span>Exclusivo para Administrador y Creador gym · Visible para toda la comunidad</span>
+            <span>Comparte tu experiencia real · Visible para toda la comunidad</span>
           </div>
         </div>
         <button type="button" class="nw-close" (click)="cerrarFormularioResena()" aria-label="Cerrar">✕</button>

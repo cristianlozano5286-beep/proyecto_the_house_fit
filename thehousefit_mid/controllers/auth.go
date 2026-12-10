@@ -38,6 +38,59 @@ const (
 
 const maximoIntentos = 5
 
+const (
+	maximoIntentosLogin = 10
+	ventanaLogin        = 15 * time.Minute
+)
+
+type registroIntentosLogin struct {
+	fallos  int
+	primero time.Time
+}
+
+var intentosLogin = make(map[string]registroIntentosLogin)
+var candadoIntentosLogin sync.Mutex
+
+func claveIntentoLogin(c *beego.Controller, correo string) string {
+	ip := strings.TrimSpace(c.Ctx.Input.IP())
+	return ip + "|" + correo
+}
+
+func loginBloqueadoPorIntentos(clave string) bool {
+	ahora := time.Now()
+	candadoIntentosLogin.Lock()
+	defer candadoIntentosLogin.Unlock()
+
+	for k, reg := range intentosLogin {
+		if ahora.Sub(reg.primero) >= ventanaLogin {
+			delete(intentosLogin, k)
+		}
+	}
+
+	reg, existe := intentosLogin[clave]
+	return existe && reg.fallos >= maximoIntentosLogin
+}
+
+func registrarFalloLogin(clave string) {
+	ahora := time.Now()
+	candadoIntentosLogin.Lock()
+	defer candadoIntentosLogin.Unlock()
+
+	reg, existe := intentosLogin[clave]
+	if !existe || ahora.Sub(reg.primero) >= ventanaLogin {
+		intentosLogin[clave] = registroIntentosLogin{fallos: 1, primero: ahora}
+		return
+	}
+	reg.fallos++
+	intentosLogin[clave] = reg
+}
+
+func limpiarFallosLogin(clave string) {
+	candadoIntentosLogin.Lock()
+	delete(intentosLogin, clave)
+	candadoIntentosLogin.Unlock()
+}
+
 type AuthController struct {
 	beego.Controller
 }
@@ -51,6 +104,11 @@ func (c *AuthController) Login() {
 	}
 
 	correo := limpiarCorreo(solicitud.Correo)
+	claveRate := claveIntentoLogin(&c.Controller, correo)
+	if loginBloqueadoPorIntentos(claveRate) {
+		responderError(&c.Controller, 429, "Demasiados intentos fallidos. Espera unos minutos antes de volver a intentar.")
+		return
+	}
 
 	usuario, err := buscarUsuarioPorCorreo(correo)
 	if err != nil {
@@ -60,9 +118,12 @@ func (c *AuthController) Login() {
 
 	// el mismo mensaje si el correo no existe o la contraseña esta mal
 	if usuario == nil || bcrypt.CompareHashAndPassword([]byte(usuario.Password), []byte(solicitud.Password)) != nil {
+		registrarFalloLogin(claveRate)
 		responderError(&c.Controller, 401, "Correo o contraseña incorrectos.")
 		return
 	}
+
+	limpiarFallosLogin(claveRate)
 
 	if !usuario.CorreoVerificado {
 		responder(&c.Controller, 403, map[string]interface{}{
@@ -92,16 +153,26 @@ func (c *AuthController) SerAnfitrion() {
 		return
 	}
 
-	usuario, err := buscarUsuarioPorCorreo(limpiarCorreo(solicitud.Correo))
+	correo := limpiarCorreo(solicitud.Correo)
+	claveRate := claveIntentoLogin(&c.Controller, correo)
+	if loginBloqueadoPorIntentos(claveRate) {
+		responderError(&c.Controller, 429, "Demasiados intentos fallidos. Espera unos minutos antes de volver a intentar.")
+		return
+	}
+
+	usuario, err := buscarUsuarioPorCorreo(correo)
 	if err != nil {
 		errorCrud(&c.Controller, err)
 		return
 	}
 
 	if usuario == nil || bcrypt.CompareHashAndPassword([]byte(usuario.Password), []byte(solicitud.Password)) != nil {
+		registrarFalloLogin(claveRate)
 		responderError(&c.Controller, 401, "Correo o contraseña incorrectos.")
 		return
 	}
+
+	limpiarFallosLogin(claveRate)
 
 	if !usuario.CorreoVerificado {
 		responderError(&c.Controller, 403, "Primero verifica tu correo.")

@@ -54,8 +54,19 @@ export class MembresiasContabilidadService {
     private api: ApiService,
     private gimnasiosService: GimnasiosService,
     private authService: AuthService
-  ) {
-    this.cargarDesdeStorage();
+  ) {}
+
+  private sufijoUsuarioStorage(): string {
+    const correo = this.authService.obtenerCorreo().trim().toLowerCase();
+    return correo ? `_${correo}` : '';
+  }
+
+  private claveAfiliados(): string {
+    return `${STORAGE_KEY_AFILIADOS}${this.sufijoUsuarioStorage()}`;
+  }
+
+  private claveIngresos(): string {
+    return `${STORAGE_KEY_INGRESOS}${this.sufijoUsuarioStorage()}`;
   }
 
   private hoyISO(): string {
@@ -266,6 +277,8 @@ export class MembresiasContabilidadService {
     try {
       localStorage.removeItem(STORAGE_KEY_AFILIADOS);
       localStorage.removeItem(STORAGE_KEY_INGRESOS);
+      localStorage.removeItem(this.claveAfiliados());
+      localStorage.removeItem(this.claveIngresos());
     } catch {
       // Ignorar si localStorage no está disponible
     }
@@ -273,34 +286,41 @@ export class MembresiasContabilidadService {
 
   private cargarDesdeStorage(): void {
     try {
-      const rawAfiliados = localStorage.getItem(STORAGE_KEY_AFILIADOS);
+      if (!this.authService.estaAutenticado()) {
+        this.afiliados = [];
+        this.bitacoraIngresos = [];
+        return;
+      }
+      const rawAfiliados = localStorage.getItem(this.claveAfiliados());
       if (rawAfiliados) {
         const parsed = JSON.parse(rawAfiliados);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          this.afiliados = parsed.map((r) => this.normalizarAfiliado(r));
-        }
-      }
-      if (this.afiliados.length === 0) {
-        this.afiliados = this.generarDatosSemilla();
-        this.guardarEnStorage();
+        this.afiliados = Array.isArray(parsed)
+          ? parsed.map((r) => this.normalizarAfiliado(r))
+          : [];
+      } else {
+        this.afiliados = [];
       }
 
-      const rawIngresos = localStorage.getItem(STORAGE_KEY_INGRESOS);
+      const rawIngresos = localStorage.getItem(this.claveIngresos());
       if (rawIngresos) {
         const parsedIng = JSON.parse(rawIngresos);
-        if (Array.isArray(parsedIng)) {
-          this.bitacoraIngresos = parsedIng.map((r) => this.normalizarIngreso(r));
-        }
+        this.bitacoraIngresos = Array.isArray(parsedIng)
+          ? parsedIng.map((r) => this.normalizarIngreso(r))
+          : [];
+      } else {
+        this.bitacoraIngresos = [];
       }
     } catch {
-      this.afiliados = this.generarDatosSemilla();
+      this.afiliados = [];
+      this.bitacoraIngresos = [];
     }
   }
 
   private guardarEnStorage(): void {
     try {
-      localStorage.setItem(STORAGE_KEY_AFILIADOS, JSON.stringify(this.afiliados));
-      localStorage.setItem(STORAGE_KEY_INGRESOS, JSON.stringify(this.bitacoraIngresos));
+      if (!this.authService.estaAutenticado()) return;
+      localStorage.setItem(this.claveAfiliados(), JSON.stringify(this.afiliados));
+      localStorage.setItem(this.claveIngresos(), JSON.stringify(this.bitacoraIngresos));
     } catch {
       // Ignorar si localStorage no está disponible
     }
@@ -316,21 +336,22 @@ export class MembresiasContabilidadService {
    * para evitar que IDs duplicados de sedes oculten pagos reales.
    */
   listarPorGimnasios(gimnasioIds?: number[], nombresSedes?: string[]): AfiliadoMembresiaGym[] {
-    if (!gimnasioIds || gimnasioIds.length === 0) {
+    if (!gimnasioIds) {
       return [...this.afiliados];
+    }
+    if (gimnasioIds.length === 0) {
+      return [];
     }
     const nombresNormalizados = (nombresSedes || [])
       .map((n) => n.trim().toUpperCase())
       .filter(Boolean);
 
-    const filtrados = this.afiliados.filter(
+    return this.afiliados.filter(
       (a) =>
         gimnasioIds.includes(Number(a.gimnasioId)) ||
         (nombresNormalizados.length > 0 &&
           nombresNormalizados.includes((a.gimnasioNombre || '').trim().toUpperCase()))
     );
-
-    return filtrados.length > 0 ? filtrados : [...this.afiliados];
   }
 
   listarBitacoraIngresos(gimnasioId?: number): RegistroIngresoCedula[] {

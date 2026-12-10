@@ -184,10 +184,10 @@
                                     <div class="steam-featured-price">{{ formatearPrecioGym(hero) }}</div>
                                     <div class="steam-featured-foot">
                                         <a
-                                            [routerLink]="esAdmin ? ['/editar-gimnasio', hero.id] : '/mi-espacio/reservar-clase'"
+                                            [routerLink]="esAdmin ? ['/editar-gimnasio', hero.id] : '/gimnasios'"
                                             class="steam-featured-btn"
                                         >
-                                            <span>{{ esAdmin ? 'Gestionar sede' : 'Reservar ahora' }}</span>
+                                            <span>{{ esAdmin ? 'Gestionar sede' : 'Explorar sedes' }}</span>
                                         </a>
                                         <span class="steam-featured-mark" aria-hidden="true">
                                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -303,7 +303,7 @@
                     </article>
                 }
 
-                <article class="stat-card" [routerLink]="esAdmin ? '/panel/instructores' : '/mi-espacio/reservar-clase'">
+                <article class="stat-card" [routerLink]="esAdmin ? '/panel/instructores' : '/gimnasios'">
                     <div class="stat-card-top">
                         <span class="stat-label">Instructores activos</span>
                         <span class="stat-mini-icon" aria-hidden="true">
@@ -496,7 +496,7 @@
                                     <h4>{{ gym.nombre }}</h4>
                                     <p class="creator-gym-loc">{{ gym.barrio }} · {{ gym.ciudad }}</p>
                                     <div class="creator-gym-tags">
-                                        @for (s of gym.servicios.slice(0, 3); track s) {
+                                        @for (s of gym.servicios.slice(0, 3); track $index) {
                                             <span>{{ s }}</span>
                                         }
                                     </div>
@@ -557,22 +557,6 @@
                             <div class="shortcut-meta">
                                 <strong>Mi entrenamiento</strong>
                                 <p>Planes personalizados y progreso físico</p>
-                            </div>
-                            <span class="shortcut-arrow" aria-hidden="true">→</span>
-                        </a>
-
-                        <a routerLink="/mi-espacio/reservar-clase" class="shortcut-item">
-                            <div class="shortcut-icon-box">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                                    <line x1="16" y1="2" x2="16" y2="6"></line>
-                                    <line x1="8" y1="2" x2="8" y2="6"></line>
-                                    <line x1="3" y1="10" x2="21" y2="10"></line>
-                                </svg>
-                            </div>
-                            <div class="shortcut-meta">
-                                <strong>Reservar clase</strong>
-                                <p>Spinning, yoga, CrossFit y funcional</p>
                             </div>
                             <span class="shortcut-arrow" aria-hidden="true">→</span>
                         </a>
@@ -883,16 +867,16 @@
                         Todo ({{ itemsGuardados.length }})
                     </button>
                     <button type="button" class="v29-filter-chip" [class.active]="filtroGuardados === 'sede'" (click)="filtroGuardados = 'sede'">
-                        Sedes (2)
+                        Sedes ({{ conteoGuardadosPorTipo('sede') }})
                     </button>
                     <button type="button" class="v29-filter-chip" [class.active]="filtroGuardados === 'audio'" (click)="filtroGuardados = 'audio'">
-                        Ritmo HIIT (2)
+                        Ritmo HIIT ({{ conteoGuardadosPorTipo('audio') }})
                     </button>
                     <button type="button" class="v29-filter-chip" [class.active]="filtroGuardados === 'rutina'" (click)="filtroGuardados = 'rutina'">
-                        Rutinas (1)
+                        Rutinas ({{ conteoGuardadosPorTipo('rutina') }})
                     </button>
                     <button type="button" class="v29-filter-chip" [class.active]="filtroGuardados === 'nota'" (click)="filtroGuardados = 'nota'">
-                        Notas Lab (1)
+                        Notas Lab ({{ conteoGuardadosPorTipo('nota') }})
                     </button>
                 </div>
             </section>
@@ -1097,14 +1081,13 @@
                         </div>
 
                         <div class="v29-inspector-quick-actions">
-                            <a routerLink="/mi-espacio/reservar-clase" class="v29-insp-btn">
+                            <a routerLink="/panel/tienda" class="v29-insp-btn">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                                    <line x1="16" y1="2" x2="16" y2="6"></line>
-                                    <line x1="8" y1="2" x2="8" y2="6"></line>
-                                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                                    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                                    <path d="M16 10a4 4 0 0 1-8 0"></path>
                                 </svg>
-                                <small>Reservar</small>
+                                <small>Tienda</small>
                             </a>
                             <a routerLink="/rutinas" class="v29-insp-btn">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

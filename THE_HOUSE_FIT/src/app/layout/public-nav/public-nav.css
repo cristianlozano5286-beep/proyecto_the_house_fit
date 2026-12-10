@@ -2291,6 +2291,14 @@
 }
 
 /* ==========================================================================
+   CONTROLES DE BÚSQUEDA MÓVIL (OCULTOS EN ESCRITORIO > 768px)
+   ========================================================================== */
+.mobile-search-row,
+.mobile-scrolled-search-btn {
+  display: none;
+}
+
+/* ==========================================================================
    Media Queries
    ========================================================================== */
 @container nav-row (inline-size <= 1180px) {
@@ -2330,6 +2338,13 @@
   }
 }
 
+@container nav-row (inline-size <= 860px) {
+  .compact-pill-btn.muted,
+  .compact-pill-sep:last-of-type {
+    display: none;
+  }
+}
+
 @media (max-width: 990px) {
   .hero-tab-item {
     padding: 8px 10px;
@@ -2348,52 +2363,340 @@
     display: none !important;
   }
   .airbnb-nav {
-    height: 68px;
+    height: 118px;
+    transition:
+      height 0.28s var(--ease-out),
+      background-color 0.32s var(--ease-out),
+      box-shadow 0.32s var(--ease-out),
+      backdrop-filter 0.32s var(--ease-out),
+      -webkit-backdrop-filter 0.32s var(--ease-out);
+  }
+  .airbnb-nav.is-compact,
+  .airbnb-nav:has(.nav-search-dropdown-panel:not([hidden])) {
+    height: 58px;
   }
   .airbnb-mobile-bar {
     display: flex;
   }
   .nav-container {
-    height: 68px;
-    padding: 0 16px;
+    height: 58px;
+    padding-inline: 14px;
+    gap: 8px;
   }
-  .nav-center-morph-slot {
+  .nav-brand {
+    gap: 8px;
+    min-inline-size: 0;
+  }
+  .brand-icon-wrapper {
+    width: 32px;
+    height: 32px;
+  }
+  .brand-text {
+    font-size: clamp(1rem, 0.88rem + 1vw, 1.18rem);
+    white-space: nowrap;
+  }
+  .nav-center-morph-slot,
+  .compact-docked-pill {
+    display: none !important;
+  }
+  .nav-right,
+  .airbnb-nav.is-expanded .nav-right {
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .user-menu-pill {
+    padding: 4px 5px 4px 10px;
+    gap: 8px;
+    min-block-size: 40px;
+  }
+  .user-avatar-badge {
+    width: 32px;
+    height: 32px;
+  }
+  .airbnb-user-dropdown {
+    width: min(304px, calc(100dvw - 24px));
+    max-block-size: calc(100dvh - 140px);
+    overflow-y: auto;
+  }
+
+  /* Botón circular de búsqueda en fila superior cuando la barra se compacta al hacer scroll */
+  .mobile-scrolled-search-btn {
     position: relative;
-    left: auto;
-    top: auto;
-    bottom: auto;
-    transform: none;
-    flex: 1;
-    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 0;
+    height: 40px;
+    padding: 0;
+    margin-inline-end: -8px;
+    border-radius: 999px;
+    border: none;
+    background: var(--color-primary-gradient);
+    color: #ffffff;
+    cursor: pointer;
+    flex-shrink: 0;
+    opacity: 0;
+    transform: scale(0.75);
+    pointer-events: none;
+    overflow: visible;
+    box-shadow: 0 4px 14px rgba(255, 69, 0, 0.42);
+    transition:
+      width 0.24s var(--ease-out),
+      margin-inline-end 0.24s var(--ease-out),
+      opacity 0.22s var(--ease-out),
+      transform 0.24s var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
   }
-  .airbnb-nav.is-expanded .compact-docked-pill {
+  .airbnb-nav.is-compact .mobile-scrolled-search-btn {
+    width: 40px;
+    margin-inline-end: 0;
     opacity: 1;
-    transform: none;
+    transform: scale(1);
     pointer-events: auto;
   }
-  .compact-pill-btn:not(:first-child),
-  .compact-pill-sep {
-    display: none;
+  .mobile-scrolled-search-btn:active {
+    transform: scale(0.93);
   }
+  .mobile-scrolled-search-btn:focus-visible {
+    outline: 2px solid #ff7a45;
+    outline-offset: 2px;
+  }
+  .mobile-scrolled-filter-dot {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #22c55e;
+    border: 1.5px solid var(--thf-surface-1-solid);
+  }
+
+  /* Fila 2 móvil: barra de búsqueda de ancho completo cómoda y legible */
+  .mobile-search-row {
+    display: block;
+    padding: 2px 14px 10px;
+    position: relative;
+    z-index: 130;
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition:
+      opacity 0.24s var(--ease-out),
+      transform 0.28s var(--ease-out);
+  }
+  .airbnb-nav.is-compact .mobile-search-row,
+  .airbnb-nav:has(.nav-search-dropdown-panel:not([hidden])) .mobile-search-row {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+    pointer-events: none;
+  }
+  .mobile-search-bar-btn {
+    width: 100%;
+    min-block-size: 48px;
+    padding: 6px 8px 6px 7px;
+    border-radius: 999px;
+    background: var(--thf-surface-1-solid);
+    border: 1px solid var(--thf-border-default);
+    box-shadow:
+      0 8px 24px var(--thf-shadow-color-md),
+      inset 0 1px 0 var(--thf-specular-inset);
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--thf-text-1);
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease,
+      transform 0.16s var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mobile-search-bar-btn.has-filters {
+    border-color: rgba(255, 91, 36, 0.52);
+    box-shadow:
+      0 8px 24px var(--thf-shadow-color-md),
+      0 0 18px rgba(255, 69, 0, 0.14),
+      inset 0 1px 0 var(--thf-specular-inset);
+  }
+  .mobile-search-bar-btn:active {
+    transform: scale(0.985);
+  }
+  .mobile-search-bar-btn:focus-visible {
+    outline: 2px solid #ff7a45;
+    outline-offset: 2px;
+  }
+  .mobile-search-bar-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--color-primary-gradient);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 3px 12px rgba(255, 69, 0, 0.45);
+  }
+  .mobile-search-bar-copy {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .mobile-search-bar-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--thf-text-1);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mobile-search-bar-sub {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--thf-text-2);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mobile-search-bar-action {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--thf-surface-2);
+    border: 1px solid var(--thf-border-subtle);
+    color: var(--thf-text-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .mobile-search-bar-btn.has-filters .mobile-search-bar-action {
+    background: var(--thf-accent-soft-bg);
+    border-color: var(--thf-border-accent);
+    color: var(--thf-accent-text);
+  }
+  .mobile-search-filter-count {
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  /* Bandeja y panel de búsqueda desplegable optimizados para móvil */
   .nav-expanded-search-tray {
-    top: 68px;
+    top: 58px;
+    height: auto;
+    padding: 8px 12px 0;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
   }
   .nav-expanded-search-tray:not(:has(.nav-search-dropdown-panel:not([hidden]))) {
     display: none;
   }
+  .nav-search-container,
+  .airbnb-nav.is-compact .nav-search-container {
+    max-width: 100%;
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .nav-search-pill {
+    display: none;
+  }
+  .nav-search-backdrop {
+    top: 58px;
+  }
   .nav-search-dropdown-panel {
-    width: calc(100vw - 24px) !important;
-    left: 50%;
-    transform: translate3d(-50%, 0, 0) scale(1);
+    position: relative;
+    top: 0;
+    left: auto;
+    width: 100% !important;
+    max-width: 100%;
+    max-height: calc(100dvh - 82px - env(safe-area-inset-bottom, 0px));
+    border-radius: 18px;
+    transform: translate3d(0, 0, 0) scale(1);
+    transform-origin: top center;
   }
   @starting-style {
     .nav-search-dropdown-panel {
       opacity: 0;
-      transform: translate3d(-50%, -8px, 0) scale(0.95);
+      transform: translate3d(0, -8px, 0) scale(0.97);
     }
   }
   .nav-search-dropdown-panel:where([hidden], [data-closing]) {
-    transform: translate3d(-50%, -8px, 0) scale(0.95);
+    transform: translate3d(0, -8px, 0) scale(0.97);
+  }
+  .search-tabs-nav {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .search-tabs-rail {
+    flex: 1 1 auto;
+    gap: 4px;
+  }
+  .search-tab-btn {
+    flex: 1 1 0;
+    justify-content: center;
+    height: 38px;
+    padding: 0 8px;
+    font-size: 12.5px;
+    gap: 5px;
+  }
+  .search-panel-close-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  .search-modal-scrollable-content {
+    padding: 14px 14px 12px;
+    gap: 12px;
+  }
+  .search-input-field-box {
+    height: 46px;
+  }
+  .quick-filter-chip {
+    min-block-size: 36px;
+    padding: 0 13px;
+    font-size: 13px;
+  }
+  .search-panel-footer {
+    padding: 10px 14px 14px;
+  }
+  .btn-submit-search {
+    height: 46px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 380px) {
+  .nav-container {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .brand-icon-wrapper {
+    width: 28px;
+    height: 28px;
+  }
+  .user-menu-pill {
+    padding: 4px 4px 4px 8px;
+    gap: 6px;
+  }
+  .mobile-search-row {
+    padding-inline: 10px;
+  }
+  .search-tab-btn {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  .search-tab-btn svg {
+    display: none;
   }
 }
 
@@ -2412,6 +2715,9 @@
   .search-btn-label,
   .nav-search-backdrop,
   .nav-search-dropdown-panel,
+  .mobile-search-row,
+  .mobile-search-bar-btn,
+  .mobile-scrolled-search-btn,
   .airbnb-user-dropdown,
   .nav-links,
   .hero-tab-item,

@@ -3,14 +3,11 @@ import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { ContenidoService } from '../../services/contenido';
-import { ClasesService } from '../../services/clases';
-import { GimnasiosService } from '../../services/gimnasios';
 import { AuthService } from '../../services/auth';
 import { GuiaFisica, GuiaNutricional, Rutina } from '../../models/contenido.models';
-import { ClaseDisponible } from '../../models/clase.models';
 
 type PantallaContenido = 'hub' | 'paso1' | 'paso2' | 'paso3';
-type ModuloContenido = 'rutinas' | 'guias' | 'nutricion' | 'clases';
+type ModuloContenido = 'rutinas' | 'guias' | 'nutricion';
 
 @Component({
   selector: 'app-contenido-admin',
@@ -28,8 +25,6 @@ export class ContenidoAdminComponent implements OnInit {
   rutinas: Rutina[] = [];
   guiasFisicas: GuiaFisica[] = [];
   guiasNutricionales: GuiaNutricional[] = [];
-  clases: ClaseDisponible[] = [];
-  gimnasios: { id: number; nombre: string }[] = [];
 
   idEditar: number | null = null;
 
@@ -52,15 +47,6 @@ export class ContenidoAdminComponent implements OnInit {
     { id: 'Peso normal', icono: '⚖️', desc: 'Mantenimiento, recomposición corporal y energía' },
     { id: 'Sobrepeso', icono: '🥗', desc: 'Déficit calórico moderado con preservación muscular' },
     { id: 'Obesidad', icono: '💚', desc: 'Salud metabólica, saciedad y control glucémico' },
-  ];
-
-  tiposClaseCards: { id: ClaseDisponible['tipoClase']; icono: string }[] = [
-    { id: 'CrossFit', icono: '🔥' },
-    { id: 'Spinning', icono: '🚴' },
-    { id: 'Yoga', icono: '🧘‍♀️' },
-    { id: 'Funcional', icono: '⚡' },
-    { id: 'Boxeo', icono: '🥊' },
-    { id: 'Pilates', icono: '🤸‍♀️' },
   ];
 
   ejerciciosSugeridos: string[] = [
@@ -92,22 +78,11 @@ export class ContenidoAdminComponent implements OnInit {
   nRecomendaciones = '';
   nEjemploComidas = '';
 
-  // Formulario de clases reservables
-  cGimnasioId: number | null = null;
-  cTipoClase: ClaseDisponible['tipoClase'] = 'CrossFit';
-  cInstructor = '';
-  cHora = 'Lun, Mié y Vie 6:00 am';
-  cCupos = 15;
-  cDuracion = '50 min';
-  cPrecio = 25000;
-
   mensaje = '';
   tipoMensaje: 'success' | 'error' | '' = '';
 
   constructor(
     private contenidoService: ContenidoService,
-    private clasesService: ClasesService,
-    private gimnasiosService: GimnasiosService,
     private authService: AuthService,
     private router: Router,
   ) {}
@@ -117,13 +92,7 @@ export class ContenidoAdminComponent implements OnInit {
     if (sesion?.nombre) {
       this.nombreUsuario = sesion.nombre.split(' ')[0];
     }
-    await this.gimnasiosService.cargar();
-    this.gimnasios = this.gimnasiosService.listar().map((g) => ({ id: g.id, nombre: g.nombre }));
-    if (this.gimnasios.length > 0 && this.cGimnasioId === null) {
-      this.cGimnasioId = this.gimnasios[0].id;
-    }
     await this.contenidoService.cargar();
-    await this.clasesService.cargar();
     this.cargar();
   }
 
@@ -131,16 +100,11 @@ export class ContenidoAdminComponent implements OnInit {
     this.rutinas = this.contenidoService.listarRutinas();
     this.guiasFisicas = this.contenidoService.listarGuiasFisicas();
     this.guiasNutricionales = this.contenidoService.listarGuiasNutricionales();
-    this.clases = this.clasesService.listar();
   }
 
   cambiarPestana(p: ModuloContenido): void {
     this.pestanaActiva = p;
     this.mensaje = '';
-  }
-
-  nombreGimnasio(id: number): string {
-    return this.gimnasios.find((g) => g.id === id)?.nombre ?? 'Sede The House Fit';
   }
 
   // --- NAVEGACIÓN DEL ASISTENTE EN PANTALLA COMPLETA ---
@@ -183,20 +147,6 @@ export class ContenidoAdminComponent implements OnInit {
     this.nTitulo = g.titulo;
     this.nRecomendaciones = g.recomendaciones;
     this.nEjemploComidas = g.ejemploComidas || '';
-    this.pantallaActual = 'paso1';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  editarClase(c: ClaseDisponible): void {
-    this.pestanaActiva = 'clases';
-    this.idEditar = c.id;
-    this.cGimnasioId = c.gimnasioId;
-    this.cTipoClase = c.tipoClase;
-    this.cInstructor = c.instructor;
-    this.cHora = c.hora;
-    this.cCupos = c.cupos;
-    this.cDuracion = c.duracion;
-    this.cPrecio = c.precio;
     this.pantallaActual = 'paso1';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -248,22 +198,13 @@ export class ContenidoAdminComponent implements OnInit {
     }
   }
 
-  ajustarCuposClase(delta: number): void {
-    const nuevo = (Number(this.cCupos) || 1) + delta;
-    if (nuevo >= 1 && nuevo <= 100) {
-      this.cCupos = nuevo;
-    }
-  }
-
   guardarActual(): void {
     if (this.pestanaActiva === 'rutinas') {
       this.guardarRutina();
     } else if (this.pestanaActiva === 'guias') {
       this.guardarGuiaFisica();
-    } else if (this.pestanaActiva === 'nutricion') {
-      this.guardarGuiaNutricional();
     } else {
-      this.guardarClase();
+      this.guardarGuiaNutricional();
     }
   }
 
@@ -374,37 +315,6 @@ export class ContenidoAdminComponent implements OnInit {
     this.cargar();
   }
 
-  guardarClase(): void {
-    const gymId = this.cGimnasioId ?? (this.gimnasios[0]?.id || 1);
-    const payload = {
-      gimnasioId: gymId,
-      tipoClase: this.cTipoClase,
-      instructor: this.cInstructor.trim() || 'Coach Oficial The House Fit',
-      hora: this.cHora.trim() || 'Lun a Vie 6:00 am',
-      cupos: Number(this.cCupos) || 15,
-      duracion: this.cDuracion.trim() || '50 min',
-      precio: Number(this.cPrecio) || 20000,
-    };
-
-    if (this.idEditar !== null) {
-      this.clasesService.actualizar(this.idEditar, payload);
-      this.mensaje = `Clase de ${payload.tipoClase} actualizada correctamente.`;
-    } else {
-      this.clasesService.crear(payload);
-      this.mensaje = `Clase de ${payload.tipoClase} programada exitosamente.`;
-    }
-    this.tipoMensaje = 'success';
-    this.cargar();
-    this.limpiarFormularios();
-    this.pantallaActual = 'hub';
-  }
-
-  eliminarClase(id: number): void {
-    if (!confirm('¿Eliminar esta clase programada?')) return;
-    this.clasesService.eliminar(id);
-    this.cargar();
-  }
-
   limpiarFormularios(): void {
     this.idEditar = null;
     this.rNombre = '';
@@ -422,14 +332,6 @@ export class ContenidoAdminComponent implements OnInit {
     this.nTitulo = '';
     this.nRecomendaciones = '';
     this.nEjemploComidas = '';
-
-    this.cGimnasioId = this.gimnasios.length > 0 ? this.gimnasios[0].id : 1;
-    this.cTipoClase = 'CrossFit';
-    this.cInstructor = '';
-    this.cHora = 'Lun, Mié y Vie 6:00 am';
-    this.cCupos = 15;
-    this.cDuracion = '50 min';
-    this.cPrecio = 25000;
   }
 
   salirAlPanel(): void {

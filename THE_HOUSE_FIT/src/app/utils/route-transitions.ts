@@ -16,9 +16,9 @@ const PUBLIC_ROUTE_ORDER: Record<string, number> = {
 
 const MI_ESPACIO_ORDER: Record<string, number> = {
   entrenamiento: 0,
-  'reservar-clase': 1,
-  resenas: 2,
-  pagos: 3,
+  resenas: 1,
+  pagos: 2,
+  tienda: 3,
 };
 
 const PANEL_ORDER: Record<string, number> = {

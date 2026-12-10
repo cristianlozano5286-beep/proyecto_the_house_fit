@@ -15,18 +15,22 @@ type BlogController struct {
 	beego.Controller
 }
 
-// GET /api/v1/resenas?gimnasioId=1
+// GET /api/v1/resenas?gimnasioId=1&usuarioId=3
 func (c *BlogController) ListarResenas() {
 	var resenas []models.Resena
 	if !listarColeccion(&c.Controller, "resenas", &resenas) {
 		return
 	}
 
-	gimnasioId := c.GetString("gimnasioId")
+	gimnasioId := strings.TrimSpace(c.GetString("gimnasioId"))
+	usuarioId := strings.TrimSpace(c.GetString("usuarioId"))
 
 	resultado := []models.Resena{}
 	for _, r := range resenas {
 		if gimnasioId != "" && strconv.Itoa(r.GimnasioId) != gimnasioId {
+			continue
+		}
+		if usuarioId != "" && strconv.Itoa(r.UsuarioId) != usuarioId {
 			continue
 		}
 		resultado = append(resultado, r)
@@ -66,7 +70,7 @@ func (c *BlogController) Promedio() {
 
 // POST /api/v1/resenas
 func (c *BlogController) CrearResena() {
-	sesion, valido := exigirRol(&c.Controller, "Administrador", "Creador gym")
+	sesion, valido := exigirSesion(&c.Controller)
 	if !valido {
 		return
 	}
@@ -77,7 +81,10 @@ func (c *BlogController) CrearResena() {
 		return
 	}
 
-	if resena.GimnasioId == 0 || strings.TrimSpace(resena.Titulo) == "" || strings.TrimSpace(resena.Cuerpo) == "" {
+	resena.Titulo = strings.TrimSpace(resena.Titulo)
+	resena.Cuerpo = strings.TrimSpace(resena.Cuerpo)
+
+	if resena.GimnasioId <= 0 || resena.Titulo == "" || resena.Cuerpo == "" {
 		responderError(&c.Controller, 400, "El gimnasio, el título y el comentario son obligatorios.")
 		return
 	}
@@ -87,16 +94,26 @@ func (c *BlogController) CrearResena() {
 		return
 	}
 
+	// Validar que el gimnasio reseñado existe en PostgreSQL
+	var gimnasio models.Gimnasio
+	if err := services.NuevoServicioCrud().Obtener("gimnasios", strconv.Itoa(resena.GimnasioId), &gimnasio); err != nil {
+		errorCrud(&c.Controller, err)
+		return
+	}
+
 	if sesion.Rol == "Creador gym" {
 		if _, ok := verificarAccesoGimnasio(&c.Controller, sesion, resena.GimnasioId); !ok {
 			return
 		}
 	}
 
-	// el autor y la fecha los pone el MID, no el cliente
+	// el autor, usuarioId y la fecha los pone el MID, no el cliente
+	uid, _ := strconv.Atoi(sesion.ID)
+	resena.Id = 0
+	resena.UsuarioId = uid
 	resena.Usuario = sesion.Nombre
 	resena.Fecha = hoy()
-	if resena.Imagen == "" {
+	if strings.TrimSpace(resena.Imagen) == "" {
 		resena.Imagen = "⭐"
 	}
 
@@ -105,7 +122,7 @@ func (c *BlogController) CrearResena() {
 
 // DELETE /api/v1/resenas/:id
 func (c *BlogController) BorrarResena() {
-	sesion, valido := exigirRol(&c.Controller, "Administrador", "Creador gym")
+	sesion, valido := exigirSesion(&c.Controller)
 	if !valido {
 		return
 	}
@@ -115,18 +132,29 @@ func (c *BlogController) BorrarResena() {
 		return
 	}
 
-	if sesion.Rol == "Creador gym" {
-		var actual models.Resena
-		if err := services.NuevoServicioCrud().Obtener("resenas", id, &actual); err != nil {
-			errorCrud(&c.Controller, err)
-			return
-		}
-		if _, ok := verificarAccesoGimnasio(&c.Controller, sesion, actual.GimnasioId); !ok {
+	crud := services.NuevoServicioCrud()
+	var actual models.Resena
+	if err := crud.Obtener("resenas", id, &actual); err != nil {
+		errorCrud(&c.Controller, err)
+		return
+	}
+
+	uid, _ := strconv.Atoi(sesion.ID)
+	esAdmin := sesion.Rol == "Administrador"
+	esAutor := actual.UsuarioId > 0 && actual.UsuarioId == uid
+
+	if !esAdmin && !esAutor {
+		if sesion.Rol == "Creador gym" {
+			if _, ok := verificarAccesoGimnasio(&c.Controller, sesion, actual.GimnasioId); !ok {
+				return
+			}
+		} else {
+			responderError(&c.Controller, 403, "Solo el autor de la reseña, el propietario del gimnasio o un administrador puede eliminarla.")
 			return
 		}
 	}
 
-	if err := services.NuevoServicioCrud().Borrar("resenas", id); err != nil {
+	if err := crud.Borrar("resenas", id); err != nil {
 		errorCrud(&c.Controller, err)
 		return
 	}

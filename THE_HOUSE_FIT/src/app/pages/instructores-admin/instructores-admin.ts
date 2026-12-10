@@ -18,7 +18,7 @@ type PantallaInstructor = 'hub' | 'paso1' | 'paso2' | 'paso3';
 })
 export class InstructoresAdminComponent implements OnInit {
   pantallaActual: PantallaInstructor = 'hub';
-  nombreUsuario = 'Daniel';
+  nombreUsuario = 'Usuario';
 
   instructores: Instructor[] = [];
   gimnasios: { id: number; nombre: string; ciudad?: string }[] = [];

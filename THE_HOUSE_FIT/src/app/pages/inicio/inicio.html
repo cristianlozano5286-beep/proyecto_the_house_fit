@@ -319,7 +319,7 @@
             </p>
 
             <div class="card-amenities-row">
-              @for (srv of gym.servicios.slice(0, 3); track srv) {
+              @for (srv of gym.servicios.slice(0, 3); track $index) {
                 <span class="card-amenity-tag">{{ srv }}</span>
               }
             </div>

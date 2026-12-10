@@ -68,8 +68,8 @@ export class EntrenamientoComponent implements OnInit {
   guiaSeleccionada: GuiaFisica | null = null;
 
   // Calculadora de IMC integrada (HU30) con variables fisiológicas y Mifflin-St Jeor
-  peso: number | null = 55;
-  estatura: number | null = 1.74;
+  peso: number | null = null;
+  estatura: number | null = null;
   edad: number | null = 22;
   sexoBiologico: 'masculino' | 'femenino' = 'masculino';
   nivelActividad: 'sedentario' | 'ligero' | 'moderado' | 'intenso' = 'moderado';
@@ -78,7 +78,6 @@ export class EntrenamientoComponent implements OnInit {
   cinturaCm: number | null = null;
   preferenciaAlimentaria: 'sin_restricciones' | 'alta_proteina' | 'vegetariana' | 'sin_lactosa' =
     'sin_restricciones';
-
   imc: number | null = null;
   categoriaIMC = '';
   tmbBase = 0;

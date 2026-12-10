@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { BlogService } from '../../services/blog';
 import { GimnasiosService } from '../../services/gimnasios';
 import { AuthService } from '../../services/auth';
+import { mensajeDeError } from '../../services/api';
 import { Noticia as NoticiaApi, Resena as ResenaApi } from '../../models/blog.models';
 
 interface Comentario {
@@ -39,7 +40,7 @@ interface Resena {
   calificacion: number; // 1 a 5
   texto: string;
   fecha: string;
-}   
+}
 
 @Component({
   selector: 'app-blog-publico',
@@ -50,6 +51,9 @@ interface Resena {
 })
 export class BlogPublicoComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
+  private readonly blogService = inject(BlogService);
+  private readonly gimnasiosService = inject(GimnasiosService);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly router = inject(Router);
 
   // ===== NOTICIAS — toda la información vive acá, el HTML solo la muestra =====
@@ -172,71 +176,15 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
     }
   ];
 
-  // ===== RESEÑAS =====
-  resenas: Resena[] = [
-    {
-      id: 1,
-      gimnasio: 'PowerZone Yopal',
-      autor: 'Carlos Herrera',
-      avatar: '👨',
-      calificacion: 5,
-      texto: 'Excelente gimnasio, máquinas de última generación y el personal siempre dispuesto a ayudar. La zona de pesas libres es amplia y nunca hay que esperar mucho tiempo.',
-      fecha: '2026-08-05'
-    },
-    {
-      id: 2,
-      gimnasio: 'Vital Fitness Club',
-      autor: 'Daniela Ortiz',
-      avatar: '👩',
-      calificacion: 5,
-      texto: 'Las clases de spinning son lo mejor de Yopal. El instructor motiva muchísimo y la música está siempre a tono. Totalmente recomendado.',
-      fecha: '2026-08-03'
-    },
-    {
-      id: 3,
-      gimnasio: 'Iron Temple Gym',
-      autor: 'Felipe Santos',
-      avatar: '👨',
-      calificacion: 4,
-      texto: 'Muy buen ambiente para quienes hacen powerlifting en serio. Les falta un poco más de espacio en horas pico, pero el equipo y los entrenadores son de primera.',
-      fecha: '2026-07-29'
-    },
-    {
-      id: 4,
-      gimnasio: 'PowerZone Yopal',
-      autor: 'Marcela Rincón',
-      avatar: '👩',
-      calificacion: 5,
-      texto: 'Llevo 6 meses entrenando aquí y la verdad los resultados se notan. La asesoría nutricional que ofrecen ahora es un plus enorme.',
-      fecha: '2026-07-22'
-    },
-    {
-      id: 5,
-      gimnasio: 'Vital Fitness Club',
-      autor: 'Santiago Molina',
-      avatar: '👨',
-      calificacion: 4,
-      texto: 'Instalaciones limpias y bien mantenidas. El nuevo horario nocturno me salvó la rutina porque salgo tarde del trabajo.',
-      fecha: '2026-07-10'
-    },
-    {
-      id: 6,
-      gimnasio: 'Iron Temple Gym',
-      autor: 'Paula Jiménez',
-      avatar: '👩',
-      calificacion: 5,
-      texto: 'El torneo interno de powerlifting fue una experiencia increíble. Se nota que el gimnasio invierte en su comunidad, no solo en máquinas.',
-      fecha: '2026-06-18'
-    }
-  ];
-
-  gimnasiosDisponibles: string[] = ['PowerZone Yopal', 'Vital Fitness Club', 'Iron Temple Gym'];
+  // ===== RESEÑAS (100% reales desde PostgreSQL) =====
+  resenas: Resena[] = [];
+  gimnasiosCatalogo: { id: number; nombre: string }[] = [];
+  gimnasiosDisponibles: string[] = [];
 
   // ===== ESTADO =====
   vistaActual: 'noticias' | 'resenas' = 'noticias';
   noticiaSeleccionada: Noticia | null = null;
 
-  nuevoComentarioNombre: string = '';
   nuevoComentarioTexto: string = '';
 
   mostrarFormularioResena: boolean = false;
@@ -403,7 +351,6 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
       return;
     }
     this.noticiaSeleccionada = noticia;
-    this.nuevoComentarioNombre = '';
     this.nuevoComentarioTexto = '';
     this.progresoLectura = 0;
     document.body.style.overflow = 'hidden';
@@ -421,12 +368,6 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
     else if (this.mostrarFormularioResena) this.cerrarFormularioResena();
   }
 
-  constructor(
-    private blogService: BlogService,
-    private gimnasiosService: GimnasiosService,
-    private cdr: ChangeDetectorRef,
-  ) {}
-
   get esAdministrador(): boolean {
     return this.authService.obtenerRol() === 'Administrador';
   }
@@ -437,6 +378,10 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
 
   get esAdmin(): boolean {
     return this.esAdministrador || this.esCreadorGym;
+  }
+
+  get puedePublicarResena(): boolean {
+    return this.authService.estaAutenticado();
   }
 
   gimnasiosLista: { id: number; nombre: string }[] = [];
@@ -629,19 +574,17 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
   }
 
   private mapearResenaApi(r: ResenaApi): Resena {
-    const gym = this.gimnasiosLista.find(g => g.id === r.gimnasioId)?.nombre || 'Sede The House Fit';
+    const gym = this.gimnasiosLista.find(g => Number(g.id) === Number(r.gimnasioId))?.nombre || 'Sede The House Fit';
     return {
       id: r.id,
       gimnasioId: r.gimnasioId,
       gimnasio: gym,
-      titulo: r.titulo,
-      autor: r.usuario || 'Administración The House Fit',
+      titulo: r.titulo || '',
+      autor: r.usuario || 'Atleta verificado',
       avatar: r.imagen || '⭐',
       calificacion: Number(r.puntuacion) || 5,
-      texto: r.titulo && !r.cuerpo.toLowerCase().startsWith(r.titulo.toLowerCase())
-        ? `${r.titulo} — ${r.cuerpo}`
-        : r.cuerpo,
-      fecha: r.fecha || new Date().toISOString().slice(0, 10),
+      texto: r.cuerpo || '',
+      fecha: (r.fecha || new Date().toISOString().slice(0, 10)).slice(0, 10),
     };
   }
 
@@ -675,13 +618,14 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
 
   async ngOnInit(): Promise<void> {
     try {
-      await Promise.all([
+      await Promise.allSettled([
         this.gimnasiosService.cargar(),
         this.blogService.cargar(),
       ]);
       const todosGyms = this.gimnasiosService.listar();
       const sesion = this.authService.obtenerUsuario();
       this.gimnasiosLista = todosGyms.map(g => ({ id: g.id, nombre: g.nombre }));
+      this.gimnasiosCatalogo = [...this.gimnasiosLista];
       if (this.esCreadorGym && sesion?.id) {
         const propios = todosGyms.filter(g => g.propietarioId === sesion.id);
         this.gimnasiosPropiosIds = new Set(propios.map(g => g.id));
@@ -695,7 +639,6 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
     } catch {
       // Mantiene datos locales si falla la conexión
     }
-
     const meta = {
       noticias: this.totalNoticias,
       resenas: this.totalResenas,
@@ -703,7 +646,7 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
       comentarios: this.totalComentarios,
     };
     const inicio = performance.now();
-    const duracion = 1000;
+    const duracion = 800;
     const paso = (t: number) => {
       const p = Math.min(1, (t - inicio) / duracion);
       const e = 1 - Math.pow(1 - p, 3); // ease-out
@@ -871,7 +814,7 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
   }
 
   likesResena(id: number): number {
-    return ((id * 5 + 3) % 14) + 4 + (this.resenaLikes.has(id) ? 1 : 0);
+    return this.resenaLikes.has(id) ? 1 : 0;
   }
 
   toggleLikeResena(id: number): void {
@@ -895,18 +838,23 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
   }
 
   abrirFormularioResena(): void {
-    if (!this.esAdmin) return;
+    if (!this.puedePublicarResena) return;
     if (this.gimnasiosParaForm.length === 0) {
       this.tipoMensajeResena = 'error';
-      this.mensajeResena = 'Publica primero un gimnasio para crear reseñas de tu sede.';
+      this.mensajeResena = this.esCreadorGym
+        ? 'Publica primero un gimnasio para crear reseñas de tu sede.'
+        : 'No hay gimnasios disponibles para reseñar en este momento.';
       this.cdr.markForCheck();
       return;
     }
     this.limpiarMensajeResena();
     this.mostrarFormularioResena = true;
     this.hoverEstrella = 0;
+    const gymFiltro = this.filtroGymResena !== 'TODOS'
+      ? this.gimnasiosParaForm.find((g) => g.nombre === this.filtroGymResena)
+      : this.gimnasiosParaForm[0];
     this.nuevaResena = {
-      gimnasioId: this.gimnasiosParaForm[0].id,
+      gimnasioId: gymFiltro?.id ?? this.gimnasiosParaForm[0].id,
       titulo: '',
       calificacion: 0,
       texto: ''
@@ -931,7 +879,7 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
   }
 
   async enviarResena(): Promise<void> {
-    if (!this.esAdmin || !this.resenaValida || this.guardandoResena || this.nuevaResena.gimnasioId === null) return;
+    if (!this.puedePublicarResena || !this.resenaValida || this.guardandoResena || this.nuevaResena.gimnasioId === null) return;
 
     this.guardandoResena = true;
     this.mensajeResena = '';
@@ -941,7 +889,7 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
     try {
       await this.blogService.agregarResena({
         gimnasioId: this.nuevaResena.gimnasioId,
-        usuario: this.authService.obtenerNombre() || 'Administración The House Fit',
+        usuario: this.authService.obtenerNombre() || 'Atleta The House Fit',
         titulo: this.nuevaResena.titulo.trim(),
         cuerpo: this.nuevaResena.texto.trim(),
         imagen: '⭐',
@@ -951,9 +899,9 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
       this.tipoMensajeResena = 'success';
       this.mensajeResena = 'Reseña publicada correctamente.';
       this.mostrarFormularioResena = false;
-    } catch (err: any) {
+    } catch (error) {
       this.tipoMensajeResena = 'error';
-      this.mensajeResena = err?.message || 'No se pudo publicar la reseña. Intenta de nuevo.';
+      this.mensajeResena = mensajeDeError(error);
     } finally {
       this.guardandoResena = false;
       this.cdr.markForCheck();
@@ -961,6 +909,18 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
   }
 
   // ===== UTILIDADES =====
+  trackById(_index: number, item: { id: number }): number {
+    return item.id;
+  }
+
+  trackByIndex(index: number): number {
+    return index;
+  }
+
+  trackByEstrella(_index: number, item: { estrellas: number }): number {
+    return item.estrellas;
+  }
+
   formatearFecha(fecha: string): string {
     const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
     const [anio, mes, dia] = fecha.split('-').map(Number);

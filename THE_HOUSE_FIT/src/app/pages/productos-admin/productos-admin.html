@@ -121,7 +121,7 @@
           </div>
 
           <div class="hub-filter-pills">
-            @for (cat of ['Todas', 'Suplemento', 'Implemento', 'Ropa deportiva']; track cat) {
+            @for (cat of categoriasFiltro; track cat) {
               <button
                 type="button"
                 class="filter-pill-btn"
@@ -137,7 +137,14 @@
           @for (p of productosFiltrados; track p.id) {
             <div class="draft-card" (click)="iniciarEdicion(p)" role="button" tabindex="0">
               <div class="draft-icon-box">
-                <span>{{ p.imagen || '🛒' }}</span>
+                @if (esRutaImagen(p.imagen)) {
+                  <img
+                    [src]="p.imagen"
+                    [alt]="p.nombre"
+                    style="width: 100%; height: 100%; object-fit: cover; border-radius: 10px;" />
+                } @else {
+                  <span>{{ p.imagen || '🛒' }}</span>
+                }
               </div>
               <div class="draft-info">
                 <div class="draft-title-row">
@@ -151,16 +158,20 @@
                 </p>
               </div>
               <div class="draft-actions">
-                <button type="button" class="btn-card-edit" (click)="$event.stopPropagation(); iniciarEdicion(p)">
-                  ✏️ Editar
-                </button>
-                <button
-                  type="button"
-                  class="btn-card-delete"
-                  (click)="$event.stopPropagation(); eliminar(p)"
-                  title="Eliminar producto">
-                  🗑️
-                </button>
+                @if (puedeGestionarProducto(p)) {
+                  <button type="button" class="btn-card-edit" (click)="$event.stopPropagation(); iniciarEdicion(p)">
+                    ✏️ Editar
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-card-delete"
+                    (click)="$event.stopPropagation(); eliminar(p)"
+                    title="Eliminar producto">
+                    🗑️
+                  </button>
+                } @else {
+                  <span class="draft-badge">Catálogo oficial</span>
+                }
               </div>
             </div>
           }

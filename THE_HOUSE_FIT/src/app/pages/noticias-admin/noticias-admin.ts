@@ -18,7 +18,7 @@ type PantallaNoticia = 'hub' | 'paso1' | 'paso2' | 'paso3';
 })
 export class NoticiasAdminComponent implements OnInit {
   pantallaActual: PantallaNoticia = 'hub';
-  nombreUsuario = 'Daniel';
+  nombreUsuario = 'Usuario';
 
   noticias: Noticia[] = [];
   gimnasios: { id: number; nombre: string; ciudad?: string }[] = [];

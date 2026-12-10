@@ -11,7 +11,7 @@ Copia conf/app.conf.example a conf/app.conf si aún no tienes configuración loc
 - Aplica la migración 05_permisos_y_reservas.sql antes de iniciar esta versión del MID. Arranca PostgreSQL y el CRUD antes de ejecutar go run . en esta carpeta.
 
 ## Carpetas
-- `controllers`: una función por ruta (`auth.go`, `gimnasios.go`, `clases.go`...). `base.go` tiene las funciones que se repiten.
+- `controllers`: una función por ruta (`auth.go`, `gimnasios.go`, `productos.go`...). `base.go` tiene las funciones que se repiten.
 - `models`: los datos, con los mismos nombres que usa el cliente.
 - `services`: hablar con el CRUD (`crud_service.go`), el token (`jwt_service.go`) y Gmail (`gmail_service.go`).
 - `routers`: las rutas.
@@ -37,10 +37,6 @@ Sin sesión = público.
 | GET /favoritos, POST /gimnasios/:id/favorito | con sesión | Mis favoritos / agregar o quitar |
 | GET /instructores, /productos | público | Listas |
 | POST, PUT, DELETE /instructores, /productos | Administrador | Crear, editar, borrar |
-| GET /clases | público | Filtros `?gimnasioId=` y `?tipoClase=` |
-| POST, DELETE /clases | Administrador, Entrenador | Crear y borrar clases |
-| POST /clases/:id/reservar | con sesión | Reserva con `{fecha, personas}`; revisa los cupos del día |
-| GET /reservas, PUT /reservas/:id/cancelar | con sesión | Mis reservas / cancelar una mía |
 | GET /resenas, /resenas/promedio/:gimnasioId | público | Reseñas y promedio |
 | POST /resenas | con sesión | El autor y la fecha los pone el MID |
 | DELETE /resenas/:id | Administrador | Borrar |

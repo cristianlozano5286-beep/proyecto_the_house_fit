@@ -48,18 +48,33 @@ const PRODUCTOS_INICIALES: Producto[] = [
 @Injectable({ providedIn: 'root' })
 export class ProductosService {
   private productos: Producto[] = [...PRODUCTOS_INICIALES];
+  private cargaEnCurso: Promise<void> | null = null;
+  private ultimaCargaMs = 0;
+  private readonly CACHE_TTL_MS = 15000;
 
   constructor(private api: ApiService) {}
 
-  async cargar(): Promise<void> {
-    try {
-      const lista = await this.api.obtener<Producto[]>('/productos');
-      if (lista && lista.length > 0) {
-        reemplazarLista(this.productos, lista);
-      }
-    } catch {
-      // Mantiene los productos iniciales si no responde el backend
+  async cargar(forzar = false): Promise<void> {
+    if (!forzar && this.ultimaCargaMs > 0 && Date.now() - this.ultimaCargaMs < this.CACHE_TTL_MS) {
+      return;
     }
+    if (this.cargaEnCurso) {
+      return this.cargaEnCurso;
+    }
+    this.cargaEnCurso = (async () => {
+      try {
+        const lista = await this.api.obtener<Producto[]>('/productos');
+        if (lista && lista.length > 0) {
+          reemplazarLista(this.productos, lista);
+          this.ultimaCargaMs = Date.now();
+        }
+      } catch {
+        // Mantiene los productos iniciales si no responde el backend
+      } finally {
+        this.cargaEnCurso = null;
+      }
+    })();
+    return this.cargaEnCurso;
   }
 
   listar(): Producto[] {

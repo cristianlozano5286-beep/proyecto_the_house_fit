@@ -87,6 +87,8 @@
   background: var(--color-primary);
   color: #ffffff;
   letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* ── BANNER DE DESCARGA DIRECTA APK AL INICIO DE LA WEB ── */
@@ -1244,6 +1246,25 @@
 }
 
 @media (max-width: 600px) {
+  .home-hero-header {
+    padding-top: 8px;
+  }
+  .home-brand-pill {
+    width: 100%;
+    padding: 8px 12px;
+    gap: 8px;
+    border-radius: 14px;
+    font-size: 10.5px;
+    line-height: 1.3;
+    letter-spacing: 0.05em;
+  }
+  .home-brand-pill .badge-brand-icon,
+  .home-brand-pill .beacon-pulse {
+    flex-shrink: 0;
+  }
+  .home-brand-pill .badge-count {
+    margin-inline-start: auto;
+  }
   .shelf-horizontal-track {
     grid-auto-columns: 86%;
   }

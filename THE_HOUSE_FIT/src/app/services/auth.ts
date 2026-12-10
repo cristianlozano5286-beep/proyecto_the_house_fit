@@ -110,12 +110,38 @@ export class AuthService {
     reemplazarLista(this.usuariosSistema, []);
   }
 
+  tokenExpirado(token: string): boolean {
+    const partes = token.split('.');
+    if (partes.length !== 3) {
+      return false;
+    }
+    try {
+      const base64 = partes[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+      const payload = JSON.parse(atob(padded)) as { exp?: unknown };
+      if (typeof payload.exp === 'number') {
+        return Date.now() >= payload.exp * 1000;
+      }
+      return false;
+    } catch {
+      return true;
+    }
+  }
+
   estaAutenticado(): boolean {
-    return (
-      localStorage.getItem('usuarioLogueado') === 'true' &&
-      Boolean(localStorage.getItem(this.STORAGE_TOKEN)) &&
-      Boolean(localStorage.getItem(this.STORAGE_KEY))
-    );
+    if (localStorage.getItem('usuarioLogueado') !== 'true') {
+      return false;
+    }
+    const token = localStorage.getItem(this.STORAGE_TOKEN);
+    const usuario = this.obtenerUsuario();
+    if (!token || !usuario) {
+      return false;
+    }
+    if (this.tokenExpirado(token)) {
+      this.cerrarSesion();
+      return false;
+    }
+    return true;
   }
 
   obtenerToken(): string {

@@ -2030,3 +2030,9 @@
     max-width: 100vw;
   }
 }
+
+.st-sort-select option,
+.st-field select option {
+  background: var(--st-surface-2);
+  color: var(--st-text);
+}

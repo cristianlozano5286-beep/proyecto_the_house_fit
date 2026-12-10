@@ -31,9 +31,9 @@ export class CalculadoraImcComponent implements OnInit {
   private readonly authService = inject(AuthService);
 
   genero: 'masculino' | 'femenino' = 'masculino';
-  edad: number | null = 26;
-  peso: number | null = 72;
-  estatura: number | null = 1.75;
+  edad: number | null = null;
+  peso: number | null = null;
+  estatura: number | null = null;
   nivelActividad: 'sedentario' | 'ligero' | 'moderado' | 'intenso' = 'moderado';
   objetivoPrincipal: ObjetivoPrincipal = 'mantenimiento';
 
@@ -331,6 +331,10 @@ export class CalculadoraImcComponent implements OnInit {
       enfoqueEntrenamiento:
         'Entrenamiento de fuerza e hipertrofia estructurada 4–5 días/semana con sobrecarga progresiva.',
     };
+  }
+
+  trackByComida(_index: number, comida: ComidaEjemplo): string {
+    return comida.momento;
   }
 
   reiniciar(): void {

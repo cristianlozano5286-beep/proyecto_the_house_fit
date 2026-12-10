@@ -661,7 +661,7 @@
                 </button>
                 @if (seccionAbierta === 'destacados') {
                   <ul class="st-acc-list">
-                    @for (item of det.destacados; track item) {
+                    @for (item of det.destacados; track $index) {
                       <li>{{ item }}</li>
                     }
                   </ul>

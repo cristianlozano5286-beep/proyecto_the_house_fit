@@ -13,6 +13,7 @@ import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ContenidoService } from '../../services/contenido';
+import { AuthService } from '../../services/auth';
 import { Rutina } from '../../models/contenido.models';
 
 export interface InfoEjercicio {
@@ -297,6 +298,7 @@ const VIDEOS_EJERCICIO: Record<string, string> = {
 export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly contenidoService = inject(ContenidoService);
+  private readonly authService = inject(AuthService);
   private readonly sanitizer = inject(DomSanitizer);
 
   @ViewChild('sessionProgressRing') sessionProgressRingRef?: ElementRef<HTMLProgressElement>;
@@ -718,7 +720,8 @@ export class DetalleRutinasComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   private claveStorage(): string {
-    return `thehousefit_rutina_sesion_${this.rutina?.id || 0}`;
+    const correo = this.authService.obtenerCorreo().trim().toLowerCase() || 'anon';
+    return `thehousefit_rutina_sesion_${correo}_${this.rutina?.id || 0}`;
   }
 
   private guardarProgresoLocal(): void {

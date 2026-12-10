@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
+	"strings"
+	"time"
 
 	_ "github.com/lib/pq"
 
@@ -13,22 +15,33 @@ import (
 	_ "thehousefit_crud/routers"
 )
 
+func leerConfigBD(envKey, confKey, defecto string) string {
+	if val := strings.TrimSpace(os.Getenv(envKey)); val != "" {
+		return val
+	}
+	return beego.AppConfig.DefaultString(confKey, defecto)
+}
+
 func main() {
 	if beego.BConfig.Listen.HTTPAddr == "" {
 		beego.BConfig.Listen.HTTPAddr = "127.0.0.1"
 	}
-	conexion := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
-		beego.AppConfig.DefaultString("bd_host", "localhost"),
-		beego.AppConfig.DefaultString("bd_puerto", "5432"),
-		beego.AppConfig.DefaultString("bd_usuario", "postgres"),
-		beego.AppConfig.DefaultString("bd_clave", ""),
-		beego.AppConfig.DefaultString("bd_nombre", "db_thehousefit"))
+	conexion := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
+		leerConfigBD("THF_DB_HOST", "bd_host", "localhost"),
+		leerConfigBD("THF_DB_PORT", "bd_puerto", "5432"),
+		leerConfigBD("THF_DB_USER", "bd_usuario", "postgres"),
+		leerConfigBD("THF_DB_PASS", "bd_clave", ""),
+		leerConfigBD("THF_DB_NAME", "bd_nombre", "db_thehousefit"),
+		leerConfigBD("THF_DB_SSLMODE", "bd_sslmode", "disable"))
 
 	bd, err := sql.Open("postgres", conexion)
 	if err != nil {
 		fmt.Println("No se pudo abrir la base de datos:", err)
 		return
 	}
+	bd.SetMaxOpenConns(25)
+	bd.SetMaxIdleConns(10)
+	bd.SetConnMaxLifetime(5 * time.Minute)
 
 	// probamos la conexion antes de arrancar
 	err = bd.Ping()
@@ -40,6 +53,7 @@ func main() {
 
 	asegurarTablasMembresias(bd)
 	asegurarCatalogoTienda(bd)
+	asegurarMigracionesIncrementales(bd)
 
 	controllers.BD = bd
 
@@ -130,5 +144,35 @@ func asegurarCatalogoTienda(bd *sql.DB) {
 			fmt.Println("Catalogo de tienda sincronizado en PostgreSQL desde", ruta)
 		}
 		return
+	}
+}
+
+// asegurarMigracionesIncrementales aplica de forma idempotente las migraciones
+// 09 (rol Creador gym), 10 (usuario_id en resenas) y 11 (propietario_id en productos)
+// para que instalaciones existentes funcionen sin pasos manuales.
+func asegurarMigracionesIncrementales(bd *sql.DB) {
+	ddl := `
+BEGIN;
+ALTER TABLE usuarios DROP CONSTRAINT IF EXISTS usuarios_rol_check;
+ALTER TABLE usuarios
+    ADD CONSTRAINT usuarios_rol_check
+    CHECK (rol IN ('Administrador','Entrenador','Usuario','Creador gym'));
+
+DROP VIEW IF EXISTS crud_resenas;
+ALTER TABLE resenas
+    ADD COLUMN IF NOT EXISTS usuario_id INT REFERENCES usuarios(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_resenas_gimnasio_id ON resenas(gimnasio_id);
+CREATE INDEX IF NOT EXISTS idx_resenas_usuario_id ON resenas(usuario_id);
+CREATE OR REPLACE VIEW crud_resenas AS SELECT * FROM resenas;
+
+DROP VIEW IF EXISTS crud_productos;
+ALTER TABLE productos
+    ADD COLUMN IF NOT EXISTS propietario_id INT REFERENCES usuarios(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_productos_propietario_id ON productos(propietario_id);
+CREATE OR REPLACE VIEW crud_productos AS SELECT * FROM productos;
+COMMIT;
+`
+	if _, err := bd.Exec(ddl); err != nil {
+		fmt.Println("Aviso al aplicar migraciones incrementales:", err)
 	}
 }

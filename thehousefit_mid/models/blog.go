@@ -3,6 +3,7 @@ package models
 type Resena struct {
 	Id         int    `json:"id,omitempty"`
 	GimnasioId int    `json:"gimnasioId"`
+	UsuarioId  int    `json:"usuarioId,omitempty"`
 	Usuario    string `json:"usuario"`
 	Titulo     string `json:"titulo"`
 	Cuerpo     string `json:"cuerpo"`

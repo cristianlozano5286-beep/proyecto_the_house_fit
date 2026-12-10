@@ -38,6 +38,7 @@ type Instructor struct {
 
 type Producto struct {
 	Id               int             `json:"id,omitempty"`
+	PropietarioId    *int            `json:"propietarioId,omitempty"`
 	Slug             string          `json:"slug,omitempty"`
 	Nombre           string          `json:"nombre"`
 	Subtitulo        string          `json:"subtitulo,omitempty"`

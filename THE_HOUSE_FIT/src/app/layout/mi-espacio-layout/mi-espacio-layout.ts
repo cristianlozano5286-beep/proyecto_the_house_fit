@@ -6,7 +6,7 @@ import { AuthService } from '../../services/auth';
 import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle';
 
 interface SeccionUsuario {
-  id: 'perfil' | 'entrenamiento' | 'reservar-clase' | 'resenas' | 'noticias' | 'pagos' | 'tienda';
+  id: 'perfil' | 'entrenamiento' | 'resenas' | 'noticias' | 'pagos' | 'tienda';
   nombre: string;
   badge: string;
   descripcion: string;
@@ -16,7 +16,7 @@ interface SeccionUsuario {
 
 /**
  * Apartado dedicado en pantalla completa para las secciones del Usuario
- * (Mi entrenamiento, Reservar clase, Reseñas y Pagos).
+ * (Mi entrenamiento, Reseñas, Pagos y Tienda).
  * Replica la experiencia de los apartados dedicados del Creador gym:
  * cabecera propia, pestañas de navegación entre secciones y salida al panel.
  */
@@ -48,14 +48,6 @@ export class MiEspacioLayoutComponent implements OnInit, OnDestroy {
       badge: 'MI ENTRENAMIENTO',
       descripcion: 'Rutinas, guías físicas y tu plan nutricional personalizado',
       ruta: '/mi-espacio/entrenamiento',
-      roles: ['Usuario', 'Entrenador'],
-    },
-    {
-      id: 'reservar-clase',
-      nombre: 'Reservar clase',
-      badge: 'RESERVAS',
-      descripcion: 'Asegura tu cupo en las clases de los gimnasios afiliados',
-      ruta: '/mi-espacio/reservar-clase',
       roles: ['Usuario', 'Entrenador'],
     },
     {

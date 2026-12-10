@@ -150,6 +150,11 @@ export class GimnasiosService {
   private readonly META_STORAGE_KEY = 'thehousefit_gimnasios_meta_v1';
   private gimnasios: Gimnasio[] = GIMNASIOS_INICIALES.map((g) => this.enriquecerConMetadata(g));
   private favoritos: number[] = [];
+  private cargaEnCurso: Promise<void> | null = null;
+  private ultimaCargaMs = 0;
+  private cargaFavEnCurso: Promise<void> | null = null;
+  private ultimaCargaFavMs = 0;
+  private readonly CACHE_TTL_MS = 15000;
 
   constructor(private api: ApiService, private authService: AuthService) {}
 
@@ -266,22 +271,34 @@ export class GimnasiosService {
     };
   }
 
-  async cargar(): Promise<void> {
-    try {
-      const lista = await this.api.obtener<Gimnasio[]>('/gimnasios');
-      if (lista) {
-        const arreglados = lista.map((g) =>
-          this.enriquecerConMetadata({
-            ...g,
-            lat: g.lat ?? undefined,
-            lng: g.lng ?? undefined,
-          }),
-        );
-        reemplazarLista(this.gimnasios, arreglados);
-      }
-    } catch {
-      // Si el MID está apagado o falla la red, se mantienen los datos iniciales enriquecidos
+  async cargar(forzar = false): Promise<void> {
+    if (!forzar && this.ultimaCargaMs > 0 && Date.now() - this.ultimaCargaMs < this.CACHE_TTL_MS) {
+      return;
     }
+    if (this.cargaEnCurso) {
+      return this.cargaEnCurso;
+    }
+    this.cargaEnCurso = (async () => {
+      try {
+        const lista = await this.api.obtener<Gimnasio[]>('/gimnasios');
+        if (lista) {
+          const arreglados = lista.map((g) =>
+            this.enriquecerConMetadata({
+              ...g,
+              lat: g.lat ?? undefined,
+              lng: g.lng ?? undefined,
+            }),
+          );
+          reemplazarLista(this.gimnasios, arreglados);
+          this.ultimaCargaMs = Date.now();
+        }
+      } catch {
+        // Si el MID está apagado o falla la red, se mantienen los datos iniciales enriquecidos
+      } finally {
+        this.cargaEnCurso = null;
+      }
+    })();
+    return this.cargaEnCurso;
   }
 
   listar(): Gimnasio[] {
@@ -328,17 +345,30 @@ export class GimnasiosService {
   }
 
   // ----- Favoritos (con sincronización opcional al MID) -----
-  async cargarFavoritos(): Promise<void> {
-    try {
-      const lista = await this.api.obtener<Gimnasio[]>('/favoritos');
-      this.favoritos = lista.map((g) => g.id);
-    } catch {
-      // Ignorar si no hay sesión
+  async cargarFavoritos(forzar = false): Promise<void> {
+    if (!forzar && this.ultimaCargaFavMs > 0 && Date.now() - this.ultimaCargaFavMs < this.CACHE_TTL_MS) {
+      return;
     }
+    if (this.cargaFavEnCurso) {
+      return this.cargaFavEnCurso;
+    }
+    this.cargaFavEnCurso = (async () => {
+      try {
+        const lista = await this.api.obtener<Gimnasio[]>('/favoritos');
+        this.favoritos = lista.map((g) => g.id);
+        this.ultimaCargaFavMs = Date.now();
+      } catch {
+        // Ignorar si no hay sesión
+      } finally {
+        this.cargaFavEnCurso = null;
+      }
+    })();
+    return this.cargaFavEnCurso;
   }
 
   limpiarFavoritos(): void {
     this.favoritos = [];
+    this.ultimaCargaFavMs = 0;
   }
 
   esFavorito(id: number): boolean {

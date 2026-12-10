@@ -300,8 +300,12 @@ export class PublicNavComponent implements OnInit, AfterViewInit, OnDestroy {
   private sincronizarAlturaHeader(): void {
     if (typeof document !== 'undefined') {
       const expandidoActual = this.expandido;
-      // Mantenemos --public-nav-height constante en 152px para evitar reflujos de layout (CLS) al hacer scroll
-      document.documentElement.style.setProperty('--public-nav-height', '152px');
+      const esMovil = typeof window !== 'undefined' && window.innerWidth <= 768;
+      // Mantenemos --public-nav-height estable por breakpoint para evitar reflujos de layout (CLS) al hacer scroll
+      document.documentElement.style.setProperty(
+        '--public-nav-height',
+        esMovil ? '120px' : '152px'
+      );
       document.documentElement.classList.toggle('nav-is-scrolled', this.scrolled);
 
       const hostHeader = this.elRef?.nativeElement?.querySelector<HTMLElement>('header.airbnb-nav');
@@ -320,13 +324,25 @@ export class PublicNavComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    this.sincronizarAlturaHeader();
+    if (this.buscadorAbierto) {
+      this.actualizarGeometriaBuscador();
+    }
+  }
+
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
     const target = event.target as HTMLElement;
     if (!target.closest('.user-menu-pill-wrapper')) {
       this.cerrarMenu();
     }
-    if (!target.closest('.nav-search-container') && !target.closest('.compact-docked-pill')) {
+    if (
+      !target.closest('.nav-search-container') &&
+      !target.closest('.compact-docked-pill') &&
+      !target.closest('.mobile-search-trigger')
+    ) {
       if (this.buscadorAbierto) {
         this.cerrarBuscador();
       }
@@ -599,6 +615,31 @@ export class PublicNavComponent implements OnInit, AfterViewInit, OnDestroy {
 
   get hayFiltrosActivos(): boolean {
     return Boolean(this.textoBusqueda.trim() || this.ciudadFiltro || this.servicioFiltro || this.precioMaxFiltro !== null);
+  }
+
+  get cantidadFiltrosActivos(): number {
+    let total = 0;
+    if (this.ciudadFiltro || this.textoBusqueda.trim()) total += 1;
+    if (this.servicioFiltro) total += 1;
+    if (this.precioMaxFiltro !== null) total += 1;
+    return total;
+  }
+
+  get resumenBusquedaMovilTitulo(): string {
+    const partes = [
+      this.ciudadFiltro || this.textoBusqueda.trim(),
+      this.servicioFiltro,
+      this.precioMaxFiltro !== null ? this.etiquetaPrecio : '',
+    ].filter(Boolean);
+    return partes.length > 0 ? partes.join(' · ') : '¿Dónde quieres entrenar?';
+  }
+
+  get resumenBusquedaMovilSubtitulo(): string {
+    if (this.hayFiltrosActivos) {
+      const n = this.totalResultados;
+      return `${n} ${n === 1 ? 'gimnasio disponible' : 'gimnasios disponibles'} · Toca para ajustar`;
+    }
+    return 'Ciudad · Disciplina · Presupuesto';
   }
 
   get etiquetaDonde(): string {

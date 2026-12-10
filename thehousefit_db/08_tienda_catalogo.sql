@@ -37,8 +37,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_productos_slug ON productos(slug) WHERE sl
 
 CREATE OR REPLACE VIEW crud_productos AS SELECT * FROM productos;
 
--- Reemplazar los 4 productos de ejemplo iniciales por el catalogo completo de 29 articulos
-TRUNCATE TABLE productos RESTART IDENTITY;
+-- Insertar el catalogo completo de 29 articulos de forma idempotente (sin borrar productos existentes)
 
 INSERT INTO productos (
     slug, nombre, subtitulo, descripcion, categoria, precio, precio_antes, stock,
@@ -309,6 +308,7 @@ INSERT INTO productos (
  ARRAY['Camiseta Dry-Fit Performance','Maletín Duffel Pro 40 L','Botella Térmica 1 L','Ahorras $79.800'],
  '',
  '[{"k":"Incluye","v":"3 productos"},{"k":"Descuento","v":"19 % OFF"}]'::jsonb,
- 4.90, 289);
+ 4.90, 289)
+ON CONFLICT (slug) WHERE slug IS NOT NULL DO NOTHING;
 
 COMMIT;

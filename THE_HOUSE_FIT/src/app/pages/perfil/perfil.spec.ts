@@ -18,7 +18,7 @@ describe('PerfilComponent', () => {
             obtenerUsuario: () => ({
               id: 23,
               nombre: 'Daniel Suarez',
-              correo: 'pilodaniel4000@gmail.com',
+              correo: 'usuario.demo@example.com',
               rol: 'Usuario',
               fotoPerfil: '',
             }),
@@ -30,7 +30,7 @@ describe('PerfilComponent', () => {
                 usuario: {
                   id: 23,
                   nombre: 'Daniel Suarez',
-                  correo: 'pilodaniel4000@gmail.com',
+                  correo: 'usuario.demo@example.com',
                   rol: 'Usuario',
                   fotoPerfil: _cambios.fotoPerfil ?? '',
                 },

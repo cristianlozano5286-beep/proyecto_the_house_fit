@@ -45,7 +45,6 @@ export class HeaderComponent implements OnInit, OnDestroy {
     if (url.includes('/productos')) return 'Inventario Tienda';
     if (url.includes('/contenido')) return 'Contenido Fit';
     if (url.includes('/entrenamiento')) return 'Planes y Rutinas';
-    if (url.includes('/reservar-clase')) return 'Agenda de Clases';
     if (url.includes('/resenas')) return 'Reseñas';
     if (url.includes('/noticias')) return 'Noticias y Blog';
     if (url.includes('/pagos')) return 'Pagos y Facturación';

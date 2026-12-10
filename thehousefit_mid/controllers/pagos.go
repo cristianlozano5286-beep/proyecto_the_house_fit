@@ -155,10 +155,8 @@ func (c *PagosController) ConfirmarPasarela() {
 	if uid, err := strconv.Atoi(sesion.ID); err == nil && uid > 0 {
 		uidPtr = &uid
 	}
-	usuarioNombre := strings.TrimSpace(solicitud.Usuario)
-	if usuarioNombre == "" {
-		usuarioNombre = sesion.Nombre
-	}
+	// Siempre usar el nombre verificado de la sesión JWT (no el enviado por el cliente)
+	usuarioNombre := strings.TrimSpace(sesion.Nombre)
 	if usuarioNombre == "" {
 		usuarioNombre = "Atleta The House Fit"
 	}

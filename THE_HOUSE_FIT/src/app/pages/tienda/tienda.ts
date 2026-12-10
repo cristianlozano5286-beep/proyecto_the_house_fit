@@ -738,9 +738,14 @@ export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
     this.pasoBolsa = 'bolsa';
   }
 
+  private claveBolsa(): string {
+    const correo = this.authService.obtenerCorreo().trim().toLowerCase() || 'invitado';
+    return `${STORAGE_BOLSA}_${correo}`;
+  }
+
   private guardarBolsa(): void {
     try {
-      localStorage.setItem(STORAGE_BOLSA, JSON.stringify(this.bolsa));
+      localStorage.setItem(this.claveBolsa(), JSON.stringify(this.bolsa));
     } catch {
       /* almacenamiento no disponible */
     }
@@ -748,8 +753,11 @@ export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
 
   private restaurarBolsa(): void {
     try {
-      const crudo = localStorage.getItem(STORAGE_BOLSA);
-      if (!crudo) return;
+      const crudo = localStorage.getItem(this.claveBolsa());
+      if (!crudo) {
+        this.bolsa = [];
+        return;
+      }
       const items = JSON.parse(crudo) as ItemBolsa[];
       this.bolsa = Array.isArray(items)
         ? items.filter((i) => i && typeof i.slug === 'string' && i.cantidad > 0 && this.productos.some((p) => p.slug === i.slug && p.stock > 0))

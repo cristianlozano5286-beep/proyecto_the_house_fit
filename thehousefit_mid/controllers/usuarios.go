@@ -81,7 +81,7 @@ func (c *UsuariosController) Resumen() {
 		return
 	}
 
-	colecciones := []string{"usuarios", "gimnasios", "instructores", "productos", "clases", "reservas-clases", "resenas", "noticias"}
+	colecciones := []string{"usuarios", "gimnasios", "instructores", "productos", "resenas", "noticias"}
 
 	resumen := map[string]interface{}{}
 

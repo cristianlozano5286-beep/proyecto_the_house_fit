@@ -808,7 +808,7 @@ export class PublicarGimnasioComponent implements OnInit {
       } else {
         const creado = await this.gimnasiosService.crear(datosGym);
         sessionStorage.setItem('thehousefit_ultimo_gym_id', String(creado.id));
-        localStorage.removeItem('thehousefit_borrador_gym');
+        localStorage.removeItem(this.claveBorrador());
         this.borrador = null;
         sessionStorage.setItem('thehousefit_anuncio_creado', 'true');
         this.router.navigate(['/panel/dashboard']);
@@ -854,7 +854,7 @@ export class PublicarGimnasioComponent implements OnInit {
       const creado = await this.gimnasiosService.crear(nuevoGym);
       this.gimnasioPublicadoId = creado.id;
       this.pantallaActual = 'publicacion-exitosa';
-      localStorage.removeItem('thehousefit_borrador_gym');
+      localStorage.removeItem(this.claveBorrador());
       this.borrador = null;
     } catch (error) {
       this.errorPublicacion = mensajeDeError(error);
@@ -871,7 +871,7 @@ export class PublicarGimnasioComponent implements OnInit {
     this.imagenesZonas = {};
     this.fotos = [];
     this.tiposEspacioSeleccionados = ['comercial'];
-    localStorage.removeItem('thehousefit_borrador_gym');
+    localStorage.removeItem(this.claveBorrador());
     this.pantallaActual = 'describe-espacio';
     window.scrollTo({ top: 0, behavior: 'smooth' });
     this.cdr.markForCheck();
@@ -1681,12 +1681,17 @@ export class PublicarGimnasioComponent implements OnInit {
       pantallaGuardada: pantalla,
     };
     this.borrador = data;
-    localStorage.setItem('thehousefit_borrador_gym', JSON.stringify(data));
+    localStorage.setItem(this.claveBorrador(), JSON.stringify(data));
+  }
+
+  private claveBorrador(): string {
+    const correo = this.authService.obtenerCorreo().trim().toLowerCase() || 'anon';
+    return `thehousefit_borrador_gym_${correo}`;
   }
 
   private cargarBorrador(): void {
     try {
-      const guardado = localStorage.getItem('thehousefit_borrador_gym');
+      const guardado = localStorage.getItem(this.claveBorrador());
       if (guardado) {
         this.borrador = JSON.parse(guardado);
         if (this.borrador) {

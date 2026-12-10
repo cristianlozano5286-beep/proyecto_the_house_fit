@@ -147,12 +147,37 @@ export class DashboardComponent implements OnInit {
   reproduciendoAudioId: number | null = null;
   itemsGuardados: ItemGuardadoV29[] = [];
 
-  coleccionesDestacadas = [
-    { nombre: 'Sedes Élite & Box CrossFit', cantidad: '9 activos', progreso: 92, color: 'coral' },
-    { nombre: 'Protocolos Hipertrofia & Fuerza', cantidad: '5 planes', progreso: 84, color: 'emerald' },
-    { nombre: 'Suplementación & Gear Pro', cantidad: '4 líneas', progreso: 76, color: 'sky' },
-    { nombre: 'Audio-Ritmos HIIT & Tabata', cantidad: '6 sesiones', progreso: 88, color: 'amber' },
-  ];
+  get coleccionesDestacadas() {
+    const totalSedes = this.Estadisticas.Gimnasios || 0;
+    const sedesFav = this.itemsGuardados.filter((i) => i.tipo === 'sede').length;
+    const usrId = Number(this.authService.obtenerUsuario()?.id || 0);
+    const misResenas = usrId > 0
+      ? this.blogService.listarResenas().filter((r) => Number(r.usuarioId) === usrId).length
+      : 0;
+    const totalMetas = this.metasDeportivas.length;
+    const metasHechas = this.metasDeportivas.filter((m) => m.completada).length;
+
+    return [
+      {
+        nombre: 'Sedes favoritas guardadas',
+        cantidad: `${sedesFav} de ${totalSedes}`,
+        progreso: totalSedes > 0 ? Math.min(100, Math.round((sedesFav / totalSedes) * 100)) : 0,
+        color: 'coral',
+      },
+      {
+        nombre: 'Mis reseñas publicadas',
+        cantidad: `${misResenas} ${misResenas === 1 ? 'reseña' : 'reseñas'}`,
+        progreso: Math.min(100, misResenas * 20),
+        color: 'emerald',
+      },
+      {
+        nombre: 'Metas personales cumplidas',
+        cantidad: `${metasHechas} de ${totalMetas}`,
+        progreso: totalMetas > 0 ? Math.round((metasHechas / totalMetas) * 100) : 0,
+        color: 'sky',
+      },
+    ];
+  }
 
   // Vista 4 (Messages V29 -> Comunidad & Coaches)
   filtroComunidad: 'todos' | 'coach' | 'resena' | 'sede' = 'todos';
@@ -238,17 +263,15 @@ export class DashboardComponent implements OnInit {
     this.restaurarMetasUsuario();
     this.recalcularMetricas();
 
-    await Promise.all([
+    const tareas: Promise<void>[] = [
       this.gimnasiosService.cargar(),
       this.gimnasiosService.cargarFavoritos(),
       this.blogService.cargar(),
-      this.membresiasService.cargar(),
-    ]);
-    const tareas: Promise<void>[] = [this.gimnasiosService.cargar()];
+    ];
     if (this.rol === 'Administrador' || this.rol === 'Creador gym') {
       tareas.push(this.membresiasService.cargar());
     }
-    await Promise.all(tareas);
+    await Promise.allSettled(tareas);
     this.recalcularMetricas();
     this.cdr.markForCheck();
   }
@@ -263,7 +286,10 @@ export class DashboardComponent implements OnInit {
 
     const idsSedes = this.misGimnasios.map((g) => g.id);
     const nombresSedes = this.misGimnasios.map((g) => g.nombre);
-    const afiliadosSedes = this.membresiasService.listarPorGimnasios(idsSedes, nombresSedes);
+    const afiliadosSedes =
+      this.esAdmin
+        ? this.membresiasService.listarPorGimnasios(idsSedes, nombresSedes)
+        : [];
     this.Estadisticas.MembresiasActivas = afiliadosSedes.length;
 
     const usuariosSistema = this.authService.listarUsuariosSistema();
@@ -398,10 +424,10 @@ export class DashboardComponent implements OnInit {
       },
       {
         hora: offset ? '17:30' : '18:00',
-        titulo: 'Clase Grupal CrossFit & Conditioning',
-        sub: 'Coach Élite · Cupos verificados',
-        tag: 'Alta demanda',
-        ruta: '/mi-espacio/reservar-clase',
+        titulo: 'Rutinas Pro & Acondicionamiento Físico',
+        sub: 'Planes guiados · Fuerza y cardio',
+        tag: 'Recomendado',
+        ruta: '/rutinas',
       },
       {
         hora: '19:30',
@@ -457,6 +483,10 @@ export class DashboardComponent implements OnInit {
   }
 
   // Métodos interactivos para Vista 3 (Guardados V29)
+  conteoGuardadosPorTipo(tipo: 'sede' | 'rutina' | 'audio' | 'nota'): number {
+    return this.itemsGuardados.filter((i) => i.tipo === tipo).length;
+  }
+
   get itemsGuardadosFiltrados(): ItemGuardadoV29[] {
     const q = this.busquedaGlobal.trim().toLowerCase();
     return this.itemsGuardados.filter((item) => {
