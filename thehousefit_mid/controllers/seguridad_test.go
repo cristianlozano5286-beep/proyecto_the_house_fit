@@ -306,17 +306,72 @@ func TestLoginRateLimiting(t *testing.T) {
 	}
 }
 
-func TestReservarClaseLimiteCupos(t *testing.T) {
-	configurarEntornoPrueba(t, crudMockBasico)
-	tokUsuario := generarTokenPrueba(t, "3", "atleta@test.com", "Atleta", "Usuario")
+func TestCrearYBorrarResenaRelacionadaConGimnasio(t *testing.T) {
+	handler := func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/resenas":
+			var creada models.Resena
+			_ = json.NewDecoder(r.Body).Decode(&creada)
+			creada.Id = 77
+			w.WriteHeader(http.StatusCreated)
+			_ = json.NewEncoder(w).Encode(creada)
+		case r.Method == http.MethodGet && r.URL.Path == "/resenas/77":
+			_ = json.NewEncoder(w).Encode(models.Resena{
+				Id:         77,
+				GimnasioId: 10,
+				UsuarioId:  3,
+				Usuario:    "Atleta",
+				Titulo:     "Excelente sede",
+				Cuerpo:     "Buenas máquinas y ambiente limpio.",
+				Puntuacion: 5,
+			})
+		case r.Method == http.MethodDelete && r.URL.Path == "/resenas/77":
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			crudMockBasico(w, r)
+		}
+	}
 
-	cuerpo := []byte(`{"fecha":"2099-01-01","personas":99}`)
-	rec := ejecutarControlador(http.MethodPost, "/api/v1/clases/1/reservar", tokUsuario, cuerpo, map[string]string{":id": "1"}, func(ctx *context.Context) {
-		ctrl := &ClasesController{}
-		ctrl.Init(ctx, "ClasesController", "Reservar", ctrl)
-		ctrl.Reservar()
+	configurarEntornoPrueba(t, handler)
+	tokAtleta := generarTokenPrueba(t, "3", "atleta@test.com", "Atleta", "Usuario")
+	tokOtro := generarTokenPrueba(t, "2", "creador@test.com", "Creador", "Creador gym")
+
+	// Crear reseña vinculada a gimnasio existente (10)
+	cuerpo := []byte(`{"gimnasioId":10,"titulo":"Excelente sede","cuerpo":"Buenas máquinas y ambiente limpio.","puntuacion":5}`)
+	recCrear := ejecutarControlador(http.MethodPost, "/api/v1/resenas", tokAtleta, cuerpo, nil, func(ctx *context.Context) {
+		ctrl := &BlogController{}
+		ctrl.Init(ctx, "BlogController", "CrearResena", ctrl)
+		ctrl.CrearResena()
 	})
-	if rec.Code != http.StatusBadRequest {
-		t.Fatalf("esperaba 400 al intentar reservar 99 cupos, obtuvo %d", rec.Code)
+	if recCrear.Code != http.StatusCreated {
+		t.Fatalf("esperaba 201 al crear reseña válida, obtuvo %d: %s", recCrear.Code, recCrear.Body.String())
+	}
+	var creada models.Resena
+	if err := json.Unmarshal(recCrear.Body.Bytes(), &creada); err != nil {
+		t.Fatalf("respuesta inválida: %v", err)
+	}
+	if creada.UsuarioId != 3 || creada.GimnasioId != 10 {
+		t.Fatalf("esperaba usuarioId=3 y gimnasioId=10, obtuvo usuarioId=%d gimnasioId=%d", creada.UsuarioId, creada.GimnasioId)
+	}
+
+	// Otro usuario no-admin no puede borrar reseña ajena
+	recAjena := ejecutarControlador(http.MethodDelete, "/api/v1/resenas/77", tokOtro, nil, map[string]string{":id": "77"}, func(ctx *context.Context) {
+		ctrl := &BlogController{}
+		ctrl.Init(ctx, "BlogController", "BorrarResena", ctrl)
+		ctrl.BorrarResena()
+	})
+	if recAjena.Code != http.StatusForbidden {
+		t.Fatalf("esperaba 403 al borrar reseña ajena, obtuvo %d", recAjena.Code)
+	}
+
+	// El autor sí puede borrar su propia reseña
+	recPropia := ejecutarControlador(http.MethodDelete, "/api/v1/resenas/77", tokAtleta, nil, map[string]string{":id": "77"}, func(ctx *context.Context) {
+		ctrl := &BlogController{}
+		ctrl.Init(ctx, "BlogController", "BorrarResena", ctrl)
+		ctrl.BorrarResena()
+	})
+	if recPropia.Code != http.StatusNoContent {
+		t.Fatalf("esperaba 204 al borrar propia reseña, obtuvo %d", recPropia.Code)
 	}
 }

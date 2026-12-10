@@ -678,7 +678,7 @@ a {
 
 @media (max-width: 768px) {
   .public-content {
-    padding-top: 70px;
+    padding-top: var(--public-nav-height, 120px);
     padding-bottom: 74px; /* Espacio para barra de navegación inferior móvil */
   }
 }
@@ -1108,8 +1108,9 @@ a {
 }
 
 @media (max-width: 768px) {
-  .cat-bar { top: 66px; }
+  .cat-bar { top: 0; }
   .cat-bar-inner { padding: 0 8px; }
+  .cat-track { padding: 8px 2px 0; }
   .cat-arrow { display: none; }
   .cat-tab { flex: 0 0 80px; width: 80px; min-width: 80px; max-width: 80px; padding: 4px 4px 12px; }
   .cat-icon-tile { width: 42px; height: 42px; border-radius: 12px; }

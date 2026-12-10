@@ -197,8 +197,10 @@ export class RutinasComponent implements OnInit {
 
   progresoRutina(r: Rutina): number {
     if (typeof localStorage === 'undefined' || !r.ejercicios.length) return 0;
+    const correo = this.authService.obtenerCorreo().trim().toLowerCase();
+    if (!correo) return 0;
     try {
-      const raw = localStorage.getItem(`thehousefit_rutina_sesion_${r.id}`);
+      const raw = localStorage.getItem(`thehousefit_rutina_sesion_${correo}_${r.id}`);
       if (!raw) return 0;
       const parsed = JSON.parse(raw);
       const completados = Array.isArray(parsed?.completados) ? parsed.completados.length : 0;

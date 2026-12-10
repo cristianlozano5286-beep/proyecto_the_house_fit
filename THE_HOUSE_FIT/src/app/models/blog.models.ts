@@ -3,6 +3,7 @@
 export interface Resena {
   id: number;
   gimnasioId: number;
+  usuarioId?: number;
   usuario: string;
   titulo: string;
   cuerpo: string;

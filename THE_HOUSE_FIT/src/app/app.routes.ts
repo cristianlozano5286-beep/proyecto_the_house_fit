@@ -97,11 +97,6 @@ export const routes: Routes = [
           import('./pages/entrenamiento/entrenamiento').then((m) => m.EntrenamientoComponent),
       },
       {
-        path: 'reservar-clase',
-        loadComponent: () =>
-          import('./pages/reservar-clase/reservar-clase').then((m) => m.ReservarClaseComponent),
-      },
-      {
         path: 'resenas',
         loadComponent: () => import('./pages/resenas/resenas').then((m) => m.ResenasComponent),
       },
@@ -240,7 +235,6 @@ export const routes: Routes = [
       },
       { path: 'contenido', redirectTo: '/contenido-gestion', pathMatch: 'full' },
       { path: 'entrenamiento', redirectTo: '/mi-espacio/entrenamiento', pathMatch: 'full' },
-      { path: 'reservar-clase', redirectTo: '/mi-espacio/reservar-clase', pathMatch: 'full' },
       { path: 'resenas', redirectTo: '/mi-espacio/resenas', pathMatch: 'full' },
       { path: 'noticias', redirectTo: '/noticias-gestion', pathMatch: 'full' },
       { path: 'pagos', redirectTo: '/mi-espacio/pagos', pathMatch: 'full' },

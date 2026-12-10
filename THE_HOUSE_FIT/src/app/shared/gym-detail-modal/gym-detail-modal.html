@@ -59,7 +59,7 @@
               <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
               </svg>
-              <span>{{ promedioModal() || '4.8' }}</span>
+              <span>{{ totalResenasModal() > 0 ? promedioModal().toFixed(1) : 'Nuevo' }}</span>
               <span class="dot">·</span>
               <span>{{ totalResenasModal() }} reseña(s)</span>
             </div>
@@ -249,7 +249,7 @@
 
             <div class="thf-gf-metrics">
               <div class="thf-gf-stat">
-                <strong>{{ promedioModal() || '4.8' }}</strong>
+                <strong>{{ totalResenasModal() > 0 ? promedioModal().toFixed(1) : 'Nuevo' }}</strong>
                 <div class="thf-gf-stars" aria-label="Calificación en estrellas">★★★★★</div>
               </div>
               <div class="thf-gf-divider" aria-hidden="true"></div>
@@ -470,7 +470,7 @@
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
                 </svg>
-                <strong>{{ promedioModal() || '4.8' }}</strong>
+                <strong>{{ totalResenasModal() > 0 ? promedioModal().toFixed(1) : 'Nuevo' }}</strong>
               </div>
             </div>
 
@@ -684,7 +684,7 @@
               <ellipse cx="8.5" cy="24" rx="3.4" ry="1.9" transform="rotate(-5 8.5 24)" fill="currentColor" opacity="0.85" />
               <ellipse cx="12.5" cy="30" rx="3.2" ry="1.8" transform="rotate(18 12.5 30)" fill="currentColor" opacity="0.85" />
             </svg>
-            <span class="thf-score-giant">{{ promedioModal() || '4.8' }}</span>
+            <span class="thf-score-giant">{{ totalResenasModal() > 0 ? promedioModal().toFixed(1) : '0.0' }}</span>
             <svg class="thf-big-laurel flip" width="46" height="72" viewBox="0 0 26 40" fill="none" aria-hidden="true">
               <path d="M18 36C10 31 6 22 6 12C6 8 7.5 4.5 9.5 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
               <ellipse cx="7" cy="10" rx="3.2" ry="1.8" transform="rotate(-35 7 10)" fill="currentColor" opacity="0.85" />
@@ -693,26 +693,81 @@
               <ellipse cx="12.5" cy="30" rx="3.2" ry="1.8" transform="rotate(18 12.5 30)" fill="currentColor" opacity="0.85" />
             </svg>
           </div>
-          <h3>{{ esFavoritoAtletasModal() ? 'Favorito entre atletas' : 'Calificación verificada' }}</h3>
+          <h3>{{ totalResenasModal() === 0 ? 'Sin reseñas aún' : (esFavoritoAtletasModal() ? 'Favorito entre atletas' : 'Calificación verificada') }}</h3>
           <p>
-            Evaluado en equipamiento, higiene, asesoría técnica y cumplimiento de horarios por miembros de The House Fit.
+            @if (totalResenasModal() > 0) {
+              Basado en {{ totalResenasModal() }} {{ totalResenasModal() === 1 ? 'reseña real' : 'reseñas reales' }} publicadas por miembros de The House Fit.
+            } @else {
+              Este gimnasio todavía no tiene reseñas. ¡Sé el primero en compartir tu experiencia!
+            }
           </p>
+          <div style="margin-top: 14px;">
+            <button type="button" class="thf-outline-btn" (click)="abrirFormularioResenaModal(gym)">
+              {{ mostrarFormResenaModal() ? 'Cancelar reseña' : 'Escribir reseña para ' + gym.nombre }}
+            </button>
+          </div>
         </div>
 
-        <!-- Desglose por categorías -->
-        <div class="thf-criteria-grid">
-          @for (crit of criteriosModal(); track crit.etiqueta) {
-            <div class="thf-criteria-item">
-              <div class="thf-criteria-top">
-                <span>{{ crit.etiqueta }}</span>
-                <strong>{{ crit.puntuacion.toFixed(1) }}</strong>
-              </div>
-              <div class="thf-criteria-track">
-                <div class="thf-criteria-fill" [style.width.%]="crit.porcentaje"></div>
-              </div>
+        @if (mostrarFormResenaModal()) {
+          <form (ngSubmit)="publicarResenaEnModal(gym)" style="margin: 18px 0 24px; padding: 18px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.03); display: grid; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span style="font-size: 0.85rem; opacity: 0.8;">Tu calificación:</span>
+              @for (star of [1, 2, 3, 4, 5]; track star) {
+                <button
+                  type="button"
+                  (click)="formResenaModal.puntuacion = star"
+                  [style.color]="star <= formResenaModal.puntuacion ? '#ff7745' : '#64748b'"
+                  style="background: transparent; border: none; font-size: 1.35rem; cursor: pointer; padding: 2px 4px;"
+                  [attr.aria-label]="star + ' estrellas'"
+                >★</button>
+              }
+              <strong style="font-size: 0.9rem;">{{ formResenaModal.puntuacion }}.0 / 5</strong>
             </div>
-          }
-        </div>
+            <input
+              type="text"
+              name="tituloResenaModal"
+              [(ngModel)]="formResenaModal.titulo"
+              placeholder="Título breve de tu experiencia (ej. Excelente zona de pesas)"
+              maxlength="120"
+              style="padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: rgba(0,0,0,0.25); color: inherit;"
+              required
+            />
+            <textarea
+              name="cuerpoResenaModal"
+              rows="3"
+              [(ngModel)]="formResenaModal.cuerpo"
+              placeholder="Cuéntanos qué tal el equipamiento, limpieza y atención en esta sede..."
+              maxlength="500"
+              style="padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: rgba(0,0,0,0.25); color: inherit; resize: vertical;"
+              required
+            ></textarea>
+            @if (errorResenaModal()) {
+              <p style="color: #f87171; font-size: 0.85rem; margin: 0;">{{ errorResenaModal() }}</p>
+            }
+            <div>
+              <button type="submit" class="thf-outline-btn" [disabled]="guardandoResenaModal()">
+                {{ guardandoResenaModal() ? 'Guardando en BD...' : 'Publicar reseña' }}
+              </button>
+            </div>
+          </form>
+        }
+
+        <!-- Desglose por categorías -->
+        @if (criteriosModal().length > 0) {
+          <div class="thf-criteria-grid">
+            @for (crit of criteriosModal(); track crit.etiqueta) {
+              <div class="thf-criteria-item">
+                <div class="thf-criteria-top">
+                  <span>{{ crit.etiqueta }}</span>
+                  <strong>{{ crit.puntuacion.toFixed(1) }}</strong>
+                </div>
+                <div class="thf-criteria-track">
+                  <div class="thf-criteria-fill" [style.width.%]="crit.porcentaje"></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
 
         <!-- Tarjetas de reseñas en 2 columnas -->
         <div class="thf-reviews-two-col">
@@ -728,11 +783,14 @@
               <div class="thf-review-stars" [attr.aria-label]="r.puntuacion + ' de 5 estrellas'">
                 {{ '★'.repeat(r.puntuacion) }}
               </div>
+              @if (r.titulo) {
+                <strong style="display: block; margin-bottom: 4px; font-size: 0.92rem;">{{ r.titulo }}</strong>
+              }
               <p>"{{ r.cuerpo }}"</p>
             </article>
           } @empty {
             <div class="thf-empty-review-banner">
-              <strong>Sede destacada ({{ promedioModal() || '4.8' }} / 5)</strong>
+              <strong>Aún no hay reseñas para {{ gym.nombre }}</strong>
               <p>Entrena en {{ gym.nombre }} y sé de los primeros atletas en publicar una reseña verificada.</p>
             </div>
           }

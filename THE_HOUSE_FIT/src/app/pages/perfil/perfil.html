@@ -33,17 +33,6 @@
             </a>
           </li>
           <li>
-            <a routerLink="/mi-espacio/reservar-clase" class="steam-nav-link">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                <line x1="16" y1="2" x2="16" y2="6"></line>
-                <line x1="8" y1="2" x2="8" y2="6"></line>
-                <line x1="3" y1="10" x2="21" y2="10"></line>
-              </svg>
-              <span>Reservar clase</span>
-            </a>
-          </li>
-          <li>
             <a routerLink="/mi-espacio/resenas" class="steam-nav-link">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
@@ -230,7 +219,7 @@
               } @else if (rol === 'Administrador') {
                 Control total de sedes, reseñas de la comunidad y administración de roles.
               } @else {
-                Miembro activo de The House Fit con acceso directo a rutinas, reservas y pasarela de pagos.
+                Miembro activo de The House Fit con acceso directo a rutinas, tienda y pasarela de pagos.
               }
             </p>
           </div>
@@ -255,11 +244,11 @@
 
         <div class="steam-aside-tiles">
           <a
-            [routerLink]="esUsuarioOEntrenador ? '/mi-espacio/reservar-clase' : '/editar-gimnasio'"
+            [routerLink]="esUsuarioOEntrenador ? '/mi-espacio/tienda' : '/editar-gimnasio'"
             class="steam-mini-glass-tile"
           >
-            <span class="steam-mini-tile-label">{{ esUsuarioOEntrenador ? 'Agenda rápida' : 'Gestión' }}</span>
-            <strong class="steam-mini-tile-val">{{ esUsuarioOEntrenador ? 'Reservar clase' : 'Editar sede' }}</strong>
+            <span class="steam-mini-tile-label">{{ esUsuarioOEntrenador ? 'Catálogo Pro' : 'Gestión' }}</span>
+            <strong class="steam-mini-tile-val">{{ esUsuarioOEntrenador ? 'Ir a la tienda' : 'Editar sede' }}</strong>
           </a>
           <a routerLink="/panel/dashboard" class="steam-mini-glass-tile">
             <span class="steam-mini-tile-label">Inicio del portal</span>
@@ -301,7 +290,7 @@
       <section class="steam-glass-panel profile-panel-card">
         <div class="card-header-block">
           <h2>Información de Mi Perfil</h2>
-          <p>Personaliza cómo aparece tu nombre y foto en reseñas, reservas y tu panel.</p>
+          <p>Personaliza cómo aparece tu nombre y foto en reseñas y tu panel.</p>
         </div>
 
         <form class="profile-form" (ngSubmit)="guardarCambios()">
@@ -340,7 +329,7 @@
                 } @else if (rol === 'Administrador') {
                   <span>Control total del ecosistema The House Fit.</span>
                 } @else {
-                  <span>Miembro deportivo · Acceso a reservas, entrenamiento, rutinas Pro y tienda.</span>
+                  <span>Miembro deportivo · Acceso a entrenamiento, rutinas Pro, pagos y tienda.</span>
                 }
               </div>
             </div>
@@ -429,18 +418,16 @@
                 <span class="quick-arrow" aria-hidden="true">→</span>
               </a>
             } @else {
-              <a routerLink="/mi-espacio/reservar-clase" class="profile-quick-item highlight-orange">
+              <a routerLink="/mi-espacio/pagos" class="profile-quick-item highlight-orange">
                 <span class="quick-icon" aria-hidden="true">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                    <line x1="16" y1="2" x2="16" y2="6"></line>
-                    <line x1="8" y1="2" x2="8" y2="6"></line>
-                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                    <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+                    <line x1="1" y1="10" x2="23" y2="10"></line>
                   </svg>
                 </span>
                 <div class="quick-text">
-                  <strong>Mis Reservas de Clases</strong>
-                  <span>Consulta y agenda sesiones en tus sedes favoritas</span>
+                  <strong>Pagos y Membresías</strong>
+                  <span>Consulta tus pases, membresías y movimientos</span>
                 </div>
                 <span class="quick-arrow" aria-hidden="true">→</span>
               </a>

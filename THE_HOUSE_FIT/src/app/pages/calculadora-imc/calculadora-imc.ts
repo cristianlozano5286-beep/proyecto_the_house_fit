@@ -33,9 +33,9 @@ export class CalculadoraImcComponent implements OnInit {
   private readonly STORAGE_PENDIENTE = 'thf_imc_pendiente';
 
   genero: 'masculino' | 'femenino' = 'masculino';
-  edad: number | null = 26;
-  peso: number | null = 72;
-  estatura: number | null = 1.75;
+  edad: number | null = null;
+  peso: number | null = null;
+  estatura: number | null = null;
   nivelActividad: 'sedentario' | 'ligero' | 'moderado' | 'intenso' = 'moderado';
   objetivoPrincipal: ObjetivoPrincipal = 'mantenimiento';
 
@@ -105,6 +105,7 @@ export class CalculadoraImcComponent implements OnInit {
   };
 
   ngOnInit(): void {
+    let restaurado = false;
     if (this.authService.estaAutenticado() && typeof sessionStorage !== 'undefined') {
       try {
         const raw = sessionStorage.getItem(this.STORAGE_PENDIENTE);
@@ -132,12 +133,15 @@ export class CalculadoraImcComponent implements OnInit {
             this.objetivoPrincipal = datos.objetivoPrincipal;
           }
           sessionStorage.removeItem(this.STORAGE_PENDIENTE);
+          restaurado = true;
         }
       } catch {
         // Ignorar errores de lectura de sessionStorage
       }
     }
-    this.calcularIMC(true);
+    if (restaurado && this.peso && this.estatura) {
+      this.calcularIMC(true);
+    }
   }
 
   solicitarDiagnostico(): void {

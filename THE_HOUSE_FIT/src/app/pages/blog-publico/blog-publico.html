@@ -216,6 +216,7 @@
           <span class="rv-score-badge">{{ r.calificacion }}.0</span>
         </div>
 
+        <h4 class="rv-title" *ngIf="r.titulo" style="margin: 0 0 6px; font-size: 0.98rem; color: var(--thf-text, #fff);">{{ r.titulo }}</h4>
         <p class="rv-text">{{ r.texto }}</p>
 
         <div class="rv-card-foot">
@@ -429,19 +430,19 @@
         <div class="rv-field">
           <label>Selecciona el gimnasio</label>
           <div class="rv-gym-picker">
-            <button type="button" class="rv-gym-opt" *ngFor="let g of gimnasiosDisponibles"
-              [class.selected]="nuevaResena.gimnasio === g" (click)="nuevaResena.gimnasio = g">
+            <button type="button" class="rv-gym-opt" *ngFor="let g of gimnasiosCatalogo"
+              [class.selected]="nuevaResena.gimnasioId === g.id" (click)="seleccionarGymResena(g)">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-              <span>{{ g }}</span>
+              <span>{{ g.nombre }}</span>
             </button>
           </div>
         </div>
 
         <div class="rv-field">
-          <label>Tu nombre</label>
+          <label>Título de tu reseña</label>
           <div class="nw-cf-field">
-            <svg class="nw-cf-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            <input type="text" class="nw-cf-input" placeholder="Ej. Camilo Ramírez" [(ngModel)]="nuevaResena.autor" maxlength="40" />
+            <svg class="nw-cf-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <input type="text" class="nw-cf-input" placeholder="Ej. Excelente ambiente y máquinas nuevas" [(ngModel)]="nuevaResena.titulo" maxlength="100" />
           </div>
         </div>
 
@@ -468,9 +469,11 @@
           </div>
         </div>
 
-        <button type="button" class="rv-submit-btn" [disabled]="!resenaValida" (click)="enviarResena()">
+        <p *ngIf="errorResena" style="color: #ff6b6b; font-size: 0.88rem; margin: 0 0 10px;">{{ errorResena }}</p>
+
+        <button type="button" class="rv-submit-btn" [disabled]="!resenaValida || guardandoResena" (click)="enviarResena()">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-          <span>Publicar reseña</span>
+          <span>{{ guardandoResena ? 'Guardando...' : 'Publicar reseña' }}</span>
         </button>
       </div>
     </div>

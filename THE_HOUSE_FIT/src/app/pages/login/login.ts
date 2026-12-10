@@ -232,11 +232,29 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.introTimers = [];
   }
 
+  private precargarImagenesIntro(): void {
+    if (typeof Image === 'undefined') return;
+    const rutas = [
+      'assets/logo-icon-white.png',
+      'assets/logo-icon-orange.png',
+      'assets/login/winged-statue.jpg',
+      'assets/login/focus-athlete.jpg',
+      'assets/login/you-vs-you-gym.jpg',
+      'assets/login/legend-pose.jpg',
+    ];
+    for (const src of rutas) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = src;
+    }
+  }
+
   /**
    * Reproduce la película de introducción idéntica al ritmo del video Bleap (Pinterest).
    */
   reproducirIntroBleap(): void {
     this.limpiarTimersIntro();
+    this.precargarImagenesIntro();
     this.introActiva = true;
     this.legalConsent.setIntroActiva(true);
     this.introSaliendo = false;
@@ -245,21 +263,32 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.palabraBentoIntro = 'Focus';
     this.cdr.markForCheck();
 
-    // 1.5s -> Acto 2A: "Tu forma de entrenar no."
+    // Si el usuario prefiere movimiento reducido, muestra la intro breve y limpia
+    const reduceMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) {
+      this.faseIntro = 4;
+      this.cdr.markForCheck();
+      this.introTimers.push(setTimeout(() => this.finalizarIntro(), 1400));
+      return;
+    }
+
+    // 1.45s -> Acto 2A: "Entrenar no."
     this.introTimers.push(
       setTimeout(() => {
         this.faseIntro = 2;
         this.subFaseActo2 = 'negacion';
         this.cdr.markForCheck();
-      }, 1500),
+      }, 1450),
     );
 
-    // 2.35s -> Acto 2B: Barrido de luz líquida + "Así que la reconstruimos."
+    // 2.3s -> Acto 2B: Barrido de luz + "Así que lo reconstruimos."
     this.introTimers.push(
       setTimeout(() => {
         this.subFaseActo2 = 'reconstruimos';
         this.cdr.markForCheck();
-      }, 2350),
+      }, 2300),
     );
 
     // 3.25s -> Acto 2C: Giro del isotipo oficial en el centro
@@ -279,27 +308,27 @@ export class LoginComponent implements OnInit, OnDestroy {
       }, 3950),
     );
 
-    // 4.95s -> Acto 3B: Cambio rápido dentro de la cuadrícula a "Supera" + Contador
+    // 5.0s -> Acto 3B: Cambio rápido dentro de la cuadrícula a "Supera" + Contador
     this.introTimers.push(
       setTimeout(() => {
         this.palabraBentoIntro = 'Supera';
         this.cdr.markForCheck();
-      }, 4950),
+      }, 5000),
     );
 
-    // 5.9s -> Acto 4: Tarjetas 3D Flotando en Profundidad + "beyond limits" + Logo The House Fit
+    // 6.0s -> Acto 4: Tarjetas 3D Flotando en Profundidad + "beyond limits" + Logo The House Fit
     this.introTimers.push(
       setTimeout(() => {
         this.faseIntro = 4;
         this.cdr.markForCheck();
-      }, 5900),
+      }, 6000),
     );
 
-    // 7.7s -> Salida suave revelando el Login
+    // 7.8s -> Salida suave revelando el Login
     this.introTimers.push(
       setTimeout(() => {
         this.finalizarIntro();
-      }, 7700),
+      }, 7800),
     );
   }
 
@@ -314,7 +343,7 @@ export class LoginComponent implements OnInit, OnDestroy {
         this.introSaliendo = false;
         this.legalConsent.setIntroActiva(false);
         this.cdr.markForCheck();
-      }, 550),
+      }, 450),
     );
   }
 

@@ -67,8 +67,8 @@ export class EntrenamientoComponent implements OnInit {
   guiaSeleccionada: GuiaFisica | null = null;
 
   // Calculadora de IMC integrada (HU30) para sugerir el plan nutricional (HU34)
-  peso: number | null = 55;
-  estatura: number | null = 1.74;
+  peso: number | null = null;
+  estatura: number | null = null;
   imc: number | null = null;
   categoriaIMC = '';
   guiaNutricional: GuiaNutricional | undefined;

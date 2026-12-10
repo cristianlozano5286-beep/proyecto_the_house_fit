@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 import { AuthService } from './auth';
 import { BlogService } from './blog';
-import { ClasesService } from './clases';
 import { ContenidoService } from './contenido';
 import { GimnasiosService } from './gimnasios';
 import { InstructoresService } from './instructores';
@@ -15,7 +14,7 @@ import { ProductosService } from './productos';
   sin esperar nada.
 
   - cargarTodo(): lo que puede ver cualquiera (gimnasios, rutinas, etc.)
-                  y, si ya hay sesión, lo del usuario (favoritos, reservas...)
+                  y, si ya hay sesión, lo del usuario (favoritos, pagos...)
   - cargarPrivados(): se llama después de iniciar sesión
   - limpiarPrivados(): se llama al cerrar sesión
 */
@@ -26,7 +25,6 @@ export class CargaInicialService {
     private gimnasiosService: GimnasiosService,
     private instructoresService: InstructoresService,
     private productosService: ProductosService,
-    private clasesService: ClasesService,
     private blogService: BlogService,
     private contenidoService: ContenidoService,
     private pagosService: PagosService,
@@ -39,7 +37,6 @@ export class CargaInicialService {
       this.gimnasiosService.cargar(),
       this.instructoresService.cargar(),
       this.productosService.cargar(),
-      this.clasesService.cargar(),
       this.blogService.cargar(),
       this.contenidoService.cargar(),
       this.pagosService.cargar(),
@@ -51,9 +48,10 @@ export class CargaInicialService {
   }
 
   async cargarPrivados(): Promise<void> {
+    this.limpiarPrivados();
+
     const pendientes: Promise<void>[] = [
       this.gimnasiosService.cargarFavoritos(),
-      this.clasesService.cargarReservas(),
       this.pagosService.cargarTransacciones(),
     ];
 
@@ -81,7 +79,6 @@ export class CargaInicialService {
 
   limpiarPrivados(): void {
     this.gimnasiosService.limpiarFavoritos();
-    this.clasesService.limpiarReservas();
     this.pagosService.limpiarTransacciones();
     this.membresiasService.limpiar();
   }

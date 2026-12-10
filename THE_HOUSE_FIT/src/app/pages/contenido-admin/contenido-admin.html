@@ -53,7 +53,7 @@
   </header>
 
   <!-- ================================================================= -->
-  <!-- PANTALLA HUB: BIENVENIDA Y GESTIÓN DE RUTINAS, GUÍAS Y CLASES      -->
+  <!-- PANTALLA HUB: BIENVENIDA Y GESTIÓN DE RUTINAS Y GUÍAS             -->
   <!-- ================================================================= -->
   @if (pantallaActual === 'hub') {
     <main class="hub-container">
@@ -72,7 +72,7 @@
           </div>
           <h1 class="hub-greeting">Hola de nuevo, {{ nombreUsuario }}</h1>
           <p class="hub-subtitle">
-            Crea o edita rutinas de entrenamiento, manuales biomecánicos, guías de nutrición por IMC y clases grupales.
+            Crea o edita rutinas de entrenamiento, manuales biomecánicos y guías de nutrición por IMC.
           </p>
         </div>
 
@@ -88,10 +88,6 @@
           <div class="hub-kpi-pill">
             <span class="kpi-val">{{ guiasNutricionales.length }}</span>
             <span class="kpi-lbl">Nutrición</span>
-          </div>
-          <div class="hub-kpi-pill">
-            <span class="kpi-val">{{ clases.length }}</span>
-            <span class="kpi-lbl">Clases</span>
           </div>
         </div>
       </div>
@@ -120,13 +116,6 @@
             (click)="cambiarPestana('nutricion')">
             🥗 Guías Nutricionales ({{ guiasNutricionales.length }})
           </button>
-          <button
-            type="button"
-            class="filter-pill-btn"
-            [class.active]="pestanaActiva === 'clases'"
-            (click)="cambiarPestana('clases')">
-            📅 Clases Reservables ({{ clases.length }})
-          </button>
         </div>
 
         <!-- BOTÓN DE CREAR NUEVO EN LA PESTAÑA ACTIVA -->
@@ -134,7 +123,7 @@
           <div class="option-row" (click)="iniciarNuevo(pestanaActiva)" role="button" tabindex="0">
             <div class="option-left">
               <div class="option-icon-square">
-                {{ pestanaActiva === 'rutinas' ? '🏋️' : pestanaActiva === 'guias' ? '📖' : pestanaActiva === 'nutricion' ? '🥗' : '📅' }}
+                {{ pestanaActiva === 'rutinas' ? '🏋️' : pestanaActiva === 'guias' ? '📖' : '🥗' }}
               </div>
               <div class="option-meta">
                 <span class="option-label">
@@ -143,9 +132,7 @@
                       ? 'Crear una nueva rutina de entrenamiento paso a paso'
                       : pestanaActiva === 'guias'
                         ? 'Publicar un nuevo manual de técnica física'
-                        : pestanaActiva === 'nutricion'
-                          ? 'Crear una nueva guía nutricional por IMC'
-                          : 'Programar una nueva clase grupal reservable'
+                        : 'Crear una nueva guía nutricional por IMC'
                   }}
                 </span>
                 <span class="option-sub">Abre el asistente en pantalla completa para configurar cada detalle</span>
@@ -165,9 +152,7 @@
                 ? 'Selecciona una rutina para editarla'
                 : pestanaActiva === 'guias'
                   ? 'Selecciona un manual físico para editarlo'
-                  : pestanaActiva === 'nutricion'
-                    ? 'Selecciona una guía nutricional para editarla'
-                    : 'Selecciona una clase programada para editarla'
+                  : 'Selecciona una guía nutricional para editarla'
             }}
           </h2>
         </div>
@@ -250,34 +235,6 @@
             }
           </div>
         }
-
-        @if (pestanaActiva === 'clases') {
-          <div class="items-stack-list">
-            @for (c of clases; track c.id) {
-              <div class="draft-card" (click)="editarClase(c)" role="button" tabindex="0">
-                <div class="draft-icon-box">📅</div>
-                <div class="draft-info">
-                  <div class="draft-title-row">
-                    <strong class="draft-title">{{ c.tipoClase }}</strong>
-                    <span class="draft-badge">{{ nombreGimnasio(c.gimnasioId) }}</span>
-                    <span class="draft-badge green">${{ c.precio.toLocaleString('es-CO') }}</span>
-                  </div>
-                  <p class="draft-text">
-                    🧑‍🏫 {{ c.instructor }} &middot; ⏰ {{ c.hora }} &middot; 👥 {{ c.cupos }} cupos ({{ c.duracion }})
-                  </p>
-                </div>
-                <div class="draft-actions">
-                  <button type="button" class="btn-card-edit" (click)="$event.stopPropagation(); editarClase(c)">
-                    ✏️ Editar
-                  </button>
-                  <button type="button" class="btn-card-delete" (click)="$event.stopPropagation(); eliminarClase(c.id)">
-                    🗑️
-                  </button>
-                </div>
-              </div>
-            }
-          </div>
-        }
       </section>
     </main>
   }
@@ -306,9 +263,6 @@
           </button>
           <button type="button" class="filter-pill-btn" [class.active]="pestanaActiva === 'nutricion'" (click)="pestanaActiva = 'nutricion'">
             🥗 Guía Nutricional
-          </button>
-          <button type="button" class="filter-pill-btn" [class.active]="pestanaActiva === 'clases'" (click)="pestanaActiva = 'clases'">
-            📅 Clase Grupal
           </button>
         </div>
       }
@@ -367,31 +321,6 @@
               <span class="choice-card-sub">{{ cat.desc }}</span>
             </button>
           }
-        </div>
-      }
-
-      @if (pestanaActiva === 'clases') {
-        <label class="studio-field-label" style="margin-bottom: 10px;">Modalidad de la clase</label>
-        <div class="choice-cards-grid">
-          @for (tc of tiposClaseCards; track tc.id) {
-            <button
-              type="button"
-              class="choice-card-item"
-              [class.selected]="cTipoClase === tc.id"
-              (click)="cTipoClase = tc.id">
-              <span class="choice-card-emoji">{{ tc.icono }}</span>
-              <span class="choice-card-title">{{ tc.id }}</span>
-            </button>
-          }
-        </div>
-
-        <div class="studio-field-box">
-          <label class="studio-field-label">Gimnasio o sede donde se dicta *</label>
-          <select class="studio-select" [(ngModel)]="cGimnasioId">
-            @for (g of gimnasios; track g.id) {
-              <option [ngValue]="g.id">{{ g.nombre }}</option>
-            }
-          </select>
         </div>
       }
     </main>
@@ -458,33 +387,6 @@
             placeholder="Detalla el aporte proteico, distribución calórica, hidratación y suplementación sugerida..."></textarea>
         </div>
       }
-
-      @if (pestanaActiva === 'clases') {
-        <div class="studio-fields-stack">
-          <div class="studio-row-2">
-            <div class="studio-field-box">
-              <label class="studio-field-label">Instructor titular *</label>
-              <input type="text" class="studio-input" [(ngModel)]="cInstructor" placeholder="Ej: Marlon Monsalve" />
-            </div>
-            <div class="studio-field-box">
-              <label class="studio-field-label">Horario de la sesión *</label>
-              <input type="text" class="studio-input" [(ngModel)]="cHora" placeholder="Ej: Lun, Mié y Vie 6:00 am" />
-            </div>
-          </div>
-
-          <div class="stepper-counter-card">
-            <div class="stepper-info">
-              <strong>Cupos máximos por sesión</strong>
-              <span>Aforo permitido para garantizar atención personalizada</span>
-            </div>
-            <div class="stepper-controls">
-              <button type="button" class="stepper-circle-btn" (click)="ajustarCuposClase(-1)">−</button>
-              <span class="stepper-value">{{ cCupos }}</span>
-              <button type="button" class="stepper-circle-btn" (click)="ajustarCuposClase(1)">+</button>
-            </div>
-          </div>
-        </div>
-      }
     </main>
   }
 
@@ -540,25 +442,12 @@
         </div>
       }
 
-      @if (pestanaActiva === 'clases') {
-        <div class="studio-row-2">
-          <div class="studio-field-box">
-            <label class="studio-field-label">Duración de la sesión</label>
-            <input type="text" class="studio-input" [(ngModel)]="cDuracion" placeholder="Ej: 50 min" />
-          </div>
-          <div class="studio-field-box">
-            <label class="studio-field-label">Precio por sesión (COP)</label>
-            <input type="number" min="0" class="studio-input" [(ngModel)]="cPrecio" />
-          </div>
-        </div>
-      }
-
       <!-- VISTA PREVIA EN TIEMPO REAL -->
       <div class="live-preview-box">
         <span class="preview-header-tag">● Vista previa oficial</span>
         <div class="draft-card" style="cursor: default;">
           <div class="draft-icon-box">
-            {{ pestanaActiva === 'rutinas' ? '🏋️' : pestanaActiva === 'guias' ? '📖' : pestanaActiva === 'nutricion' ? '🥗' : '📅' }}
+            {{ pestanaActiva === 'rutinas' ? '🏋️' : pestanaActiva === 'guias' ? '📖' : '🥗' }}
           </div>
           <div class="draft-info">
             @if (pestanaActiva === 'rutinas') {
@@ -583,15 +472,6 @@
                 <span class="draft-badge green">IMC: {{ nCategoria }}</span>
               </div>
               <p class="draft-text">{{ nRecomendaciones || 'Pautas nutricionales personalizadas.' }}</p>
-            }
-            @if (pestanaActiva === 'clases') {
-              <div class="draft-title-row">
-                <strong class="draft-title">{{ cTipoClase }}</strong>
-                <span class="draft-badge green">${{ (cPrecio || 0).toLocaleString('es-CO') }}</span>
-              </div>
-              <p class="draft-text">
-                🧑‍🏫 {{ cInstructor || 'Coach titular' }} &middot; ⏰ {{ cHora }} &middot; 👥 {{ cCupos }} cupos
-              </p>
             }
           </div>
         </div>

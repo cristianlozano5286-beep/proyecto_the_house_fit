@@ -1,9 +1,11 @@
-import { Component, OnInit, HostListener } from '@angular/core';
+import { Component, OnInit, HostListener, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { BlogService } from '../../services/blog';
 import { GimnasiosService } from '../../services/gimnasios';
 import { AuthService } from '../../services/auth';
+import { mensajeDeError } from '../../services/api';
 import { Resena } from '../../models/blog.models';
 
 @Component({
@@ -18,9 +20,11 @@ export class ResenasComponent implements OnInit {
   resenasFiltradas: Resena[] = [];
   gimnasios: { id: number; nombre: string; ciudad?: string }[] = [];
   esAdministrador = false;
+  usuarioActualId = 0;
 
   // Filtro activo de la lista
   filtroGimnasioId: number | null = null;
+  soloMias = false;
   menuFiltroAbierto = false;
 
   // Formulario de nueva reseña
@@ -31,6 +35,7 @@ export class ResenasComponent implements OnInit {
   hoverPuntuacion = 0;
   imagen = '⭐';
   menuGimnasioAbierto = false;
+  guardando = false;
 
   // Notificaciones Toast
   toast: { tipo: 'exito' | 'error'; texto: string } | null = null;
@@ -40,6 +45,8 @@ export class ResenasComponent implements OnInit {
     private blogService: BlogService,
     private gimnasiosService: GimnasiosService,
     private authService: AuthService,
+    private route: ActivatedRoute,
+    private cdr: ChangeDetectorRef,
   ) {}
 
   @HostListener('document:click', ['$event'])
@@ -57,32 +64,56 @@ export class ResenasComponent implements OnInit {
     this.menuFiltroAbierto = false;
   }
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
+    const usr = this.authService.obtenerUsuario();
+    this.esAdministrador = usr?.rol === 'Administrador';
+    this.usuarioActualId = Number(usr?.id || 0);
+
+    await Promise.allSettled([
+      this.gimnasiosService.cargar(),
+      this.blogService.cargar(),
+    ]);
+
     this.gimnasios = this.gimnasiosService.listar().map((g) => ({
       id: g.id,
       nombre: g.nombre,
       ciudad: g.ciudad,
     }));
-    this.esAdministrador = this.authService.obtenerRol() === 'Administrador';
+
+    const gymParam = Number(this.route.snapshot.queryParamMap.get('gimnasioId'));
+    if (gymParam > 0 && this.gimnasios.some((g) => g.id === gymParam)) {
+      this.gimnasioId = gymParam;
+      this.filtroGimnasioId = gymParam;
+    }
+
     this.cargar();
+    this.cdr.markForCheck();
   }
 
   cargar(): void {
-    this.resenas = [...this.blogService.listarResenas()].reverse();
+    this.resenas = [...this.blogService.listarResenas()].sort((a, b) => Number(b.id) - Number(a.id));
     this.aplicarFiltro();
   }
 
   aplicarFiltro(): void {
-    if (this.filtroGimnasioId === null) {
-      this.resenasFiltradas = [...this.resenas];
-    } else {
-      this.resenasFiltradas = this.resenas.filter((r) => r.gimnasioId === this.filtroGimnasioId);
+    let lista = [...this.resenas];
+    if (this.filtroGimnasioId !== null) {
+      lista = lista.filter((r) => Number(r.gimnasioId) === Number(this.filtroGimnasioId));
     }
+    if (this.soloMias && this.usuarioActualId > 0) {
+      lista = lista.filter((r) => Number(r.usuarioId) === this.usuarioActualId);
+    }
+    this.resenasFiltradas = lista;
   }
 
   filtrarPorGimnasio(id: number | null): void {
     this.filtroGimnasioId = id;
     this.menuFiltroAbierto = false;
+    this.aplicarFiltro();
+  }
+
+  alternarSoloMias(): void {
+    this.soloMias = !this.soloMias;
     this.aplicarFiltro();
   }
 
@@ -114,11 +145,11 @@ export class ResenasComponent implements OnInit {
   }
 
   nombreGimnasio(id: number): string {
-    return this.gimnasios.find((g) => g.id === id)?.nombre ?? 'Gimnasio Afiliado';
+    return this.gimnasios.find((g) => Number(g.id) === Number(id))?.nombre ?? 'Gimnasio Afiliado';
   }
 
   ciudadGimnasio(id: number): string {
-    return this.gimnasios.find((g) => g.id === id)?.ciudad ?? 'Sede Principal';
+    return this.gimnasios.find((g) => Number(g.id) === Number(id))?.ciudad ?? 'Sede Principal';
   }
 
   setPuntuacion(val: number): void {
@@ -148,14 +179,24 @@ export class ResenasComponent implements OnInit {
   }
 
   get promedioCalificacion(): string {
-    if (this.resenas.length === 0) return '5.0';
-    const suma = this.resenas.reduce((acc, r) => acc + (r.puntuacion || 5), 0);
+    if (this.resenas.length === 0) return '0.0';
+    const suma = this.resenas.reduce((acc, r) => acc + Number(r.puntuacion || 0), 0);
     return (suma / this.resenas.length).toFixed(1);
+  }
+
+  get totalMisResenas(): number {
+    if (this.usuarioActualId <= 0) return 0;
+    return this.resenas.filter((r) => Number(r.usuarioId) === this.usuarioActualId).length;
+  }
+
+  puedeEliminar(r: Resena): boolean {
+    if (this.esAdministrador) return true;
+    return this.usuarioActualId > 0 && Number(r.usuarioId) === this.usuarioActualId;
   }
 
   getIniciales(nombre: string): string {
     if (!nombre) return 'US';
-    const partes = nombre.trim().split(' ');
+    const partes = nombre.trim().split(/\s+/);
     if (partes.length >= 2) {
       return (partes[0][0] + partes[1][0]).toUpperCase();
     }
@@ -164,7 +205,8 @@ export class ResenasComponent implements OnInit {
 
   formatearFecha(fechaStr?: string): string {
     if (!fechaStr) return 'Reciente';
-    const partes = fechaStr.split('-');
+    const soloFecha = fechaStr.slice(0, 10);
+    const partes = soloFecha.split('-');
     if (partes.length === 3) {
       const d = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
       return d.toLocaleDateString('es-CO', {
@@ -176,7 +218,8 @@ export class ResenasComponent implements OnInit {
     return fechaStr;
   }
 
-  agregarResena(): void {
+  async agregarResena(): Promise<void> {
+    if (this.guardando) return;
     if (!this.gimnasioId) {
       this.mostrarToast('error', 'Por favor selecciona el gimnasio que deseas valorar.');
       return;
@@ -190,31 +233,46 @@ export class ResenasComponent implements OnInit {
       return;
     }
 
-    this.blogService.agregarResena({
-      gimnasioId: this.gimnasioId,
-      usuario: this.authService.obtenerNombre() || 'Atleta The House Fit',
-      titulo: this.titulo.trim(),
-      cuerpo: this.cuerpo.trim(),
-      imagen: this.imagen || '⭐',
-      puntuacion: Number(this.puntuacion),
-    });
+    this.guardando = true;
+    this.cdr.markForCheck();
 
+    try {
+      const gymNombre = this.nombreGimnasio(this.gimnasioId);
+      await this.blogService.agregarResena({
+        gimnasioId: this.gimnasioId,
+        usuario: this.authService.obtenerNombre() || 'Atleta The House Fit',
+        titulo: this.titulo.trim(),
+        cuerpo: this.cuerpo.trim(),
+        imagen: this.imagen || '⭐',
+        puntuacion: Number(this.puntuacion),
+      });
 
-    this.mostrarToast('exito', '¡Tu reseña ha sido publicada con éxito en la comunidad!');
-    this.titulo = '';
-    this.cuerpo = '';
-    this.gimnasioId = null;
-    this.puntuacion = 5;
-    this.hoverPuntuacion = 0;
-    this.cargar();
+      this.mostrarToast('exito', `¡Tu reseña para ${gymNombre} se guardó en la base de datos!`);
+      this.titulo = '';
+      this.cuerpo = '';
+      this.gimnasioId = null;
+      this.puntuacion = 5;
+      this.hoverPuntuacion = 0;
+      this.cargar();
+    } catch (error) {
+      this.mostrarToast('error', mensajeDeError(error));
+    } finally {
+      this.guardando = false;
+      this.cdr.markForCheck();
+    }
   }
 
-  eliminarResena(id: number): void {
+  async eliminarResena(id: number): Promise<void> {
     const confirmado = confirm('¿Estás seguro de que deseas eliminar esta reseña?');
     if (!confirmado) return;
-    this.blogService.eliminarResena(id);
-    this.mostrarToast('exito', 'Reseña eliminada correctamente.');
-    this.cargar();
+    try {
+      await this.blogService.eliminarResena(id);
+      this.mostrarToast('exito', 'Reseña eliminada correctamente de la base de datos.');
+      this.cargar();
+    } catch (error) {
+      this.mostrarToast('error', mensajeDeError(error));
+    }
+    this.cdr.markForCheck();
   }
 
   mostrarToast(tipo: 'exito' | 'error', texto: string): void {
@@ -222,6 +280,7 @@ export class ResenasComponent implements OnInit {
     if (this.toastTimeout) clearTimeout(this.toastTimeout);
     this.toastTimeout = setTimeout(() => {
       this.toast = null;
+      this.cdr.markForCheck();
     }, 4500);
   }
 

@@ -1,8 +1,11 @@
-import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, ChangeDetectorRef, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth';
+import { BlogService } from '../../services/blog';
+import { GimnasiosService } from '../../services/gimnasios';
+import { mensajeDeError } from '../../services/api';
 
 interface Comentario {
   id: number;
@@ -26,13 +29,15 @@ interface Noticia {
 
 interface Resena {
   id: number;
+  gimnasioId: number;
   gimnasio: string;
+  titulo: string;
   autor: string;
   avatar: string;
   calificacion: number; // 1 a 5
   texto: string;
   fecha: string;
-}   
+}
 
 @Component({
   selector: 'app-blog-publico',
@@ -43,6 +48,9 @@ interface Resena {
 })
 export class BlogPublicoComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
+  private readonly blogService = inject(BlogService);
+  private readonly gimnasiosService = inject(GimnasiosService);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly router = inject(Router);
 
   // ===== NOTICIAS — toda la información vive acá, el HTML solo la muestra =====
@@ -165,65 +173,10 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
     }
   ];
 
-  // ===== RESEÑAS =====
-  resenas: Resena[] = [
-    {
-      id: 1,
-      gimnasio: 'PowerZone Yopal',
-      autor: 'Carlos Herrera',
-      avatar: '👨',
-      calificacion: 5,
-      texto: 'Excelente gimnasio, máquinas de última generación y el personal siempre dispuesto a ayudar. La zona de pesas libres es amplia y nunca hay que esperar mucho tiempo.',
-      fecha: '2026-08-05'
-    },
-    {
-      id: 2,
-      gimnasio: 'Vital Fitness Club',
-      autor: 'Daniela Ortiz',
-      avatar: '👩',
-      calificacion: 5,
-      texto: 'Las clases de spinning son lo mejor de Yopal. El instructor motiva muchísimo y la música está siempre a tono. Totalmente recomendado.',
-      fecha: '2026-08-03'
-    },
-    {
-      id: 3,
-      gimnasio: 'Iron Temple Gym',
-      autor: 'Felipe Santos',
-      avatar: '👨',
-      calificacion: 4,
-      texto: 'Muy buen ambiente para quienes hacen powerlifting en serio. Les falta un poco más de espacio en horas pico, pero el equipo y los entrenadores son de primera.',
-      fecha: '2026-07-29'
-    },
-    {
-      id: 4,
-      gimnasio: 'PowerZone Yopal',
-      autor: 'Marcela Rincón',
-      avatar: '👩',
-      calificacion: 5,
-      texto: 'Llevo 6 meses entrenando aquí y la verdad los resultados se notan. La asesoría nutricional que ofrecen ahora es un plus enorme.',
-      fecha: '2026-07-22'
-    },
-    {
-      id: 5,
-      gimnasio: 'Vital Fitness Club',
-      autor: 'Santiago Molina',
-      avatar: '👨',
-      calificacion: 4,
-      texto: 'Instalaciones limpias y bien mantenidas. El nuevo horario nocturno me salvó la rutina porque salgo tarde del trabajo.',
-      fecha: '2026-07-10'
-    },
-    {
-      id: 6,
-      gimnasio: 'Iron Temple Gym',
-      autor: 'Paula Jiménez',
-      avatar: '👩',
-      calificacion: 5,
-      texto: 'El torneo interno de powerlifting fue una experiencia increíble. Se nota que el gimnasio invierte en su comunidad, no solo en máquinas.',
-      fecha: '2026-06-18'
-    }
-  ];
-
-  gimnasiosDisponibles: string[] = ['PowerZone Yopal', 'Vital Fitness Club', 'Iron Temple Gym'];
+  // ===== RESEÑAS (100% reales desde PostgreSQL) =====
+  resenas: Resena[] = [];
+  gimnasiosCatalogo: { id: number; nombre: string }[] = [];
+  gimnasiosDisponibles: string[] = [];
 
   // ===== ESTADO =====
   vistaActual: 'noticias' | 'resenas' = 'noticias';
@@ -233,9 +186,12 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
   nuevoComentarioTexto: string = '';
 
   mostrarFormularioResena: boolean = false;
+  guardandoResena = false;
+  errorResena = '';
   nuevaResena = {
-    gimnasio: this.gimnasiosDisponibles[0],
-    autor: '',
+    gimnasioId: 0,
+    gimnasio: '',
+    titulo: '',
     calificacion: 0,
     texto: ''
   };
@@ -396,7 +352,39 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
   cuenta = { noticias: 0, resenas: 0, calificacion: 0, comentarios: 0 };
   private rafId = 0;
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
+    await Promise.allSettled([
+      this.gimnasiosService.cargar(),
+      this.blogService.cargar(),
+    ]);
+    this.sincronizarResenasDesdeBD();
+    this.animarContadores();
+    this.cdr.markForCheck();
+  }
+
+  private sincronizarResenasDesdeBD(): void {
+    const gyms = this.gimnasiosService.listar();
+    this.gimnasiosCatalogo = gyms.map((g) => ({ id: g.id, nombre: g.nombre }));
+    this.gimnasiosDisponibles = Array.from(new Set(gyms.map((g) => g.nombre)));
+
+    const nombrePorId = new Map<number, string>(gyms.map((g) => [Number(g.id), g.nombre]));
+    const reales = [...this.blogService.listarResenas()].sort((a, b) => Number(b.id) - Number(a.id));
+
+    this.resenas = reales.map((r) => ({
+      id: r.id,
+      gimnasioId: Number(r.gimnasioId),
+      gimnasio: nombrePorId.get(Number(r.gimnasioId)) ?? `Gimnasio #${r.gimnasioId}`,
+      titulo: r.titulo || '',
+      autor: r.usuario || 'Atleta verificado',
+      avatar: r.imagen || '⭐',
+      calificacion: Number(r.puntuacion || 5),
+      texto: r.cuerpo || '',
+      fecha: (r.fecha || new Date().toISOString().split('T')[0]).slice(0, 10),
+    }));
+  }
+
+  private animarContadores(): void {
+    cancelAnimationFrame(this.rafId);
     const meta = {
       noticias: this.totalNoticias,
       resenas: this.totalResenas,
@@ -404,7 +392,7 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
       comentarios: this.totalComentarios,
     };
     const inicio = performance.now();
-    const duracion = 1000;
+    const duracion = 800;
     const paso = (t: number) => {
       const p = Math.min(1, (t - inicio) / duracion);
       const e = 1 - Math.pow(1 - p, 3); // ease-out
@@ -567,7 +555,7 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
   }
 
   likesResena(id: number): number {
-    return ((id * 5 + 3) % 14) + 4 + (this.resenaLikes.has(id) ? 1 : 0);
+    return this.resenaLikes.has(id) ? 1 : 0;
   }
 
   toggleLikeResena(id: number): void {
@@ -592,17 +580,28 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
       return;
     }
     this.mostrarFormularioResena = true;
+    this.errorResena = '';
     this.hoverEstrella = 0;
+    const gymFiltro = this.filtroGymResena !== 'TODOS'
+      ? this.gimnasiosCatalogo.find((g) => g.nombre === this.filtroGymResena)
+      : this.gimnasiosCatalogo[0];
     this.nuevaResena = {
-      gimnasio: this.filtroGymResena !== 'TODOS' ? this.filtroGymResena : this.gimnasiosDisponibles[0],
-      autor: '',
+      gimnasioId: gymFiltro?.id ?? 0,
+      gimnasio: gymFiltro?.nombre ?? '',
+      titulo: '',
       calificacion: 0,
       texto: ''
     };
   }
 
+  seleccionarGymResena(g: { id: number; nombre: string }): void {
+    this.nuevaResena.gimnasioId = g.id;
+    this.nuevaResena.gimnasio = g.nombre;
+  }
+
   cerrarFormularioResena(): void {
     this.mostrarFormularioResena = false;
+    this.errorResena = '';
   }
 
   seleccionarCalificacion(valor: number): void {
@@ -610,29 +609,39 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
   }
 
   get resenaValida(): boolean {
-    return this.nuevaResena.autor.trim().length > 2 &&
+    return this.nuevaResena.gimnasioId > 0 &&
+           this.nuevaResena.titulo.trim().length >= 3 &&
            this.nuevaResena.texto.trim().length > 10 &&
            this.nuevaResena.calificacion > 0;
   }
 
-  enviarResena(): void {
-    if (!this.resenaValida) return;
+  async enviarResena(): Promise<void> {
+    if (!this.resenaValida || this.guardandoResena) return;
 
-    const nuevoId = this.resenas.length > 0 ? Math.max(...this.resenas.map(r => r.id)) + 1 : 1;
+    this.guardandoResena = true;
+    this.errorResena = '';
+    this.cdr.markForCheck();
 
-    this.resenas.unshift({
-      id: nuevoId,
-      gimnasio: this.nuevaResena.gimnasio,
-      autor: this.nuevaResena.autor.trim(),
-      avatar: '🙂',
-      calificacion: this.nuevaResena.calificacion,
-      texto: this.nuevaResena.texto.trim(),
-      fecha: new Date().toISOString().split('T')[0]
-    });
+    try {
+      await this.blogService.agregarResena({
+        gimnasioId: this.nuevaResena.gimnasioId,
+        usuario: this.authService.obtenerNombre() || 'Atleta The House Fit',
+        titulo: this.nuevaResena.titulo.trim(),
+        cuerpo: this.nuevaResena.texto.trim(),
+        imagen: '⭐',
+        puntuacion: this.nuevaResena.calificacion,
+      });
 
-    this.cuenta.resenas = this.totalResenas;
-    this.cuenta.calificacion = this.calificacionPromedio;
-    this.mostrarFormularioResena = false;
+      this.sincronizarResenasDesdeBD();
+      this.cuenta.resenas = this.totalResenas;
+      this.cuenta.calificacion = this.calificacionPromedio;
+      this.mostrarFormularioResena = false;
+    } catch (error) {
+      this.errorResena = mensajeDeError(error);
+    } finally {
+      this.guardandoResena = false;
+      this.cdr.markForCheck();
+    }
   }
 
   // ===== UTILIDADES =====

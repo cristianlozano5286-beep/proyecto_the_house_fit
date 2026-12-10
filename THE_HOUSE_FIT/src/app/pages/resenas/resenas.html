@@ -27,10 +27,18 @@
           <button
             type="button"
             class="steam-tag-pill"
-            [class.is-active]="filtroGimnasioId === null"
-            (click)="filtrarPorGimnasio(null)"
+            [class.is-active]="filtroGimnasioId === null && !soloMias"
+            (click)="soloMias = false; filtrarPorGimnasio(null)"
           >
             Todas las sedes
+          </button>
+          <button
+            type="button"
+            class="steam-tag-pill"
+            [class.is-active]="soloMias"
+            (click)="alternarSoloMias()"
+          >
+            Mis reseñas ({{ totalMisResenas }})
           </button>
           @for (g of gimnasios.slice(0, 3); track g.id) {
             <button
@@ -228,8 +236,8 @@
             </div>
           </div>
 
-          <button type="submit" class="btn-submit-review">
-            Publicar reseña ahora
+          <button type="submit" class="btn-submit-review" [disabled]="guardando">
+            {{ guardando ? 'Guardando reseña...' : 'Publicar reseña ahora' }}
           </button>
         </form>
       </div>
@@ -334,12 +342,12 @@
                 <span>Publicado el {{ formatearFecha(r.fecha) }}</span>
               </div>
 
-              @if (esAdministrador) {
+              @if (puedeEliminar(r)) {
                 <button
                   type="button"
                   class="btn-delete-review"
                   (click)="eliminarResena(r.id)"
-                  title="Eliminar reseña (Administrador)"
+                  title="Eliminar reseña"
                 >
                   <span>Eliminar</span>
                 </button>
