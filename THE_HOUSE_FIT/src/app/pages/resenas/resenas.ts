@@ -1,4 +1,4 @@
-import { Component, OnInit, HostListener, ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -19,7 +19,11 @@ export class ResenasComponent implements OnInit {
   resenas: Resena[] = [];
   resenasFiltradas: Resena[] = [];
   gimnasios: { id: number; nombre: string; ciudad?: string }[] = [];
+  gimnasiosParaForm: { id: number; nombre: string; ciudad?: string }[] = [];
+  private gimnasiosPropiosIds = new Set<number>();
   esAdministrador = false;
+  esCreadorGym = false;
+  puedePublicarResena = false;
   usuarioActualId = 0;
 
   // Filtro activo de la lista
@@ -65,34 +69,64 @@ export class ResenasComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    const usr = this.authService.obtenerUsuario();
-    this.esAdministrador = usr?.rol === 'Administrador';
-    this.usuarioActualId = Number(usr?.id || 0);
+    const rol = this.authService.obtenerRol();
+    const sesion = this.authService.obtenerUsuario();
+    this.esAdministrador = rol === 'Administrador';
+    this.esCreadorGym = rol === 'Creador gym';
+    this.usuarioActualId = Number(sesion?.id || 0);
+    this.puedePublicarResena = this.authService.estaAutenticado();
 
     await Promise.allSettled([
       this.gimnasiosService.cargar(),
       this.blogService.cargar(),
     ]);
 
-    this.gimnasios = this.gimnasiosService.listar().map((g) => ({
+    const todos = this.gimnasiosService.listar();
+    this.gimnasios = todos.map((g) => ({
       id: g.id,
       nombre: g.nombre,
       ciudad: g.ciudad,
     }));
 
+    if (this.esCreadorGym && sesion?.id) {
+      const propios = todos.filter((g) => g.propietarioId === sesion.id);
+      this.gimnasiosPropiosIds = new Set(propios.map((g) => g.id));
+      this.gimnasiosParaForm = propios.map((g) => ({
+        id: g.id,
+        nombre: g.nombre,
+        ciudad: g.ciudad,
+      }));
+      if (this.gimnasiosParaForm.length > 0 && this.gimnasioId === null) {
+        this.gimnasioId = this.gimnasiosParaForm[0].id;
+      }
+    } else {
+      this.gimnasiosPropiosIds = new Set(todos.map((g) => g.id));
+      this.gimnasiosParaForm = [...this.gimnasios];
+    }
+
     const gymParam = Number(this.route.snapshot.queryParamMap.get('gimnasioId'));
     if (gymParam > 0 && this.gimnasios.some((g) => g.id === gymParam)) {
-      this.gimnasioId = gymParam;
       this.filtroGimnasioId = gymParam;
+      if (this.gimnasiosParaForm.some((g) => g.id === gymParam)) {
+        this.gimnasioId = gymParam;
+      }
     }
 
     this.cargar();
     this.cdr.markForCheck();
   }
 
+  puedeEliminarResena(r: Resena): boolean {
+    if (this.esAdministrador) return true;
+    if (this.usuarioActualId > 0 && Number(r.usuarioId) === this.usuarioActualId) return true;
+    if (this.esCreadorGym) return this.gimnasiosPropiosIds.has(Number(r.gimnasioId));
+    return false;
+  }
+
   cargar(): void {
     this.resenas = [...this.blogService.listarResenas()].sort((a, b) => Number(b.id) - Number(a.id));
     this.aplicarFiltro();
+    this.cdr.markForCheck();
   }
 
   aplicarFiltro(): void {
@@ -189,11 +223,6 @@ export class ResenasComponent implements OnInit {
     return this.resenas.filter((r) => Number(r.usuarioId) === this.usuarioActualId).length;
   }
 
-  puedeEliminar(r: Resena): boolean {
-    if (this.esAdministrador) return true;
-    return this.usuarioActualId > 0 && Number(r.usuarioId) === this.usuarioActualId;
-  }
-
   getIniciales(nombre: string): string {
     if (!nombre) return 'US';
     const partes = nombre.trim().split(/\s+/);
@@ -219,7 +248,7 @@ export class ResenasComponent implements OnInit {
   }
 
   async agregarResena(): Promise<void> {
-    if (this.guardando) return;
+    if (!this.puedePublicarResena || this.guardando) return;
     if (!this.gimnasioId) {
       this.mostrarToast('error', 'Por favor selecciona el gimnasio que deseas valorar.');
       return;
@@ -247,10 +276,10 @@ export class ResenasComponent implements OnInit {
         puntuacion: Number(this.puntuacion),
       });
 
-      this.mostrarToast('exito', `¡Tu reseña para ${gymNombre} se guardó en la base de datos!`);
+      this.mostrarToast('exito', `¡Tu reseña para ${gymNombre} ha sido publicada con éxito!`);
       this.titulo = '';
       this.cuerpo = '';
-      this.gimnasioId = null;
+      this.gimnasioId = this.esCreadorGym && this.gimnasiosParaForm.length > 0 ? this.gimnasiosParaForm[0].id : null;
       this.puntuacion = 5;
       this.hoverPuntuacion = 0;
       this.cargar();
@@ -262,21 +291,24 @@ export class ResenasComponent implements OnInit {
     }
   }
 
-  async eliminarResena(id: number): Promise<void> {
+  async eliminarResena(r: Resena): Promise<void> {
+    if (!this.puedeEliminarResena(r)) return;
     const confirmado = confirm('¿Estás seguro de que deseas eliminar esta reseña?');
     if (!confirmado) return;
     try {
-      await this.blogService.eliminarResena(id);
-      this.mostrarToast('exito', 'Reseña eliminada correctamente de la base de datos.');
+      await this.blogService.eliminarResena(r.id);
+      this.mostrarToast('exito', 'Reseña eliminada correctamente.');
       this.cargar();
     } catch (error) {
       this.mostrarToast('error', mensajeDeError(error));
+    } finally {
+      this.cdr.markForCheck();
     }
-    this.cdr.markForCheck();
   }
 
   mostrarToast(tipo: 'exito' | 'error', texto: string): void {
     this.toast = { tipo, texto };
+    this.cdr.markForCheck();
     if (this.toastTimeout) clearTimeout(this.toastTimeout);
     this.toastTimeout = setTimeout(() => {
       this.toast = null;
@@ -286,6 +318,7 @@ export class ResenasComponent implements OnInit {
 
   cerrarToast(): void {
     this.toast = null;
+    this.cdr.markForCheck();
   }
 
   enfocarFormulario(): void {

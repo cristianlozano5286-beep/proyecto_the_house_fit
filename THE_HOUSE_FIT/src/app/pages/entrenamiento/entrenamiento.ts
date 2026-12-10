@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ContenidoService } from '../../services/contenido';
 import { AuthService } from '../../services/auth';
 import { GuiaFisica, GuiaNutricional, Rutina } from '../../models/contenido.models';
@@ -25,7 +26,7 @@ export interface CategoriaInfo {
 
 @Component({
   selector: 'app-entrenamiento',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './entrenamiento.html',
   styleUrl: './entrenamiento.css',
 })
@@ -66,15 +67,28 @@ export class EntrenamientoComponent implements OnInit {
   guiasFisicas: GuiaFisica[] = [];
   guiaSeleccionada: GuiaFisica | null = null;
 
-  // Calculadora de IMC integrada (HU30) para sugerir el plan nutricional (HU34)
+  // Calculadora de IMC integrada (HU30) con variables fisiológicas y Mifflin-St Jeor
   peso: number | null = null;
   estatura: number | null = null;
+  edad: number | null = 22;
+  sexoBiologico: 'masculino' | 'femenino' = 'masculino';
+  nivelActividad: 'sedentario' | 'ligero' | 'moderado' | 'intenso' = 'moderado';
+  objetivoNutricional: 'perder_grasa' | 'mantener' | 'ganar_masa' = 'mantener';
+  avanzadosAbiertos = false;
+  cinturaCm: number | null = null;
+  preferenciaAlimentaria: 'sin_restricciones' | 'alta_proteina' | 'vegetariana' | 'sin_lactosa' =
+    'sin_restricciones';
   imc: number | null = null;
   categoriaIMC = '';
+  tmbBase = 0;
+  caloriasDiariasObjetivo = 0;
+  proteinaGramos = 0;
+  carbohidratosGramos = 0;
+  grasasGramos = 0;
   guiaNutricional: GuiaNutricional | undefined;
   copiadoExitoso = false;
 
-  constructor(private contenidoService: ContenidoService, private authService: AuthService) {}
+  constructor(private contenidoService: ContenidoService, private authService: AuthService) { }
 
   async ngOnInit(): Promise<void> {
     this.nombreUsuario = this.authService.obtenerNombre();
@@ -103,27 +117,108 @@ export class EntrenamientoComponent implements OnInit {
     this.guiaSeleccionada = this.guiaSeleccionada?.id === guia.id ? null : guia;
   }
 
-  // HU30, HU32, HU34: calcular IMC y mostrar plan de alimentación recomendado
+  // HU30, HU32, HU34: calcular IMC, TMB (Mifflin-St Jeor), calorías objetivo y macros
   calcularImc(): void {
     if (!this.peso || !this.estatura || this.peso <= 0 || this.estatura <= 0) return;
-    this.imc = this.contenidoService.calcularIMC(this.peso, this.estatura);
-    this.categoriaIMC = this.contenidoService.clasificarIMC(this.imc);
-    this.guiaNutricional = this.contenidoService.guiaNutricionalPorIMC(this.categoriaIMC);
 
-    // Fallback enriquecido en caso de que no haya llegado de la API todavía
+    const pesoCalc = Math.min(250, Math.max(30, Number(this.peso)));
+    const estaturaRaw = Number(this.estatura);
+    const estaturaMetros = estaturaRaw > 3 ? estaturaRaw / 100 : estaturaRaw;
+    if (estaturaMetros <= 0.5 || estaturaMetros > 2.5) return;
+    const estaturaCm = estaturaMetros * 100;
+    const edadCalc = Math.min(95, Math.max(14, Number(this.edad || 22)));
+
+    const imcRaw = pesoCalc / (estaturaMetros * estaturaMetros);
+    this.imc = Number(imcRaw.toFixed(1));
+
+    if (this.imc < 18.5) {
+      this.categoriaIMC = 'Bajo peso';
+    } else if (this.imc < 25) {
+      this.categoriaIMC = 'Peso saludable';
+    } else if (this.imc < 30) {
+      this.categoriaIMC = 'Sobrepeso';
+    } else {
+      this.categoriaIMC = 'Obesidad';
+    }
+
+    // Ecuación Mifflin-St Jeor
+    const tmbRaw =
+      this.sexoBiologico === 'masculino'
+        ? 10 * pesoCalc + 6.25 * estaturaCm - 5 * edadCalc + 5
+        : 10 * pesoCalc + 6.25 * estaturaCm - 5 * edadCalc - 161;
+    this.tmbBase = Math.round(tmbRaw);
+
+    const factoresActividad: Record<string, number> = {
+      sedentario: 1.2,
+      ligero: 1.375,
+      moderado: 1.55,
+      intenso: 1.725,
+    };
+    const factor = factoresActividad[this.nivelActividad] ?? 1.55;
+    const mantenimiento = tmbRaw * factor;
+
+    let ajuste = 0;
+    if (this.objetivoNutricional === 'perder_grasa') ajuste = -400;
+    else if (this.objetivoNutricional === 'ganar_masa') ajuste = 350;
+
+    const pisoSeguro = this.sexoBiologico === 'femenino' ? 1200 : 1500;
+    this.caloriasDiariasObjetivo = Math.max(pisoSeguro, Math.round(mantenimiento + ajuste));
+
+    // Macronutrientes diarios (g)
+    const factorProteina = this.objetivoNutricional === 'mantener' ? 1.6 : 2.0;
+    this.proteinaGramos = Math.round(pesoCalc * factorProteina);
+    this.grasasGramos = Math.round((this.caloriasDiariasObjetivo * 0.25) / 9);
+    const kcalRestantes = Math.max(
+      0,
+      this.caloriasDiariasObjetivo - this.proteinaGramos * 4 - this.grasasGramos * 9
+    );
+    this.carbohidratosGramos = Math.round(kcalRestantes / 4);
+
+    const catApi = this.categoriaIMC === 'Peso saludable' ? 'Peso normal' : this.categoriaIMC;
+    this.guiaNutricional = this.contenidoService.guiaNutricionalPorIMC(catApi);
     if (!this.guiaNutricional) {
-      this.guiaNutricional = this.obtenerGuiaFallback(this.categoriaIMC);
+      this.guiaNutricional = this.obtenerGuiaFallback(catApi);
     }
   }
 
   getSlugCategoria(): string {
     switch (this.categoriaIMC) {
       case 'Bajo peso': return 'bajo';
+      case 'Peso saludable':
       case 'Peso normal': return 'normal';
       case 'Sobrepeso': return 'sobrepeso';
       case 'Obesidad': return 'obesidad';
       default: return 'normal';
     }
+  }
+
+  rutinaRecomendadaPorObjetivo(): Rutina['tipoEntrenamiento'] {
+    if (this.objetivoNutricional === 'perder_grasa') return 'Pérdida de peso';
+    if (this.objetivoNutricional === 'ganar_masa') return 'Fuerza';
+    return 'Funcional';
+  }
+
+  sugerenciaPersonalizada(): string {
+    const objetivoTxt =
+      this.objetivoNutricional === 'perder_grasa'
+        ? 'Prioriza saciedad con vegetales fibrosos y déficit controlado (-400 kcal).'
+        : this.objetivoNutricional === 'ganar_masa'
+          ? 'Aprovecha el superávit (+350 kcal) con carbohidratos complejos pre y post-entreno.'
+          : 'Mantén tu ingesta equilibrada para sostener energía y recomposición corporal.';
+
+    const prefMap: Record<string, string> = {
+      sin_restricciones: 'Incluye fuentes variadas de proteína magra, granos integrales y grasas saludables.',
+      alta_proteina: 'Distribuye tus ' + this.proteinaGramos + 'g de proteína en 4 tomas diarias.',
+      vegetariana: 'Combina legumbres, tofu, tempeh, huevos o lácteos para completar aminoácidos esenciales.',
+      sin_lactosa: 'Elige aislados vegetales o bebidas sin lactosa junto con carnes magras, pescado y huevos.',
+    };
+
+    const cinturaTxt =
+      this.cinturaCm && this.cinturaCm > 0
+        ? ` Perímetro de cintura registrado: ${this.cinturaCm} cm.`
+        : '';
+
+    return `${objetivoTxt} ${prefMap[this.preferenciaAlimentaria] || ''}${cinturaTxt}`;
   }
 
   getCategoriaInfo(): CategoriaInfo {
@@ -140,6 +235,7 @@ export class EntrenamientoComponent implements OnInit {
           estrategiaEntrenamiento: 'Prioriza levantamientos multiarticulares (sentadillas, press de banca, peso muerto) con series pesadas de 8 a 12 repeticiones. Limita el cardio excesivo para favorecer el anabolismo.',
           rutinaSugerida: 'Fuerza',
         };
+      case 'Peso saludable':
       case 'Peso normal':
         return {
           color: '#10b981',
@@ -218,7 +314,9 @@ export class EntrenamientoComponent implements OnInit {
     if (!this.estatura || !this.peso) {
       return { min: 0, max: 0, diferenciaTexto: '', estado: 'normal' };
     }
-    const h2 = this.estatura * this.estatura;
+    const estRaw = Number(this.estatura || 1.74);
+    const estMetros = estRaw > 3 ? estRaw / 100 : estRaw;
+    const h2 = estMetros * estMetros;
     const min = Number((18.5 * h2).toFixed(1));
     const max = Number((24.9 * h2).toFixed(1));
 
@@ -247,6 +345,7 @@ export class EntrenamientoComponent implements OnInit {
   }
 
   getGramosProteina(): number {
+    if (this.proteinaGramos > 0) return this.proteinaGramos;
     if (!this.peso) return 120;
     const factor = this.getCategoriaInfo().proteinaFactor;
     return Math.round(this.peso * factor);
@@ -254,7 +353,7 @@ export class EntrenamientoComponent implements OnInit {
 
   getComidasDesglosadas(): ComidaDesglosada[] {
     const raw = this.guiaNutricional?.ejemploComidas || '';
-    
+
     let desayuno = 'Avena con maní, banano y batido de proteína';
     let almuerzo = 'Pechuga de pollo a la plancha, arroz integral y aguacate';
     let cena = 'Pasta con carne magra, ensalada verde y aceite de oliva';
@@ -274,6 +373,7 @@ export class EntrenamientoComponent implements OnInit {
       case 'Bajo peso':
         snack = 'Batido calórico con crema de cacahuate, banano y semillas';
         break;
+      case 'Peso saludable':
       case 'Peso normal':
         snack = 'Yogur griego con almendras y frutos rojos';
         break;
@@ -332,12 +432,14 @@ export class EntrenamientoComponent implements OnInit {
       .map((c) => `• ${c.momento} (${c.etiqueta}): ${c.detalle}`)
       .join('\n');
 
+    const estRaw = Number(this.estatura || 1.74);
+    const estMetros = estRaw > 3 ? (estRaw / 100).toFixed(2) : estRaw.toFixed(2);
     const texto = `THE HOUSE FIT - PLAN NUTRICIONAL & IMC
 Diagnóstico: ${this.categoriaIMC} (IMC: ${this.imc} kg/m²)
-Peso Actual: ${this.peso} kg | Estatura: ${this.estatura} m
+Peso Actual: ${this.peso} kg | Estatura: ${estMetros} m
 Rango Saludable: ${rango.min} - ${rango.max} kg (${rango.diferenciaTexto})
-Meta Calórica: ${this.getCategoriaInfo().calorias}
-Proteína sugerida: ${this.getGramosProteina()} g/día | Agua: ${this.getLitrosAgua()} L/día
+Meta Calórica: ${this.caloriasDiariasObjetivo} kcal/día (TMB base: ${this.tmbBase} kcal)
+Macros Diarios: Proteína ${this.proteinaGramos} g | Carbohidratos ${this.carbohidratosGramos} g | Grasas ${this.grasasGramos} g | Agua: ${this.getLitrosAgua()} L/día
 
 GUÍA RECOMENDADA:
 ${this.guiaNutricional.titulo}
@@ -357,7 +459,7 @@ ${this.getCategoriaInfo().estrategiaEntrenamiento}
       setTimeout(() => {
         this.copiadoExitoso = false;
       }, 3000);
-    } catch (_) {}
+    } catch (_) { }
   }
 
   private obtenerGuiaFallback(categoria: string): GuiaNutricional {
@@ -370,6 +472,7 @@ ${this.getCategoriaInfo().estrategiaEntrenamiento}
           recomendaciones: 'Aumenta la ingesta calórica con proteínas magras, carbohidratos complejos y grasas saludables.',
           ejemploComidas: 'Desayuno: avena con maní y banano. Almuerzo: pollo, arroz y aguacate. Cena: pasta con carne y ensalada.',
         };
+      case 'Peso saludable':
       case 'Peso normal':
         return {
           id: 992,

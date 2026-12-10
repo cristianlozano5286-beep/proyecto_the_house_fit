@@ -6,7 +6,7 @@ import { AuthService } from '../../services/auth';
 import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle';
 
 interface SeccionUsuario {
-  id: 'perfil' | 'entrenamiento' | 'resenas' | 'pagos' | 'tienda';
+  id: 'perfil' | 'entrenamiento' | 'resenas' | 'noticias' | 'pagos' | 'tienda';
   nombre: string;
   badge: string;
   descripcion: string;
@@ -56,7 +56,15 @@ export class MiEspacioLayoutComponent implements OnInit, OnDestroy {
       badge: 'RESEÑAS',
       descripcion: 'Comparte tu experiencia y valora las sedes donde entrenas',
       ruta: '/mi-espacio/resenas',
-      roles: ['Administrador', 'Usuario', 'Entrenador'],
+      roles: ['Administrador', 'Creador gym', 'Usuario', 'Entrenador'],
+    },
+    {
+      id: 'noticias',
+      nombre: 'Noticias',
+      badge: 'NOTICIAS',
+      descripcion: 'Novedades, promociones y ofertas oficiales de la comunidad',
+      ruta: '/mi-espacio/noticias',
+      roles: ['Administrador', 'Creador gym', 'Usuario', 'Entrenador'],
     },
     {
       id: 'pagos',

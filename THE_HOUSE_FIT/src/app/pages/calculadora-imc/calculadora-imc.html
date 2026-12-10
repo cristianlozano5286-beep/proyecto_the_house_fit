@@ -26,7 +26,7 @@
           </p>
         </div>
 
-        <div class="imc-hero-kpis" *ngIf="imc !== null">
+        <div class="imc-hero-kpis" *ngIf="mostrarResultado && imc !== null">
           <div class="hero-kpi-box">
             <span class="kpi-label">TU IMC ACTUAL</span>
             <strong class="kpi-value text-brand">{{ imc.toFixed(1) }}</strong>
@@ -59,6 +59,7 @@
     <div class="imc-workspace-grid">
 
       <!-- COLUMNA IZQUIERDA: FORMULARIO BIOMÉTRICO INTERACTIVO -->
+      <div class="imc-left-col">
       <section class="imc-form-card" aria-label="Parámetros físicos">
         <div class="panel-section-header">
           <span class="step-index">01 · PARÁMETROS ANTROPOMÉTRICOS</span>
@@ -229,9 +230,47 @@
         </div>
       </section>
 
-      <!-- COLUMNA DERECHA: ESCALA BIOMÉTRICA + PLAN NUTRICIONAL -->
-      <div class="imc-results-col">
+      @if (!estaAutenticado() && mostrarResultado) {
+        <section class="imc-guest-card" aria-label="Guarda tu plan nutricional">
+          <div class="guest-card-header">
+            <div class="guest-card-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="5" />
+                <path d="M8.21 13.89 7 23l5-3 5 3-1.21-9.12" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="guest-card-title">¡Guarda tu plan!</h3>
+              <span class="guest-card-subtitle">Lleva tu progreso al siguiente nivel</span>
+            </div>
+          </div>
+          <p class="guest-card-desc">
+            Guarda tu diagnóstico, sigue tu evolución y lleva este plan nutricional junto con tus rutinas y series.
+          </p>
+          <a routerLink="/register" class="guest-card-cta-btn">Crea tu cuenta gratis →</a>
+        </section>
+      }
+      </div>
 
+      <!-- COLUMNA DERECHA: ESCALA BIOMÉTRICA + PLAN NUTRICIONAL -->
+      <div class="imc-results-col" id="imc-resultados">
+
+        <section class="imc-empty-state-card" *ngIf="!mostrarResultado" aria-label="Estado inicial de evaluación">
+          <div class="empty-state-icon-ring" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+            </svg>
+          </div>
+          <span class="step-index">02 · EVALUACIÓN PENDIENTE</span>
+          <h2>Listo para calcular tu diagnóstico</h2>
+          <p>
+            Configura tus medidas y presiona <strong>Calcular Diagnóstico</strong> para ver tu evaluación biométrica y plan nutricional.
+          </p>
+        </section>
+
+        <ng-container *ngIf="mostrarResultado && imc !== null">
         <!-- TARJETA 1: LECTURA DE IMC Y ESPECTRO CORPORAL -->
         <section class="imc-gauge-card" aria-label="Resultado de Índice de Masa Corporal">
           <div class="gauge-card-header">
@@ -398,7 +437,7 @@
 
           <!-- ACCIONES HACIA RUTINAS Y TIENDA -->
           <div class="nutrition-cta-row">
-            <a routerLink="/rutinas" class="btn-action-primary">
+            <a routerLink="/rutinas" [queryParams]="{ objetivo: objetivoRutinaQueryParam }" class="btn-action-primary">
               <span>Explorar Rutinas Recomendadas</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
                 stroke-linecap="round" stroke-linejoin="round">
@@ -416,6 +455,7 @@
             sustituyen el diagnóstico clínico de un nutricionista o médico deportólogo.
           </p>
         </section>
+        </ng-container>
 
       </div>
 

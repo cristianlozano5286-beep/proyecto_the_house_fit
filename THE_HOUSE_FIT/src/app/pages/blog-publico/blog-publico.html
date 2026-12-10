@@ -61,6 +61,12 @@
   <!-- ===== VISTA NOTICIAS ===== -->
   <div class="nw-wrap" *ngIf="vistaActual === 'noticias'">
 
+    <!-- Aviso de estado -->
+    <div class="nw-alert" *ngIf="mensajeNoticia && !mostrarFormNoticia" [class.error]="tipoMensajeNoticia === 'error'">
+      <span>{{ tipoMensajeNoticia === 'error' ? '⚠️' : '✓' }} {{ mensajeNoticia }}</span>
+      <button type="button" class="nw-alert-close" (click)="limpiarMensajeNoticia()" aria-label="Cerrar aviso">✕</button>
+    </div>
+
     <!-- Buscador + categorías -->
     <div class="nw-toolbar">
       <label class="nw-search">
@@ -75,6 +81,10 @@
           <span class="nw-chip-count">{{ conteoCategoria(c) }}</span>
         </button>
       </div>
+      <button type="button" class="nw-admin-add" *ngIf="esAdmin" (click)="abrirFormNoticia()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>Publicar noticia</span>
+      </button>
     </div>
 
     <!-- Noticia destacada -->
@@ -103,6 +113,10 @@
             <span class="nw-heart">{{ meGusta(d) ? '❤️' : '🤍' }}</span> {{ likesDe(d) }}
           </button>
           <span class="nw-stat-pill">💬 {{ d.comentarios.length }}</span>
+          <div class="nw-admin-btns" *ngIf="puedeGestionarNoticia(d)">
+            <button type="button" class="nw-admin-btn" (click)="abrirEditarNoticia(d, $event)" title="Editar noticia">Editar</button>
+            <button type="button" class="nw-admin-btn danger" (click)="eliminarNoticiaAdmin(d, $event)" title="Eliminar noticia">Eliminar</button>
+          </div>
         </div>
       </div>
     </article>
@@ -116,6 +130,10 @@
           <img class="nw-photo" [src]="imagenDe(n)" [alt]="n.titulo" loading="lazy" />
           <span class="badge-categoria nw-card-badge">{{ n.categoria }}</span>
           <span class="nw-card-comments" *ngIf="n.comentarios.length > 0">💬 {{ n.comentarios.length }}</span>
+          <div class="nw-card-admin" *ngIf="puedeGestionarNoticia(n)">
+            <button type="button" class="nw-admin-icon" (click)="abrirEditarNoticia(n, $event)" title="Editar">✎</button>
+            <button type="button" class="nw-admin-icon danger" (click)="eliminarNoticiaAdmin(n, $event)" title="Eliminar">✕</button>
+          </div>
         </div>
         <div class="nw-card-body">
           <h3>{{ n.titulo }}</h3>
@@ -148,6 +166,11 @@
   <!-- ===== VISTA RESEÑAS ===== -->
   <div class="resenas-section" *ngIf="vistaActual === 'resenas'">
 
+    <div class="nw-alert" *ngIf="mensajeResena && !mostrarFormularioResena" [class.error]="tipoMensajeResena === 'error'">
+      <span>{{ tipoMensajeResena === 'error' ? '⚠️' : '✓' }} {{ mensajeResena }}</span>
+      <button type="button" class="nw-alert-close" (click)="limpiarMensajeResena()" aria-label="Cerrar aviso">✕</button>
+    </div>
+
     <!-- Panel Resumen de Calificaciones -->
     <div class="rv-summary">
       <div class="rv-score-col">
@@ -161,7 +184,7 @@
             <span class="rv-big-count">Basado en <strong>{{ totalResenas }}</strong> reseñas de la comunidad</span>
           </div>
         </div>
-        <button type="button" class="rv-write-btn" (click)="abrirFormularioResena()">
+        <button type="button" class="rv-write-btn" *ngIf="puedePublicarResena" (click)="abrirFormularioResena()">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
           <span>Escribir una reseña</span>
         </button>
@@ -331,7 +354,7 @@
 
           <div class="nw-comment-form">
             <div class="nw-cf-head">
-              <div class="nw-cf-avatar">{{ nuevoComentarioNombre.trim() ? nuevoComentarioNombre.trim().charAt(0).toUpperCase() : '?' }}</div>
+              <div class="nw-cf-avatar">{{ nombreUsuarioPerfil ? nombreUsuarioPerfil.charAt(0).toUpperCase() : '?' }}</div>
               <div>
                 <span class="nw-cf-title">Únete a la conversación</span>
                 <span class="nw-cf-sub">Tu comentario aparecerá de inmediato en el artículo</span>
@@ -340,7 +363,7 @@
 
             <div class="nw-cf-field">
               <svg class="nw-cf-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-              <input type="text" class="nw-cf-input" placeholder="Tu nombre o apodo" [(ngModel)]="nuevoComentarioNombre" maxlength="40" />
+              <span class="nw-cf-input" style="cursor: default; user-select: none;">{{ nombreUsuarioPerfil }}</span>
             </div>
 
             <textarea class="nw-cf-textarea" placeholder="¿Qué opinas de esta noticia? Escribe tu comentario aquí..." [(ngModel)]="nuevoComentarioTexto" rows="3" maxlength="300"></textarea>
@@ -351,7 +374,7 @@
                 <span class="nw-chars">{{ nuevoComentarioTexto.length }} / 300</span>
               </div>
               <button type="button" class="nw-cf-submit" (click)="agregarComentario()"
-                [disabled]="nuevoComentarioNombre.trim().length < 2 || nuevoComentarioTexto.trim().length < 3">
+                [disabled]="nombreUsuarioPerfil.length < 2 || nuevoComentarioTexto.trim().length < 3">
                 <span>Publicar comentario</span>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
               </button>
@@ -411,7 +434,7 @@
   </div>
 
   <!-- ===== MODAL: NUEVA RESEÑA ===== -->
-  <div class="nw-overlay" *ngIf="mostrarFormularioResena" (click)="cerrarFormularioResena()">
+  <div class="nw-overlay" *ngIf="puedePublicarResena && mostrarFormularioResena" (click)="cerrarFormularioResena()">
     <div class="rv-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
       <div class="rv-modal-head">
         <div class="rv-modal-title-wrap">
@@ -419,19 +442,23 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
           </span>
           <div>
-            <h2>Comparte tu experiencia</h2>
-            <span>Tu reseña ayuda a otros miembros de la comunidad</span>
+            <h2>Publicar reseña</h2>
+            <span>Comparte tu experiencia real · Visible para toda la comunidad</span>
           </div>
         </div>
         <button type="button" class="nw-close" (click)="cerrarFormularioResena()" aria-label="Cerrar">✕</button>
       </div>
 
       <div class="rv-modal-body">
+        <div class="nw-modal-error" *ngIf="mensajeResena && tipoMensajeResena === 'error'">
+          ⚠️ {{ mensajeResena }}
+        </div>
+
         <div class="rv-field">
-          <label>Selecciona el gimnasio</label>
+          <label>Selecciona el gimnasio *</label>
           <div class="rv-gym-picker">
-            <button type="button" class="rv-gym-opt" *ngFor="let g of gimnasiosCatalogo"
-              [class.selected]="nuevaResena.gimnasioId === g.id" (click)="seleccionarGymResena(g)">
+            <button type="button" class="rv-gym-opt" *ngFor="let g of gimnasiosParaForm"
+              [class.selected]="nuevaResena.gimnasioId === g.id" (click)="nuevaResena.gimnasioId = g.id">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
               <span>{{ g.nombre }}</span>
             </button>
@@ -439,15 +466,13 @@
         </div>
 
         <div class="rv-field">
-          <label>Título de tu reseña</label>
-          <div class="nw-cf-field">
-            <svg class="nw-cf-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-            <input type="text" class="nw-cf-input" placeholder="Ej. Excelente ambiente y máquinas nuevas" [(ngModel)]="nuevaResena.titulo" maxlength="100" />
-          </div>
+          <label>Título de la reseña *</label>
+          <input type="text" class="nw-cf-input nw-plain-input" placeholder="Ej. Excelente ambiente y maquinaria nueva"
+            [(ngModel)]="nuevaResena.titulo" maxlength="100" />
         </div>
 
         <div class="rv-field">
-          <label>Calificación</label>
+          <label>Calificación *</label>
           <div class="rv-star-box">
             <div class="rv-star-picker" (mouseleave)="hoverEstrella = 0">
               <button type="button" class="rv-star-btn" *ngFor="let n of [1,2,3,4,5]"
@@ -460,8 +485,8 @@
         </div>
 
         <div class="rv-field">
-          <label>Tu reseña</label>
-          <textarea class="nw-cf-textarea" placeholder="Cuéntanos qué te gustó de las instalaciones, entrenadores, ambiente..."
+          <label>Detalle de la reseña *</label>
+          <textarea class="nw-cf-textarea" placeholder="Escribe los detalles destacados de las instalaciones, entrenadores o servicios..."
             [(ngModel)]="nuevaResena.texto" rows="4" maxlength="400"></textarea>
           <div class="nw-chars-wrap">
             <div class="nw-chars-bar"><div class="nw-chars-fill" [style.width.%]="(nuevaResena.texto.length / 400) * 100"></div></div>
@@ -469,11 +494,78 @@
           </div>
         </div>
 
-        <p *ngIf="errorResena" style="color: #ff6b6b; font-size: 0.88rem; margin: 0 0 10px;">{{ errorResena }}</p>
-
         <button type="button" class="rv-submit-btn" [disabled]="!resenaValida || guardandoResena" (click)="enviarResena()">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-          <span>{{ guardandoResena ? 'Guardando...' : 'Publicar reseña' }}</span>
+          <span>{{ guardandoResena ? 'Publicando...' : 'Publicar reseña' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+  <!-- ===== MODAL: PUBLICAR / EDITAR NOTICIA (SOLO ADMINISTRADOR) ===== -->
+  <div class="nw-overlay" *ngIf="esAdmin && mostrarFormNoticia" (click)="cerrarFormNoticia()">
+    <div class="rv-modal nw-form-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="rv-modal-head">
+        <div class="rv-modal-title-wrap">
+          <span class="rv-modal-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h13a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2V4z"/><line x1="8" y1="9" x2="15" y2="9"/><line x1="8" y1="13" x2="15" y2="13"/></svg>
+          </span>
+          <div>
+            <h2>{{ editandoNoticiaId ? 'Editar noticia' : 'Publicar nueva noticia' }}</h2>
+            <span>Exclusivo para Administrador y Creador gym · Visible de inmediato para todos los roles</span>
+          </div>
+        </div>
+        <button type="button" class="nw-close" (click)="cerrarFormNoticia()" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="rv-modal-body">
+        <div class="nw-modal-error" *ngIf="mensajeNoticia && tipoMensajeNoticia === 'error'">
+          ⚠️ {{ mensajeNoticia }}
+        </div>
+
+        <div class="rv-field">
+          <label>Título de la noticia *</label>
+          <input type="text" class="nw-cf-input nw-plain-input" placeholder="Ej. Nueva promoción de matrícula 20% OFF"
+            [(ngModel)]="formNoticia.titulo" maxlength="250" />
+        </div>
+
+        <div class="rv-field">
+          <label>Categoría *</label>
+          <div class="rv-gym-picker">
+            <button type="button" class="rv-gym-opt" *ngFor="let t of tiposNoticia"
+              [class.selected]="formNoticia.tipo === t" (click)="formNoticia.tipo = t">
+              {{ t }}
+            </button>
+          </div>
+        </div>
+
+        <div class="rv-field" *ngIf="gimnasiosParaForm.length > 0 || esAdministrador">
+          <label>Sede / Gimnasio</label>
+          <select class="nw-cf-input nw-plain-input" [(ngModel)]="formNoticia.gimnasioId">
+            <option *ngIf="esAdministrador" [ngValue]="null">Todas las sedes (General)</option>
+            <option *ngFor="let g of gimnasiosParaForm" [ngValue]="g.id">{{ g.nombre }}</option>
+          </select>
+        </div>
+
+        <div class="rv-field">
+          <label>Imagen de portada</label>
+          <div class="nw-photo-picker">
+            <button type="button" class="nw-photo-opt" *ngFor="let f of fotosPortada"
+              [class.selected]="formNoticia.imagen === f.key" (click)="formNoticia.imagen = f.key">
+              <img [src]="f.url" [alt]="f.label" />
+              <span>{{ f.label }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="rv-field">
+          <label>Contenido de la noticia *</label>
+          <textarea class="nw-cf-textarea" placeholder="Escribe los detalles de la noticia, promoción o novedad..."
+            [(ngModel)]="formNoticia.cuerpo" rows="5" maxlength="1200"></textarea>
+        </div>
+
+        <button type="button" class="rv-submit-btn" [disabled]="!formNoticiaValido || guardandoNoticia" (click)="guardarNoticiaAdmin()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>{{ guardandoNoticia ? 'Guardando...' : (editandoNoticiaId ? 'Guardar cambios' : 'Publicar noticia') }}</span>
         </button>
       </div>
     </div>

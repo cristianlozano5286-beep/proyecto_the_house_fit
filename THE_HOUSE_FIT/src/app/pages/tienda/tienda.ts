@@ -108,6 +108,8 @@ export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
   // ---------- Ficha de producto ----------
   productoDetalle: ProductoTienda | null = null;
   seleccion: Record<string, string> = {};
+  ultimaOpcionModificada: string | null = null;
+  mostrarGuiaTallas = false;
   cantidadDetalle = 1;
   seccionAbierta: 'destacados' | 'uso' | 'specs' | null = 'destacados';
 
@@ -145,7 +147,51 @@ export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
       const lista = await this.api.obtener<any[]>('/productos');
       if (!Array.isArray(lista) || lista.length === 0) return;
 
-      this.productos = lista.map((raw) => this.mapearProductoBD(raw));
+      const desdeBD = lista.map((raw) => this.mapearProductoBD(raw));
+      const porSlugBD = new Map(
+        desdeBD.filter((p) => !!p.slug && !p.slug.startsWith('prod-')).map((p) => [p.slug, p]),
+      );
+
+      // Si otra BD local aún no corrió 08_tienda_catalogo.sql, conserva el catálogo completo y los combos
+      // en lugar de sobrescribirlo con pocos productos sin slug.
+      const baseSlugs = new Set(CATALOGO_TIENDA.map((p) => p.slug));
+      const catalogoFusionado: ProductoTienda[] = CATALOGO_TIENDA.map((base) => {
+        const bd = porSlugBD.get(base.slug);
+        if (!bd) return base;
+        const opcionesFusionadas: OpcionProducto[] = (bd.opciones?.length ? bd.opciones : base.opciones).map((op) => {
+          const baseOp = base.opciones.find((b) => b.nombre === op.nombre);
+          if (!baseOp) return op;
+          return {
+            ...op,
+            valores: op.valores.map((v) => {
+              const baseVal = baseOp.valores.find((bv) => bv.etiqueta === v.etiqueta);
+              return {
+                ...v,
+                imagenUrl: v.imagenUrl || baseVal?.imagenUrl,
+                color: v.color || baseVal?.color,
+              };
+            }),
+          };
+        });
+        return {
+          ...base,
+          ...bd,
+          imagenUrl: bd.imagenUrl || base.imagenUrl,
+          opciones: opcionesFusionadas,
+          incluyeSlugs: bd.incluyeSlugs?.length ? bd.incluyeSlugs : base.incluyeSlugs,
+          destacados: bd.destacados?.length ? bd.destacados : base.destacados,
+          especificaciones: bd.especificaciones?.length ? bd.especificaciones : base.especificaciones,
+          modoUso: bd.modoUso || base.modoUso,
+        };
+      });
+
+      for (const extra of desdeBD) {
+        if (!baseSlugs.has(extra.slug)) {
+          catalogoFusionado.push(extra);
+        }
+      }
+
+      this.productos = catalogoFusionado;
       this.aplicarFiltros();
     } catch {
       // Mantiene el catálogo inicial si el backend no responde
@@ -336,6 +382,31 @@ export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
     return p.imagenUrl?.trim() || `assets/store/${p.slug}.jpg`;
   }
 
+  rutaImagenDetalle(p: ProductoTienda, seleccion: Record<string, string>): string {
+    if (p.slug === 'mass-gainer' && seleccion['Tamaño'] === '12 lb' && seleccion['Sabor'] === 'Vainilla') {
+      return 'assets/store/mass-gainer-vainilla-12lb.jpg';
+    }
+    if (p.opciones?.length) {
+      const ordenadas = [...p.opciones].sort((a, b) => {
+        if (this.ultimaOpcionModificada) {
+          if (a.nombre === this.ultimaOpcionModificada) return -1;
+          if (b.nombre === this.ultimaOpcionModificada) return 1;
+        }
+        const prio = (n: string) => (n === 'Sabor' || n === 'Color' ? 0 : n === 'Tamaño' || n === 'Peso' ? 1 : 2);
+        return prio(a.nombre) - prio(b.nombre);
+      });
+      for (const op of ordenadas) {
+        const elegido = seleccion[op.nombre];
+        if (!elegido) continue;
+        const val = op.valores.find((v) => v.etiqueta === elegido);
+        if (val?.imagenUrl?.trim()) {
+          return val.imagenUrl.trim();
+        }
+      }
+    }
+    return this.rutaImagen(p);
+  }
+
   esFotoOscura(slug: string): boolean {
     return slug === 'mancuernas-ajustables';
   }
@@ -368,6 +439,8 @@ export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
     this.productoDetalle = p;
     this.cantidadDetalle = 1;
     this.seccionAbierta = 'destacados';
+    this.ultimaOpcionModificada = null;
+    this.mostrarGuiaTallas = false;
     this.seleccion = {};
     for (const op of p.opciones) {
       this.seleccion[op.nombre] = op.valores[0]?.etiqueta ?? '';
@@ -376,10 +449,97 @@ export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
 
   cerrarProducto(): void {
     this.productoDetalle = null;
+    this.mostrarGuiaTallas = false;
   }
 
   elegirOpcion(op: OpcionProducto, valor: string): void {
+    this.ultimaOpcionModificada = op.nombre;
     this.seleccion = { ...this.seleccion, [op.nombre]: valor };
+  }
+
+  toggleGuiaTallas(): void {
+    this.mostrarGuiaTallas = !this.mostrarGuiaTallas;
+  }
+
+  tipoGuiaTallas(p: ProductoTienda): 'superior' | 'inferior' | 'calzado' | 'accesorio' {
+    if (p.slug === 'tenis') return 'calzado';
+    if (p.slug === 'leggings' || p.slug === 'shorts') return 'inferior';
+    if (p.slug === 'cinturon' || p.slug === 'guantes') return 'accesorio';
+    return 'superior';
+  }
+
+  datosGuiaTallas(p: ProductoTienda): {
+    titulo: string;
+    nota: string;
+    columnas: string[];
+    filas: { talla: string; valores: string[] }[];
+  } {
+    const tipo = this.tipoGuiaTallas(p);
+    if (tipo === 'calzado') {
+      return {
+        titulo: 'Guía de tallas de calzado (cm)',
+        nota: 'Mide tu pie apoyando el talón contra la pared hasta la punta del dedo más largo.',
+        columnas: ['Talla EU', 'Largo pie (A)', 'Ancho horma (B)'],
+        filas: [
+          { talla: '38', valores: ['24.0 cm', '9.2 cm'] },
+          { talla: '39', valores: ['24.7 cm', '9.4 cm'] },
+          { talla: '40', valores: ['25.5 cm', '9.6 cm'] },
+          { talla: '41', valores: ['26.2 cm', '9.8 cm'] },
+          { talla: '42', valores: ['27.0 cm', '10.0 cm'] },
+          { talla: '43', valores: ['27.7 cm', '10.2 cm'] },
+          { talla: '44', valores: ['28.5 cm', '10.5 cm'] },
+        ],
+      };
+    }
+    if (tipo === 'inferior') {
+      return {
+        titulo: 'Guía de tallas inferior (cm)',
+        nota: 'Mide el contorno de cintura natural (A) y la parte más amplia de la cadera (B).',
+        columnas: ['Talla', 'Cintura (A)', 'Cadera (B)', 'Largo (C)'],
+        filas: [
+          { talla: 'XS', valores: ['62–67 cm', '86–91 cm', '90 cm'] },
+          { talla: 'S', valores: ['68–74 cm', '92–97 cm', '92 cm'] },
+          { talla: 'M', valores: ['75–81 cm', '98–103 cm', '94 cm'] },
+          { talla: 'L', valores: ['82–88 cm', '104–110 cm', '96 cm'] },
+          { talla: 'XL', valores: ['89–96 cm', '111–118 cm', '98 cm'] },
+        ],
+      };
+    }
+    if (tipo === 'accesorio') {
+      const esCinturon = p.slug === 'cinturon';
+      return {
+        titulo: esCinturon ? 'Guía de tallas de cinturón (cm)' : 'Guía de tallas de guantes (cm)',
+        nota: esCinturon
+          ? 'Mide el contorno de tu abdomen a la altura del ombligo con cinta métrica.'
+          : 'Mide el contorno de tu palma abierta sin incluir el pulgar.',
+        columnas: esCinturon ? ['Talla', 'Contorno cintura (A)'] : ['Talla', 'Contorno palma (A)'],
+        filas: esCinturon
+          ? [
+              { talla: 'S', valores: ['68–79 cm'] },
+              { talla: 'M', valores: ['80–91 cm'] },
+              { talla: 'L', valores: ['92–103 cm'] },
+              { talla: 'XL', valores: ['104–116 cm'] },
+            ]
+          : [
+              { talla: 'S', valores: ['17.5–19.0 cm'] },
+              { talla: 'M', valores: ['19.1–20.5 cm'] },
+              { talla: 'L', valores: ['20.6–22.0 cm'] },
+              { talla: 'XL', valores: ['22.1–24.0 cm'] },
+            ],
+      };
+    }
+    return {
+      titulo: 'Guía de tallas superior (cm)',
+      nota: 'Medidas de la prenda en plano. Si estás entre dos tallas, elige la mayor para ajuste holgado.',
+      columnas: ['Talla', 'Pecho (A)', 'Largo (B)', 'Hombros (C)'],
+      filas: [
+        { talla: 'XS', valores: ['88–93 cm', '66 cm', '42 cm'] },
+        { talla: 'S', valores: ['94–99 cm', '69 cm', '44 cm'] },
+        { talla: 'M', valores: ['100–106 cm', '72 cm', '46 cm'] },
+        { talla: 'L', valores: ['107–113 cm', '75 cm', '48 cm'] },
+        { talla: 'XL', valores: ['114–121 cm', '78 cm', '51 cm'] },
+      ],
+    };
   }
 
   alternarSeccion(s: 'destacados' | 'uso' | 'specs'): void {

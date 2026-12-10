@@ -53,6 +53,8 @@ export class RegisterComponent implements OnInit, OnDestroy {
   correoRegistrado: string = '';
   esAnfitrion: boolean = false;
   cargandoSubmit: boolean = false;
+  /** true cuando el correo ya existe y se puede convertir la cuenta en Creador gym */
+  puedeConvertirCuenta: boolean = false;
 
   mostrarPassword: boolean = false;
   mostrarConfirmarPassword: boolean = false;
@@ -517,6 +519,10 @@ export class RegisterComponent implements OnInit, OnDestroy {
 
   // MÉTODO PARA EL REGISTRO DE USUARIO (HU01, HU02, HU03)
   async registrarUsuario(): Promise<void> {
+    this.puedeConvertirCuenta = false;
+    // el autocompletado del navegador a veces no refresca el estado del formulario
+    this.registerForm.updateValueAndValidity();
+
     /** VALIDACION SI EL FORMULARIO ES INVALIDO */
     if (this.registerForm.invalid) {
       this.registerForm.markAllAsTouched();
@@ -549,6 +555,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
       const { error, mensaje } = await this.authService.registrarUsuario(nombreCompleto, correo, password, rolElegido);
       if (error) {
         this.mensajeVerificacion = error;
+        this.puedeConvertirCuenta = this.esAnfitrion && /ya está registrado/i.test(error);
         return;
       }
 
@@ -558,6 +565,27 @@ export class RegisterComponent implements OnInit, OnDestroy {
       this.correoRegistrado = correo;
       this.paso = 2;
       this.cdr.markForCheck();
+    } finally {
+      this.cargandoSubmit = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  // pide otro código al MID
+  async convertirCuentaEnAnfitrion(): Promise<void> {
+    const { correo, password } = this.registerForm.value;
+    if (!correo || !password) return;
+
+    this.cargandoSubmit = true;
+    this.cdr.markForCheck();
+    try {
+      const error = await this.authService.convertirEnAnfitrion(correo, password);
+      if (error) {
+        this.mensajeVerificacion = error;
+        return;
+      }
+      await this.cargaInicial.cargarPrivados();
+      await this.router.navigate(['/publicar-gimnasio'], { queryParams: { iniciar: 'true' } });
     } finally {
       this.cargandoSubmit = false;
       this.cdr.markForCheck();

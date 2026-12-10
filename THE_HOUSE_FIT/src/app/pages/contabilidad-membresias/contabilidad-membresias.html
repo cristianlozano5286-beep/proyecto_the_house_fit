@@ -463,7 +463,7 @@
           <button type="button" class="modal-close-x" (click)="cerrarModalNuevoPago()" aria-label="Cerrar">✕</button>
         </div>
 
-        <form class="modal-form-grid" (ngSubmit)="guardarPagoMembresia()">
+        <form class="modal-form-grid" novalidate (ngSubmit)="guardarPagoMembresia()">
           <div class="form-field span-2">
             <label for="form-gym-id">Gimnasio / Sede donde paga *</label>
 <div class="custom-select-wrapper" [class.open]="gymModalDropdownAbierto" (click)="$event.stopPropagation()">
@@ -542,7 +542,7 @@
 
           <div class="form-field">
             <label for="form-monto">Valor pagado (COP) *</label>
-            <input id="form-monto" name="monto" type="number" min="1000" step="1000" [(ngModel)]="formMembresia.monto"
+            <input id="form-monto" name="monto" type="number" min="1000" step="1" [(ngModel)]="formMembresia.monto"
               required />
           </div>
 
@@ -590,7 +590,7 @@
 
           <div class="modal-actions span-2">
             <button type="button" class="btn-cancel-modal" (click)="cerrarModalNuevoPago()">Cancelar</button>
-            <button type="submit" class="btn-submit-modal">
+            <button type="button" class="btn-submit-modal" (click)="guardarPagoMembresia()">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M20 6L9 17l-5-5" />
               </svg>

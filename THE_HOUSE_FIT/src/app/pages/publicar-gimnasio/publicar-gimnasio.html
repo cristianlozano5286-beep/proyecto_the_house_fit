@@ -1165,13 +1165,16 @@
             <div class="airbnb-input-card">
                 <textarea
                     [(ngModel)]="tituloGimnasio"
-                    maxlength="50"
+                    maxlength="40"
                     rows="4"
                     class="airbnb-large-textarea"
-                    placeholder="Ej: Titan Fitness Club - Sede Principal">
+                    placeholder="Ej: Titan Fitness Club">
                 </textarea>
                 <div class="input-char-counter">
-                    <span [class.limit-reached]="tituloGimnasio.length >= 50">{{ tituloGimnasio.length }}/50</span>
+                    @if (tituloGimnasio.trim().length > 0 && tituloGimnasio.trim().length < 5) {
+                        <span style="color:#ff7a45;margin-right:12px;">Se necesitan más caracteres para crear el nombre (mínimo 5).</span>
+                    }
+                    <span [class.limit-reached]="tituloGimnasio.length >= 40">{{ tituloGimnasio.length }}/40</span>
                 </div>
             </div>
 
@@ -1179,14 +1182,14 @@
             <div class="quick-title-suggestions">
                 <span class="suggestions-label">Ideas sugeridas para tu centro deportivo:</span>
                 <div class="suggestions-pills">
-                    <button type="button" class="btn-suggestion-pill" (click)="aplicarTituloSugerido('The House Fit - ' + (ciudad || 'Sede Central'))">
-                        ⚡ The House Fit - {{ ciudad || 'Sede Central' }}
+                    <button type="button" class="btn-suggestion-pill" (click)="aplicarTituloSugerido('House Fit Center')">
+                        ⚡ House Fit Center
                     </button>
-                    <button type="button" class="btn-suggestion-pill" (click)="aplicarTituloSugerido('PowerHouse Gym & Box ' + (ciudad || ''))">
-                        ⚡ PowerHouse Gym & Box {{ ciudad || '' }}
+                    <button type="button" class="btn-suggestion-pill" (click)="aplicarTituloSugerido('PowerHouse Gym')">
+                        ⚡ PowerHouse Gym
                     </button>
-                    <button type="button" class="btn-suggestion-pill" (click)="aplicarTituloSugerido('Titan Iron Center ' + (departamento || ''))">
-                        ⚡ Titan Iron Center {{ departamento || '' }}
+                    <button type="button" class="btn-suggestion-pill" (click)="aplicarTituloSugerido('Titan Iron Center')">
+                        ⚡ Titan Iron Center
                     </button>
                 </div>
             </div>

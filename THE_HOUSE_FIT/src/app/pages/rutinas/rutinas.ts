@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth';
 import { ContenidoService } from '../../services/contenido';
 import { Rutina } from '../../models/contenido.models';
@@ -45,6 +45,7 @@ export class RutinasComponent implements OnInit {
   private readonly contenidoService = inject(ContenidoService);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   readonly tiposEntrenamiento: string[] = ['Fuerza', 'Cardio', 'Funcional', 'Flexibilidad', 'Pérdida de peso'];
   readonly niveles: string[] = ['Principiante', 'Intermedio', 'Avanzado'];
@@ -70,9 +71,22 @@ export class RutinasComponent implements OnInit {
   readonly filtrosMovilAbiertos = signal(false);
   readonly vistasRapidasAbiertas = signal<Set<number>>(new Set());
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
+    const objetivoParam = this.route.snapshot.queryParamMap.get('objetivo') as ObjetivoRutina | null;
+    const objetivosValidos: ObjetivoRutina[] = ['todos', 'fuerza', 'grasa', 'resistencia', 'movilidad'];
+    const aplicarObjetivoInicial = () => {
+      if (objetivoParam && objetivosValidos.includes(objetivoParam) && objetivoParam !== 'todos') {
+        this.seleccionarObjetivo(objetivoParam);
+      } else {
+        this.aplicarFiltros();
+      }
+    };
+
     this.rutinas = this.contenidoService.listarRutinas();
-    this.aplicarFiltros();
+    aplicarObjetivoInicial();
+    await this.contenidoService.cargar();
+    this.rutinas = this.contenidoService.listarRutinas();
+    aplicarObjetivoInicial();
   }
 
   get totalFiltrosActivos(): number {
@@ -226,8 +240,32 @@ export class RutinasComponent implements OnInit {
     return this.vistasRapidasAbiertas().has(id);
   }
 
-  esRecomendada(r: Rutina, index: number): boolean {
-    return this.objetivoActivo() !== 'todos' && index === 0;
+  esRecomendada(r: Rutina, _index?: number): boolean {
+    const obj = this.objetivoActivo();
+    if (obj === 'todos' || this.rutinasFiltradas.length === 0) return false;
+
+    const categoriaPrincipal: Record<Exclude<ObjetivoRutina, 'todos'>, string> = {
+      fuerza: 'Fuerza',
+      grasa: 'Pérdida de peso',
+      resistencia: 'Funcional',
+      movilidad: 'Flexibilidad',
+    };
+    const prioridadNivel: Record<string, number> = {
+      Principiante: 1,
+      Intermedio: 2,
+      Avanzado: 3,
+    };
+
+    const targetTipo = categoriaPrincipal[obj];
+    const candidatasPrincipal = this.rutinasFiltradas.filter((item) => item.tipoEntrenamiento === targetTipo);
+    const pool = candidatasPrincipal.length > 0 ? candidatasPrincipal : this.rutinasFiltradas;
+
+    const mejor = [...pool].sort((a, b) => {
+      const diffNivel = (prioridadNivel[a.nivel] ?? 99) - (prioridadNivel[b.nivel] ?? 99);
+      return diffNivel !== 0 ? diffNivel : a.id - b.id;
+    })[0];
+
+    return mejor?.id === r.id;
   }
 
   minutosEstimados(r: Rutina): number {

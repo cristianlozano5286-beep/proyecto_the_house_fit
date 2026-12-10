@@ -52,6 +52,7 @@ func main() {
 	fmt.Println("Conectado a PostgreSQL")
 
 	asegurarTablasMembresias(bd)
+	asegurarCatalogoTienda(bd)
 
 	controllers.BD = bd
 
@@ -117,5 +118,30 @@ INSERT INTO membresias_gym (gimnasio_id, gimnasio_nombre, nombre, cedula, correo
 (1, 'KAIROS GYM', 'Jhon Sebastián Pérez', '1000000103', 'jhon.demo@example.com', '3000000103', 'Carrera 19 # 14-60, Barrio Centro · Yopal', 'mensual', 120000, 'COP', 'Tarjeta Débito / Crédito', TO_CHAR(CURRENT_DATE - INTERVAL '10 days', 'YYYY-MM-DD'), TO_CHAR(CURRENT_DATE + INTERVAL '20 days', 'YYYY-MM-DD'), 8, 'Hoy, 08:15 a. m.');
 `
 		_, _ = bd.Exec(seed)
+	}
+}
+
+func asegurarCatalogoTienda(bd *sql.DB) {
+	var totalConSlug int
+	err := bd.QueryRow("SELECT COUNT(*) FROM productos WHERE COALESCE(slug, '') <> ''").Scan(&totalConSlug)
+	if err == nil && totalConSlug >= 29 {
+		return
+	}
+
+	rutas := []string{
+		"../thehousefit_db/08_tienda_catalogo.sql",
+		"thehousefit_db/08_tienda_catalogo.sql",
+	}
+	for _, ruta := range rutas {
+		contenido, errRead := os.ReadFile(ruta)
+		if errRead != nil {
+			continue
+		}
+		if _, errExec := bd.Exec(string(contenido)); errExec != nil {
+			fmt.Println("Aviso al sincronizar catalogo de tienda:", errExec)
+		} else {
+			fmt.Println("Catalogo de tienda sincronizado en PostgreSQL desde", ruta)
+		}
+		return
 	}
 }

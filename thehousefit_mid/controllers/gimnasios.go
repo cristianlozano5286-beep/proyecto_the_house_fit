@@ -1,9 +1,11 @@
 package controllers
 
 import (
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	beego "github.com/beego/beego/v2/server/web"
 
@@ -82,6 +84,12 @@ func (c *GimnasiosController) Crear() {
 		return
 	}
 
+	if msg := validarNombreGimnasio(gimnasio.Nombre); msg != "" {
+		responderError(&c.Controller, 400, msg)
+		return
+	}
+	gimnasio.Nombre = strings.Join(strings.Fields(gimnasio.Nombre), " ")
+
 	propietarioId, _ := strconv.Atoi(sesion.ID)
 	gimnasio.PropietarioId = &propietarioId
 	gimnasio.Id = 0
@@ -98,6 +106,13 @@ func (c *GimnasiosController) Actualizar() {
 	if !leerCuerpo(&c.Controller, &cambios) {
 		return
 	}
+	if n, ok := cambios["nombre"].(string); ok {
+		if msg := validarNombreGimnasio(n); msg != "" {
+			responderError(&c.Controller, 400, msg)
+			return
+		}
+		cambios["nombre"] = strings.Join(strings.Fields(n), " ")
+	}
 	delete(cambios, "id")
 	delete(cambios, "propietarioId")
 	delete(cambios, "propietario_id")
@@ -107,6 +122,23 @@ func (c *GimnasiosController) Actualizar() {
 		return
 	}
 	responder(&c.Controller, 200, actualizado)
+}
+
+var reNombreGimnasio = regexp.MustCompile(`^[\p{L}0-9]+( [\p{L}0-9]+)*$`)
+
+// validarNombreGimnasio exige nombres cortos: 5-40 caracteres, hasta 4 palabras, solo letras y números.
+func validarNombreGimnasio(nombre string) string {
+	n := strings.Join(strings.Fields(nombre), " ")
+	if utf8.RuneCountInString(n) < 5 || utf8.RuneCountInString(n) > 40 {
+		return "El nombre del gimnasio debe tener entre 5 y 40 caracteres."
+	}
+	if len(strings.Fields(n)) > 4 {
+		return "El nombre del gimnasio no puede tener más de 4 palabras."
+	}
+	if !reNombreGimnasio.MatchString(n) {
+		return "El nombre del gimnasio solo puede contener letras, números y espacios."
+	}
+	return ""
 }
 
 // DELETE /api/v1/gimnasios/:id

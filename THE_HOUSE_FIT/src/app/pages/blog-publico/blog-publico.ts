@@ -1,11 +1,12 @@
-import { Component, ChangeDetectorRef, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { AuthService } from '../../services/auth';
 import { BlogService } from '../../services/blog';
 import { GimnasiosService } from '../../services/gimnasios';
+import { AuthService } from '../../services/auth';
 import { mensajeDeError } from '../../services/api';
+import { Noticia as NoticiaApi, Resena as ResenaApi } from '../../models/blog.models';
 
 interface Comentario {
   id: number;
@@ -25,13 +26,15 @@ interface Noticia {
   fuente: string;
   fecha: string;
   comentarios: Comentario[];
+  gimnasioId?: number | null;
+  imagenUrl?: string;
 }
 
 interface Resena {
   id: number;
-  gimnasioId: number;
+  gimnasioId?: number;
   gimnasio: string;
-  titulo: string;
+  titulo?: string;
   autor: string;
   avatar: string;
   calificacion: number; // 1 a 5
@@ -187,10 +190,15 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
 
   mostrarFormularioResena: boolean = false;
   guardandoResena = false;
-  errorResena = '';
-  nuevaResena = {
-    gimnasioId: 0,
-    gimnasio: '',
+  mensajeResena = '';
+  tipoMensajeResena: 'success' | 'error' | '' = '';
+  nuevaResena: {
+    gimnasioId: number | null;
+    titulo: string;
+    calificacion: number;
+    texto: string;
+  } = {
+    gimnasioId: null,
     titulo: '',
     calificacion: 0,
     texto: ''
@@ -275,6 +283,19 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
   };
 
   imagenDe(n: Noticia): string {
+    const img = (n.imagenUrl || '').trim();
+    if (img.startsWith('assets/') || img.startsWith('http')) {
+      return img;
+    }
+    if (this.fotosPortada.some(f => f.key === img)) {
+      return `assets/news/${img}.jpg`;
+    }
+    const cat = n.categoria.toUpperCase();
+    if (cat.includes('PROMO') || cat.includes('OFERTA')) return 'assets/news/promocion.jpg';
+    if (cat.includes('EVENTO')) return 'assets/news/powerlifting.jpg';
+    if (cat.includes('HORARIO')) return 'assets/news/nocturno.jpg';
+    if (cat.includes('ALIANZA')) return 'assets/news/nutricion.jpg';
+    if (cat.includes('LOGRO')) return 'assets/news/atleta.jpg';
     return `assets/news/${this.imagenes[n.id] ?? 'cardio'}.jpg`;
   }
 
@@ -292,7 +313,7 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
   copiado = false;
 
   likesDe(n: Noticia): number {
-    return 12 + n.id * 7 + (this.likesSet.has(n.id) ? 1 : 0);
+    return this.likesSet.has(n.id) ? 1 : 0;
   }
 
   meGusta(n: Noticia): boolean {
@@ -344,8 +365,253 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.noticiaSeleccionada) this.cerrarNoticia();
+    if (this.mostrarFormNoticia) this.cerrarFormNoticia();
+    else if (this.noticiaSeleccionada) this.cerrarNoticia();
     else if (this.mostrarFormularioResena) this.cerrarFormularioResena();
+  }
+
+  get esAdministrador(): boolean {
+    return this.authService.obtenerRol() === 'Administrador';
+  }
+
+  get esCreadorGym(): boolean {
+    return this.authService.obtenerRol() === 'Creador gym';
+  }
+
+  get esAdmin(): boolean {
+    return this.esAdministrador || this.esCreadorGym;
+  }
+
+  get puedePublicarResena(): boolean {
+    return this.authService.estaAutenticado();
+  }
+
+  gimnasiosLista: { id: number; nombre: string }[] = [];
+  gimnasiosParaForm: { id: number; nombre: string }[] = [];
+  private gimnasiosPropiosIds = new Set<number>();
+
+  guardandoNoticia = false;
+  mensajeNoticia = '';
+  tipoMensajeNoticia: 'success' | 'error' | '' = '';
+
+  puedeGestionarNoticia(n: Noticia): boolean {
+    if (this.esAdministrador) return true;
+    if (this.esCreadorGym) {
+      return !!n.gimnasioId && this.gimnasiosPropiosIds.has(n.gimnasioId);
+    }
+    return false;
+  }
+
+  limpiarMensajeNoticia(): void {
+    this.mensajeNoticia = '';
+    this.tipoMensajeNoticia = '';
+    this.cdr.markForCheck();
+  }
+
+  fotosPortada = [
+    { key: 'cardio', label: 'Cardio', url: 'assets/news/cardio.jpg' },
+    { key: 'promocion', label: 'Promoción', url: 'assets/news/promocion.jpg' },
+    { key: 'powerlifting', label: 'Powerlifting', url: 'assets/news/powerlifting.jpg' },
+    { key: 'nocturno', label: 'Nocturno', url: 'assets/news/nocturno.jpg' },
+    { key: 'nutricion', label: 'Nutrición', url: 'assets/news/nutricion.jpg' },
+    { key: 'atleta', label: 'Atleta', url: 'assets/news/atleta.jpg' },
+  ];
+
+  tiposNoticia: NoticiaApi['tipo'][] = ['Novedad', 'Promoción', 'Oferta'];
+  mostrarFormNoticia = false;
+  editandoNoticiaId: number | null = null;
+  formNoticia: {
+    titulo: string;
+    tipo: NoticiaApi['tipo'];
+    gimnasioId: number | null;
+    imagen: string;
+    cuerpo: string;
+  } = {
+    titulo: '',
+    tipo: 'Novedad',
+    gimnasioId: null,
+    imagen: 'cardio',
+    cuerpo: '',
+  };
+
+  get formNoticiaValido(): boolean {
+    return this.formNoticia.titulo.trim().length >= 4 && this.formNoticia.cuerpo.trim().length >= 10;
+  }
+
+  abrirFormNoticia(): void {
+    if (!this.esAdmin) return;
+    if (this.esCreadorGym && this.gimnasiosParaForm.length === 0) {
+      this.tipoMensajeNoticia = 'error';
+      this.mensajeNoticia = 'Publica primero un gimnasio para crear noticias de tu sede.';
+      this.cdr.markForCheck();
+      return;
+    }
+    this.limpiarMensajeNoticia();
+    this.editandoNoticiaId = null;
+    this.formNoticia = {
+      titulo: '',
+      tipo: 'Novedad',
+      gimnasioId: this.esCreadorGym ? this.gimnasiosParaForm[0].id : null,
+      imagen: 'cardio',
+      cuerpo: '',
+    };
+    this.mostrarFormNoticia = true;
+    this.cdr.markForCheck();
+  }
+
+  abrirEditarNoticia(n: Noticia, ev: Event): void {
+    ev.stopPropagation();
+    if (!this.puedeGestionarNoticia(n)) return;
+    this.limpiarMensajeNoticia();
+    const tipoMap: Record<string, NoticiaApi['tipo']> = {
+      NOVEDAD: 'Novedad',
+      'PROMOCIÓN': 'Promoción',
+      OFERTA: 'Oferta',
+    };
+    const claveActual = this.fotosPortada.find(
+      f => f.key === n.imagenUrl || f.url === this.imagenDe(n)
+    )?.key ?? 'cardio';
+    this.editandoNoticiaId = n.id;
+    this.formNoticia = {
+      titulo: n.titulo,
+      tipo: tipoMap[n.categoria.toUpperCase()] ?? 'Novedad',
+      gimnasioId: n.gimnasioId ?? (this.esCreadorGym && this.gimnasiosParaForm.length ? this.gimnasiosParaForm[0].id : null),
+      imagen: claveActual,
+      cuerpo: n.contenido.join('\n\n'),
+    };
+    this.mostrarFormNoticia = true;
+    this.cdr.markForCheck();
+  }
+
+  cerrarFormNoticia(): void {
+    this.mostrarFormNoticia = false;
+    this.cdr.markForCheck();
+  }
+
+  async guardarNoticiaAdmin(): Promise<void> {
+    if (!this.esAdmin || !this.formNoticiaValido || this.guardandoNoticia) return;
+    const payload = {
+      titulo: this.formNoticia.titulo.trim(),
+      tipo: this.formNoticia.tipo,
+      gimnasioId: this.formNoticia.gimnasioId,
+      imagen: (this.formNoticia.imagen.trim() || 'cardio').slice(0, 20),
+      cuerpo: this.formNoticia.cuerpo.trim(),
+    };
+
+    this.guardandoNoticia = true;
+    this.mensajeNoticia = '';
+    this.tipoMensajeNoticia = '';
+    this.cdr.markForCheck();
+
+    try {
+      if (this.editandoNoticiaId !== null) {
+        await this.blogService.actualizarNoticia(this.editandoNoticiaId, payload);
+        this.mensajeNoticia = `Noticia "${payload.titulo}" actualizada correctamente.`;
+      } else {
+        await this.blogService.agregarNoticia(payload);
+        this.mensajeNoticia = `Noticia "${payload.titulo}" publicada y visible para todos los roles.`;
+      }
+      this.tipoMensajeNoticia = 'success';
+      this.sincronizarNoticiasDesdeServicio();
+      this.mostrarFormNoticia = false;
+    } catch (err: any) {
+      this.tipoMensajeNoticia = 'error';
+      this.mensajeNoticia = err?.message || 'No se pudo guardar la noticia. Intenta de nuevo.';
+    } finally {
+      this.guardandoNoticia = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  async eliminarNoticiaAdmin(n: Noticia, ev: Event): Promise<void> {
+    ev.stopPropagation();
+    if (!this.puedeGestionarNoticia(n)) return;
+    if (!confirm(`¿Eliminar la noticia "${n.titulo}"?`)) return;
+
+    try {
+      await this.blogService.eliminarNoticia(n.id);
+      if (this.noticiaSeleccionada?.id === n.id) this.cerrarNoticia();
+      this.sincronizarNoticiasDesdeServicio();
+      this.tipoMensajeNoticia = 'success';
+      this.mensajeNoticia = 'Noticia eliminada correctamente.';
+    } catch (err: any) {
+      this.tipoMensajeNoticia = 'error';
+      this.mensajeNoticia = err?.message || 'No se pudo eliminar la noticia.';
+    } finally {
+      this.cdr.markForCheck();
+    }
+  }
+
+  private mapearNoticiaApi(n: NoticiaApi): Noticia {
+    const parrafos = (n.cuerpo || '')
+      .split(/\n+/)
+      .map(p => p.trim())
+      .filter(Boolean);
+    const resumen = parrafos[0]
+      ? (parrafos[0].length > 130 ? parrafos[0].slice(0, 127) + '...' : parrafos[0])
+      : n.titulo;
+    const gym = n.gimnasioId
+      ? this.gimnasiosLista.find(g => g.id === n.gimnasioId)?.nombre
+      : null;
+    const iconoPorTipo: Record<string, string> = {
+      Novedad: '📰',
+      'Promoción': '🎉',
+      Oferta: '🔥',
+    };
+    const existente = this.noticias.find(x => x.id === n.id);
+    return {
+      id: n.id,
+      categoria: (n.tipo || 'NOVEDAD').toUpperCase(),
+      icono: iconoPorTipo[n.tipo] ?? '📰',
+      titulo: n.titulo,
+      resumen,
+      contenido: parrafos.length > 0 ? parrafos : [n.cuerpo || n.titulo],
+      autor: 'Administración The House Fit',
+      fuente: gym || 'The House Fit',
+      fecha: n.fecha || new Date().toISOString().slice(0, 10),
+      comentarios: existente?.comentarios ?? [],
+      gimnasioId: n.gimnasioId,
+      imagenUrl: n.imagen,
+    };
+  }
+
+  private mapearResenaApi(r: ResenaApi): Resena {
+    const gym = this.gimnasiosLista.find(g => Number(g.id) === Number(r.gimnasioId))?.nombre || 'Sede The House Fit';
+    return {
+      id: r.id,
+      gimnasioId: r.gimnasioId,
+      gimnasio: gym,
+      titulo: r.titulo || '',
+      autor: r.usuario || 'Atleta verificado',
+      avatar: r.imagen || '⭐',
+      calificacion: Number(r.puntuacion) || 5,
+      texto: r.cuerpo || '',
+      fecha: (r.fecha || new Date().toISOString().slice(0, 10)).slice(0, 10),
+    };
+  }
+
+  private sincronizarResenasDesdeServicio(): void {
+    const reales = this.blogService.listarResenas();
+    if (this.blogService.resenasDesdeServidor() || (reales && reales.length > 0)) {
+      this.resenas = [...reales].reverse().map(r => this.mapearResenaApi(r));
+    }
+    const gymsConResenas = Array.from(new Set(this.resenas.map(r => r.gimnasio)));
+    if (gymsConResenas.length > 0) {
+      this.gimnasiosDisponibles = gymsConResenas;
+    }
+    this.cuenta.resenas = this.totalResenas;
+    this.cuenta.calificacion = this.calificacionPromedio;
+    this.cdr.markForCheck();
+  }
+
+  private sincronizarNoticiasDesdeServicio(): void {
+    const reales = this.blogService.listarNoticias();
+    if (this.blogService.noticiasDesdeServidor() || (reales && reales.length > 0)) {
+      this.noticias = [...reales].reverse().map(n => this.mapearNoticiaApi(n));
+    }
+    this.cuenta.noticias = this.totalNoticias;
+    this.cuenta.comentarios = this.totalComentarios;
+    this.cdr.markForCheck();
   }
 
   // --- Contadores animados de las estadísticas ---
@@ -353,38 +619,28 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
   private rafId = 0;
 
   async ngOnInit(): Promise<void> {
-    await Promise.allSettled([
-      this.gimnasiosService.cargar(),
-      this.blogService.cargar(),
-    ]);
-    this.sincronizarResenasDesdeBD();
-    this.animarContadores();
-    this.cdr.markForCheck();
-  }
-
-  private sincronizarResenasDesdeBD(): void {
-    const gyms = this.gimnasiosService.listar();
-    this.gimnasiosCatalogo = gyms.map((g) => ({ id: g.id, nombre: g.nombre }));
-    this.gimnasiosDisponibles = Array.from(new Set(gyms.map((g) => g.nombre)));
-
-    const nombrePorId = new Map<number, string>(gyms.map((g) => [Number(g.id), g.nombre]));
-    const reales = [...this.blogService.listarResenas()].sort((a, b) => Number(b.id) - Number(a.id));
-
-    this.resenas = reales.map((r) => ({
-      id: r.id,
-      gimnasioId: Number(r.gimnasioId),
-      gimnasio: nombrePorId.get(Number(r.gimnasioId)) ?? `Gimnasio #${r.gimnasioId}`,
-      titulo: r.titulo || '',
-      autor: r.usuario || 'Atleta verificado',
-      avatar: r.imagen || '⭐',
-      calificacion: Number(r.puntuacion || 5),
-      texto: r.cuerpo || '',
-      fecha: (r.fecha || new Date().toISOString().split('T')[0]).slice(0, 10),
-    }));
-  }
-
-  private animarContadores(): void {
-    cancelAnimationFrame(this.rafId);
+    try {
+      await Promise.allSettled([
+        this.gimnasiosService.cargar(),
+        this.blogService.cargar(),
+      ]);
+      const todosGyms = this.gimnasiosService.listar();
+      const sesion = this.authService.obtenerUsuario();
+      this.gimnasiosLista = todosGyms.map(g => ({ id: g.id, nombre: g.nombre }));
+      this.gimnasiosCatalogo = [...this.gimnasiosLista];
+      if (this.esCreadorGym && sesion?.id) {
+        const propios = todosGyms.filter(g => g.propietarioId === sesion.id);
+        this.gimnasiosPropiosIds = new Set(propios.map(g => g.id));
+        this.gimnasiosParaForm = propios.map(g => ({ id: g.id, nombre: g.nombre }));
+      } else {
+        this.gimnasiosPropiosIds = new Set(todosGyms.map(g => g.id));
+        this.gimnasiosParaForm = [...this.gimnasiosLista];
+      }
+      this.sincronizarNoticiasDesdeServicio();
+      this.sincronizarResenasDesdeServicio();
+    } catch {
+      // Mantiene datos locales si falla la conexión
+    }
     const meta = {
       noticias: this.totalNoticias,
       resenas: this.totalResenas,
@@ -402,6 +658,7 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
         calificacion: meta.calificacion * e,
         comentarios: Math.round(meta.comentarios * e),
       };
+      this.cdr.markForCheck();
       if (p < 1) this.rafId = requestAnimationFrame(paso);
     };
     this.rafId = requestAnimationFrame(paso);
@@ -487,9 +744,14 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
     return parrafo.trim().startsWith('"');
   }
 
+  get nombreUsuarioPerfil(): string {
+    return (this.authService.obtenerNombre() || '').trim();
+  }
+
   agregarComentario(): void {
     if (!this.noticiaSeleccionada) return;
-    if (this.nuevoComentarioNombre.trim().length < 2 || this.nuevoComentarioTexto.trim().length < 3) return;
+    const nombre = this.nombreUsuarioPerfil;
+    if (nombre.length < 2 || this.nuevoComentarioTexto.trim().length < 3) return;
 
     const nuevoId = this.noticiaSeleccionada.comentarios.length > 0
       ? Math.max(...this.noticiaSeleccionada.comentarios.map(c => c.id)) + 1
@@ -497,13 +759,12 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
 
     this.noticiaSeleccionada.comentarios.push({
       id: nuevoId,
-      nombre: this.nuevoComentarioNombre.trim(),
+      nombre,
       texto: this.nuevoComentarioTexto.trim(),
       fecha: new Date().toISOString().split('T')[0]
     });
     this.cuenta.comentarios = this.totalComentarios;
 
-    this.nuevoComentarioNombre = '';
     this.nuevoComentarioTexto = '';
   }
 
@@ -572,36 +833,40 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
     return [1, 2, 3, 4, 5].map(n => n <= calificacion);
   }
 
+  limpiarMensajeResena(): void {
+    this.mensajeResena = '';
+    this.tipoMensajeResena = '';
+    this.cdr.markForCheck();
+  }
+
   abrirFormularioResena(): void {
-    if (!this.authService.estaAutenticado()) {
-      void this.router.navigate(['/register'], {
-        queryParams: { destino: '/noticias', motivo: 'resena' },
-      });
+    if (!this.puedePublicarResena) return;
+    if (this.gimnasiosParaForm.length === 0) {
+      this.tipoMensajeResena = 'error';
+      this.mensajeResena = this.esCreadorGym
+        ? 'Publica primero un gimnasio para crear reseñas de tu sede.'
+        : 'No hay gimnasios disponibles para reseñar en este momento.';
+      this.cdr.markForCheck();
       return;
     }
+    this.limpiarMensajeResena();
     this.mostrarFormularioResena = true;
-    this.errorResena = '';
     this.hoverEstrella = 0;
     const gymFiltro = this.filtroGymResena !== 'TODOS'
-      ? this.gimnasiosCatalogo.find((g) => g.nombre === this.filtroGymResena)
-      : this.gimnasiosCatalogo[0];
+      ? this.gimnasiosParaForm.find((g) => g.nombre === this.filtroGymResena)
+      : this.gimnasiosParaForm[0];
     this.nuevaResena = {
-      gimnasioId: gymFiltro?.id ?? 0,
-      gimnasio: gymFiltro?.nombre ?? '',
+      gimnasioId: gymFiltro?.id ?? this.gimnasiosParaForm[0].id,
       titulo: '',
       calificacion: 0,
       texto: ''
     };
-  }
-
-  seleccionarGymResena(g: { id: number; nombre: string }): void {
-    this.nuevaResena.gimnasioId = g.id;
-    this.nuevaResena.gimnasio = g.nombre;
+    this.cdr.markForCheck();
   }
 
   cerrarFormularioResena(): void {
     this.mostrarFormularioResena = false;
-    this.errorResena = '';
+    this.cdr.markForCheck();
   }
 
   seleccionarCalificacion(valor: number): void {
@@ -609,17 +874,18 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
   }
 
   get resenaValida(): boolean {
-    return this.nuevaResena.gimnasioId > 0 &&
-           this.nuevaResena.titulo.trim().length >= 3 &&
+    return this.nuevaResena.gimnasioId !== null &&
+           this.nuevaResena.titulo.trim().length > 2 &&
            this.nuevaResena.texto.trim().length > 10 &&
            this.nuevaResena.calificacion > 0;
   }
 
   async enviarResena(): Promise<void> {
-    if (!this.resenaValida || this.guardandoResena) return;
+    if (!this.puedePublicarResena || !this.resenaValida || this.guardandoResena || this.nuevaResena.gimnasioId === null) return;
 
     this.guardandoResena = true;
-    this.errorResena = '';
+    this.mensajeResena = '';
+    this.tipoMensajeResena = '';
     this.cdr.markForCheck();
 
     try {
@@ -631,13 +897,13 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
         imagen: '⭐',
         puntuacion: this.nuevaResena.calificacion,
       });
-
-      this.sincronizarResenasDesdeBD();
-      this.cuenta.resenas = this.totalResenas;
-      this.cuenta.calificacion = this.calificacionPromedio;
+      this.sincronizarResenasDesdeServicio();
+      this.tipoMensajeResena = 'success';
+      this.mensajeResena = 'Reseña publicada correctamente.';
       this.mostrarFormularioResena = false;
     } catch (error) {
-      this.errorResena = mensajeDeError(error);
+      this.tipoMensajeResena = 'error';
+      this.mensajeResena = mensajeDeError(error);
     } finally {
       this.guardandoResena = false;
       this.cdr.markForCheck();

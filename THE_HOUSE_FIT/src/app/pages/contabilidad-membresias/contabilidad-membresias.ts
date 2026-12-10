@@ -416,6 +416,15 @@ export class ContabilidadMembresiasComponent implements OnInit {
   }
 
   guardarPagoMembresia(): void {
+    try {
+      this.ejecutarGuardadoPago();
+    } catch (e) {
+      console.error('Error al registrar pago de membresía', e);
+      this.mostrarNotificacion('error', 'No se pudo registrar el pago: ' + ((e as Error)?.message || 'error inesperado'));
+    }
+  }
+
+  private ejecutarGuardadoPago(): void {
     if (!this.formMembresia.nombre.trim()) {
       this.mostrarNotificacion('error', 'Por favor ingresa el nombre completo de la persona.');
       return;

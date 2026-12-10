@@ -78,9 +78,11 @@
         <div class="steam-featured-meta">
           <div class="steam-featured-price">Rating promedio ★ {{ promedioCalificacion }} / 5.0</div>
           <div class="steam-featured-foot">
-            <button type="button" class="steam-featured-btn" (click)="enfocarFormulario()">
-              <span>Escribir reseña</span>
-            </button>
+            @if (puedePublicarResena) {
+              <button type="button" class="steam-featured-btn" (click)="enfocarFormulario()">
+                <span>Escribir reseña</span>
+              </button>
+            }
             <span class="steam-featured-mark" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
@@ -104,8 +106,9 @@
   </section>
 
   <!-- 2. FORMULARIO Y MURO DE RESEÑAS -->
-  <div class="resenas-main-grid">
-    <!-- COLUMNA IZQUIERDA: FORMULARIO -->
+  <div class="resenas-main-grid" [class.solo-lectura]="!puedePublicarResena">
+    <!-- COLUMNA IZQUIERDA: FORMULARIO (SOLO ADMINISTRADOR Y CREADOR GYM) -->
+    @if (puedePublicarResena) {
     <section class="form-column">
       <div class="steam-glass-panel form-card">
         <div class="form-card-header">
@@ -161,7 +164,7 @@
 
                   <div class="dropdown-divider"></div>
 
-                  @for (g of gimnasios; track g.id) {
+                  @for (g of gimnasiosParaForm; track g.id) {
                     <div
                       class="custom-option"
                       [class.selected]="gimnasioId === g.id"
@@ -237,11 +240,12 @@
           </div>
 
           <button type="submit" class="btn-submit-review" [disabled]="guardando">
-            {{ guardando ? 'Guardando reseña...' : 'Publicar reseña ahora' }}
+            {{ guardando ? 'Publicando...' : 'Publicar reseña ahora' }}
           </button>
         </form>
       </div>
     </section>
+    }
 
     <!-- COLUMNA DERECHA: LISTADO -->
     <section class="feed-column">
@@ -342,11 +346,11 @@
                 <span>Publicado el {{ formatearFecha(r.fecha) }}</span>
               </div>
 
-              @if (puedeEliminar(r)) {
+              @if (puedeEliminarResena(r)) {
                 <button
                   type="button"
                   class="btn-delete-review"
-                  (click)="eliminarResena(r.id)"
+                  (click)="eliminarResena(r)"
                   title="Eliminar reseña"
                 >
                   <span>Eliminar</span>

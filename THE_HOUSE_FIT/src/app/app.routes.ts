@@ -101,6 +101,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/resenas/resenas').then((m) => m.ResenasComponent),
       },
       {
+        path: 'noticias',
+        loadComponent: () =>
+          import('./pages/blog-publico/blog-publico').then((m) => m.BlogPublicoComponent),
+      },
+      {
         path: 'pagos',
         loadComponent: () => import('./pages/pagos/pagos').then((m) => m.PagosComponent),
       },
@@ -236,7 +241,11 @@ export const routes: Routes = [
       { path: 'contenido', redirectTo: '/contenido-gestion', pathMatch: 'full' },
       { path: 'entrenamiento', redirectTo: '/mi-espacio/entrenamiento', pathMatch: 'full' },
       { path: 'resenas', redirectTo: '/mi-espacio/resenas', pathMatch: 'full' },
-      { path: 'noticias', redirectTo: '/noticias-gestion', pathMatch: 'full' },
+      {
+        path: 'noticias',
+        loadComponent: () =>
+          import('./pages/blog-publico/blog-publico').then((m) => m.BlogPublicoComponent),
+      },
       { path: 'pagos', redirectTo: '/mi-espacio/pagos', pathMatch: 'full' },
       {
         path: 'roles',
