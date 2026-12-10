@@ -74,6 +74,13 @@ export class ProductosAdminComponent implements OnInit {
     this.productos = this.productosService.listar();
   }
 
+  puedeGestionarProducto(p: Producto): boolean {
+    const sesion = this.authService.obtenerUsuario();
+    if (!sesion) return false;
+    if (sesion.rol === 'Administrador') return true;
+    return Number(p.propietarioId || 0) > 0 && Number(p.propietarioId) === Number(sesion.id);
+  }
+
   normalizarCategoria(cat: string): Producto['categoria'] {
     if (cat === 'Suplemento') return 'Suplementos';
     if (cat === 'Implemento') return 'Fuerza';
@@ -226,6 +233,11 @@ export class ProductosAdminComponent implements OnInit {
   }
 
   eliminar(producto: Producto): void {
+    if (!this.puedeGestionarProducto(producto)) {
+      this.tipoMensaje = 'error';
+      this.mensaje = 'Solo el propietario del producto o un administrador puede eliminarlo.';
+      return;
+    }
     const confirmado = confirm(`¿Eliminar el producto "${producto.nombre}"?`);
     if (!confirmado) return;
     this.productosService.eliminar(producto.id);

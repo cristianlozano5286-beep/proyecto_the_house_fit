@@ -496,7 +496,7 @@
                                     <h4>{{ gym.nombre }}</h4>
                                     <p class="creator-gym-loc">{{ gym.barrio }} · {{ gym.ciudad }}</p>
                                     <div class="creator-gym-tags">
-                                        @for (s of gym.servicios.slice(0, 3); track s) {
+                                        @for (s of gym.servicios.slice(0, 3); track $index) {
                                             <span>{{ s }}</span>
                                         }
                                     </div>

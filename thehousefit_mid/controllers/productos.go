@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"strconv"
 	"strings"
 
 	beego "github.com/beego/beego/v2/server/web"
@@ -25,7 +26,7 @@ func (c *ProductosController) Listar() {
 
 // POST /api/v1/productos
 func (c *ProductosController) Crear() {
-	_, valido := exigirRol(&c.Controller, "Administrador", "Creador gym")
+	sesion, valido := exigirRol(&c.Controller, "Administrador", "Creador gym")
 	if !valido {
 		return
 	}
@@ -50,17 +51,49 @@ func (c *ProductosController) Crear() {
 	}
 
 	producto.Id = 0
+	if sesion.Rol == "Creador gym" {
+		uid, _ := strconv.Atoi(sesion.ID)
+		if uid > 0 {
+			producto.PropietarioId = &uid
+		}
+		// Solo el administrador puede asignar slugs del catálogo oficial
+		producto.Slug = ""
+	}
 	crearEnColeccion(&c.Controller, "productos", producto)
+}
+
+func (c *ProductosController) exigirPermisoProducto() (string, *services.Claims, bool) {
+	sesion, valido := exigirRol(&c.Controller, "Administrador", "Creador gym")
+	if !valido {
+		return "", nil, false
+	}
+
+	id, valido := leerId(&c.Controller)
+	if !valido {
+		return "", nil, false
+	}
+
+	if sesion.Rol == "Administrador" {
+		return id, sesion, true
+	}
+
+	var actual models.Producto
+	if err := services.NuevoServicioCrud().Obtener("productos", id, &actual); err != nil {
+		errorCrud(&c.Controller, err)
+		return "", nil, false
+	}
+
+	if actual.PropietarioId == nil || strconv.Itoa(*actual.PropietarioId) != sesion.ID {
+		responderError(&c.Controller, 403, "Solo el propietario del producto o un administrador puede gestionarlo.")
+		return "", nil, false
+	}
+
+	return id, sesion, true
 }
 
 // PUT /api/v1/productos/:id
 func (c *ProductosController) Actualizar() {
-	_, valido := exigirRol(&c.Controller, "Administrador", "Creador gym")
-	if !valido {
-		return
-	}
-
-	id, valido := leerId(&c.Controller)
+	id, sesion, valido := c.exigirPermisoProducto()
 	if !valido {
 		return
 	}
@@ -70,6 +103,11 @@ func (c *ProductosController) Actualizar() {
 		return
 	}
 	delete(cambios, "id")
+	delete(cambios, "propietarioId")
+	delete(cambios, "propietario_id")
+	if sesion.Rol != "Administrador" {
+		delete(cambios, "slug")
+	}
 
 	if rawPrecio, existe := cambios["precio"]; existe {
 		precio, ok := rawPrecio.(float64)
@@ -96,10 +134,14 @@ func (c *ProductosController) Actualizar() {
 
 // DELETE /api/v1/productos/:id
 func (c *ProductosController) Borrar() {
-	_, valido := exigirRol(&c.Controller, "Administrador", "Creador gym")
+	id, _, valido := c.exigirPermisoProducto()
 	if !valido {
 		return
 	}
 
-	borrarDeColeccion(&c.Controller, "productos")
+	if err := services.NuevoServicioCrud().Borrar("productos", id); err != nil {
+		errorCrud(&c.Controller, err)
+		return
+	}
+	responderVacio(&c.Controller)
 }

@@ -79,6 +79,8 @@ export type CategoriaProducto =
 
 export interface Producto {
   id: number;
+  propietarioId?: number | null;
+  slug?: string;
   nombre: string;
   categoria: CategoriaProducto;
   precio: number;

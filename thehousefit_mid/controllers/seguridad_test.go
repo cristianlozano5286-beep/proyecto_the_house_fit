@@ -228,7 +228,7 @@ func TestPagosPasarelaExigeSesion(t *testing.T) {
 	configurarEntornoPrueba(t, crudMockBasico)
 	tokUsuario := generarTokenPrueba(t, "3", "atleta@test.com", "Atleta", "Usuario")
 
-	cuerpo := []byte(`{"concepto":"Membresía Mensual","monto":110000,"metodoNombre":"Wompi Sandbox"}`)
+	cuerpo := []byte(`{"usuario":"NombreSuplantado","concepto":"Membresía Mensual","monto":110000,"metodoNombre":"Wompi Sandbox"}`)
 
 	// Sin token -> 401
 	rec := ejecutarControlador(http.MethodPost, "/api/v1/pagos/pasarela", "", cuerpo, nil, func(ctx *context.Context) {
@@ -240,7 +240,7 @@ func TestPagosPasarelaExigeSesion(t *testing.T) {
 		t.Fatalf("esperaba 401 en /pagos/pasarela sin sesión, obtuvo %d", rec.Code)
 	}
 
-	// Con sesión -> 201 y usuarioId del JWT (3)
+	// Con sesión -> 201, usuarioId del JWT (3) y usuario verificado ("Atleta", ignorando el enviado por el cliente)
 	rec = ejecutarControlador(http.MethodPost, "/api/v1/pagos/pasarela", tokUsuario, cuerpo, nil, func(ctx *context.Context) {
 		ctrl := &PagosController{}
 		ctrl.Init(ctx, "PagosController", "ConfirmarPasarela", ctrl)
@@ -251,6 +251,9 @@ func TestPagosPasarelaExigeSesion(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), `"usuarioId":3`) {
 		t.Fatalf("esperaba usuarioId=3 en la transacción creada, obtuvo: %s", rec.Body.String())
+	}
+	if strings.Contains(rec.Body.String(), "NombreSuplantado") || !strings.Contains(rec.Body.String(), `"usuario":"Atleta"`) {
+		t.Fatalf("debió forzar el nombre verificado de sesión JWT, obtuvo: %s", rec.Body.String())
 	}
 }
 
@@ -518,5 +521,100 @@ func TestCrearYBorrarResenaRelacionadaConGimnasio(t *testing.T) {
 	})
 	if recPropia.Code != http.StatusNoContent {
 		t.Fatalf("esperaba 204 al borrar propia reseña, obtuvo %d", recPropia.Code)
+	}
+}
+
+func TestSerAnfitrionRateLimiting(t *testing.T) {
+	configurarEntornoPrueba(t, crudMockBasico)
+	limpiarFallosLogin("192.0.2.1|anfitrion@test.com")
+	t.Cleanup(func() { limpiarFallosLogin("192.0.2.1|anfitrion@test.com") })
+
+	cuerpo := []byte(`{"correo":"anfitrion@test.com","password":"incorrecta"}`)
+
+	for i := 0; i < maximoIntentosLogin; i++ {
+		rec := ejecutarControlador(http.MethodPost, "/api/v1/auth/ser-anfitrion", "", cuerpo, nil, func(ctx *context.Context) {
+			ctrl := &AuthController{}
+			ctrl.Init(ctx, "AuthController", "SerAnfitrion", ctrl)
+			ctrl.SerAnfitrion()
+		})
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("intento %d: esperaba 401, obtuvo %d", i+1, rec.Code)
+		}
+	}
+
+	recBloqueado := ejecutarControlador(http.MethodPost, "/api/v1/auth/ser-anfitrion", "", cuerpo, nil, func(ctx *context.Context) {
+		ctrl := &AuthController{}
+		ctrl.Init(ctx, "AuthController", "SerAnfitrion", ctrl)
+		ctrl.SerAnfitrion()
+	})
+	if recBloqueado.Code != http.StatusTooManyRequests {
+		t.Fatalf("esperaba 429 en /auth/ser-anfitrion tras exceder intentos, obtuvo %d", recBloqueado.Code)
+	}
+}
+
+func TestProductosSeguridad(t *testing.T) {
+	propCreador := 2
+	handler := func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/productos/1":
+			// Producto global del catálogo oficial (sin propietarioId)
+			_ = json.NewEncoder(w).Encode(models.Producto{Id: 1, Slug: "whey-gold", Nombre: "Whey Oficial", Precio: 165000, Stock: 10})
+		case r.Method == http.MethodGet && r.URL.Path == "/productos/2":
+			// Producto creado por el Creador gym (id=2)
+			_ = json.NewEncoder(w).Encode(models.Producto{Id: 2, PropietarioId: &propCreador, Nombre: "Camiseta Sede", Precio: 55000, Stock: 8})
+		case r.Method == http.MethodPut && (r.URL.Path == "/productos/1" || r.URL.Path == "/productos/2"):
+			var body map[string]interface{}
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			_ = json.NewEncoder(w).Encode(body)
+		case r.Method == http.MethodDelete && (r.URL.Path == "/productos/1" || r.URL.Path == "/productos/2"):
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			crudMockBasico(w, r)
+		}
+	}
+
+	configurarEntornoPrueba(t, handler)
+	tokAdmin := generarTokenPrueba(t, "1", "admin@test.com", "Admin", "Administrador")
+	tokCreador := generarTokenPrueba(t, "2", "creador@test.com", "Creador", "Creador gym")
+
+	// Creador gym NO puede editar producto global -> 403
+	rec := ejecutarControlador(http.MethodPut, "/api/v1/productos/1", tokCreador, []byte(`{"precio":1000}`), map[string]string{":id": "1"}, func(ctx *context.Context) {
+		ctrl := &ProductosController{}
+		ctrl.Init(ctx, "ProductosController", "Actualizar", ctrl)
+		ctrl.Actualizar()
+	})
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("esperaba 403 al editar producto global como Creador gym, obtuvo %d", rec.Code)
+	}
+
+	// Creador gym NO puede borrar producto global -> 403
+	rec = ejecutarControlador(http.MethodDelete, "/api/v1/productos/1", tokCreador, nil, map[string]string{":id": "1"}, func(ctx *context.Context) {
+		ctrl := &ProductosController{}
+		ctrl.Init(ctx, "ProductosController", "Borrar", ctrl)
+		ctrl.Borrar()
+	})
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("esperaba 403 al borrar producto global como Creador gym, obtuvo %d", rec.Code)
+	}
+
+	// Creador gym SÍ puede editar su propio producto -> 200
+	rec = ejecutarControlador(http.MethodPut, "/api/v1/productos/2", tokCreador, []byte(`{"precio":60000}`), map[string]string{":id": "2"}, func(ctx *context.Context) {
+		ctrl := &ProductosController{}
+		ctrl.Init(ctx, "ProductosController", "Actualizar", ctrl)
+		ctrl.Actualizar()
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("esperaba 200 al editar producto propio como Creador gym, obtuvo %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// Administrador SÍ puede borrar producto global -> 204
+	rec = ejecutarControlador(http.MethodDelete, "/api/v1/productos/1", tokAdmin, nil, map[string]string{":id": "1"}, func(ctx *context.Context) {
+		ctrl := &ProductosController{}
+		ctrl.Init(ctx, "ProductosController", "Borrar", ctrl)
+		ctrl.Borrar()
+	})
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("esperaba 204 al borrar producto global como Administrador, obtuvo %d", rec.Code)
 	}
 }

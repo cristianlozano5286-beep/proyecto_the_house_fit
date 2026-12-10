@@ -353,7 +353,7 @@
             <p class="card-gym-features">{{ g.barrio }} · {{ g.horario }}</p>
 
             <div class="card-amenities-row">
-              @for (s of g.servicios.slice(0, 3); track s) {
+              @for (s of g.servicios.slice(0, 3); track $index) {
                 <span class="card-amenity-tag">{{ s }}</span>
               }
             </div>

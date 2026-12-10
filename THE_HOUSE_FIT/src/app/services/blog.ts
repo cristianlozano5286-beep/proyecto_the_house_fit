@@ -9,25 +9,45 @@ export class BlogService {
   readonly resenasVersion = signal(0);
   private resenasSincronizadas = false;
   private noticiasSincronizadas = false;
+  private cargaEnCurso: Promise<void> | null = null;
+  private ultimaCargaMs = 0;
+  private readonly CACHE_TTL_MS = 15000;
 
   constructor(private api: ApiService) {}
 
-  async cargar(): Promise<void> {
-    const [resResenas, resNoticias] = await Promise.allSettled([
-      this.api.obtener<Resena[]>('/resenas'),
-      this.api.obtener<Noticia[]>('/noticias'),
-    ]);
-
-    if (resResenas.status === 'fulfilled' && Array.isArray(resResenas.value)) {
-      reemplazarLista(this.resenas, resResenas.value);
-      this.resenasVersion.update((v) => v + 1);
-      this.resenasSincronizadas = true;
+  async cargar(forzar = false): Promise<void> {
+    if (!forzar && this.ultimaCargaMs > 0 && Date.now() - this.ultimaCargaMs < this.CACHE_TTL_MS) {
+      return;
     }
-
-    if (resNoticias.status === 'fulfilled' && Array.isArray(resNoticias.value)) {
-      reemplazarLista(this.noticias, resNoticias.value);
-      this.noticiasSincronizadas = true;
+    if (this.cargaEnCurso) {
+      return this.cargaEnCurso;
     }
+    this.cargaEnCurso = (async () => {
+      try {
+        const [resResenas, resNoticias] = await Promise.allSettled([
+          this.api.obtener<Resena[]>('/resenas'),
+          this.api.obtener<Noticia[]>('/noticias'),
+        ]);
+
+        if (resResenas.status === 'fulfilled' && Array.isArray(resResenas.value)) {
+          reemplazarLista(this.resenas, resResenas.value);
+          this.resenasVersion.update((v) => v + 1);
+          this.resenasSincronizadas = true;
+        }
+
+        if (resNoticias.status === 'fulfilled' && Array.isArray(resNoticias.value)) {
+          reemplazarLista(this.noticias, resNoticias.value);
+          this.noticiasSincronizadas = true;
+        }
+
+        if (this.resenasSincronizadas || this.noticiasSincronizadas) {
+          this.ultimaCargaMs = Date.now();
+        }
+      } finally {
+        this.cargaEnCurso = null;
+      }
+    })();
+    return this.cargaEnCurso;
   }
 
   resenasDesdeServidor(): boolean {

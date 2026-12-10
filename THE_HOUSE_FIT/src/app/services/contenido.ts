@@ -111,29 +111,42 @@ export class ContenidoService {
     },
   ];
 
+  private cargaEnCurso: Promise<void> | null = null;
+  private ultimaCargaMs = 0;
+  private readonly CACHE_TTL_MS = 15000;
+
   constructor(private api: ApiService) {}
 
-  async cargar(): Promise<void> {
-    try {
-      const rutinas = await this.api.obtener<Rutina[]>('/rutinas');
-      if (rutinas && rutinas.length > 0) {
-        reemplazarLista(this.rutinas, rutinas);
-      }
-    } catch (_) {}
+  async cargar(forzar = false): Promise<void> {
+    if (!forzar && this.ultimaCargaMs > 0 && Date.now() - this.ultimaCargaMs < this.CACHE_TTL_MS) {
+      return;
+    }
+    if (this.cargaEnCurso) {
+      return this.cargaEnCurso;
+    }
+    this.cargaEnCurso = (async () => {
+      try {
+        const [resRutinas, resFisicas, resNutricionales] = await Promise.allSettled([
+          this.api.obtener<Rutina[]>('/rutinas'),
+          this.api.obtener<GuiaFisica[]>('/guias-fisicas'),
+          this.api.obtener<GuiaNutricional[]>('/guias-nutricionales'),
+        ]);
 
-    try {
-      const guiasFisicas = await this.api.obtener<GuiaFisica[]>('/guias-fisicas');
-      if (guiasFisicas && guiasFisicas.length > 0) {
-        reemplazarLista(this.guiasFisicas, guiasFisicas);
+        if (resRutinas.status === 'fulfilled' && resRutinas.value?.length) {
+          reemplazarLista(this.rutinas, resRutinas.value);
+        }
+        if (resFisicas.status === 'fulfilled' && resFisicas.value?.length) {
+          reemplazarLista(this.guiasFisicas, resFisicas.value);
+        }
+        if (resNutricionales.status === 'fulfilled' && resNutricionales.value?.length) {
+          reemplazarLista(this.guiasNutricionales, resNutricionales.value);
+        }
+        this.ultimaCargaMs = Date.now();
+      } finally {
+        this.cargaEnCurso = null;
       }
-    } catch (_) {}
-
-    try {
-      const guiasNutricionales = await this.api.obtener<GuiaNutricional[]>('/guias-nutricionales');
-      if (guiasNutricionales && guiasNutricionales.length > 0) {
-        reemplazarLista(this.guiasNutricionales, guiasNutricionales);
-      }
-    } catch (_) {}
+    })();
+    return this.cargaEnCurso;
   }
 
   // ----- Rutinas (HU27, HU28, HU33) -----

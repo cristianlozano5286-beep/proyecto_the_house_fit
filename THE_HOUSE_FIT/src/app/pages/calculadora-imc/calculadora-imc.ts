@@ -333,6 +333,10 @@ export class CalculadoraImcComponent implements OnInit {
     };
   }
 
+  trackByComida(_index: number, comida: ComidaEjemplo): string {
+    return comida.momento;
+  }
+
   reiniciar(): void {
     this.genero = 'masculino';
     this.edad = 26;

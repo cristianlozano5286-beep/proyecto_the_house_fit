@@ -1,11 +1,16 @@
 package controllers
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
+	"log"
+	"time"
 
 	beego "github.com/beego/beego/v2/server/web"
 )
+
+const timeoutConsultaBD = 10 * time.Second
 
 // conexion a la base, se llena en main.go
 var BD *sql.DB
@@ -63,10 +68,14 @@ func (c *CrudController) llamarBD(metodo string, llevaCuerpo bool) {
 		cuerpoParam = string(cuerpo)
 	}
 
+	ctx, cancel := context.WithTimeout(context.Background(), timeoutConsultaBD)
+	defer cancel()
+
 	var respuesta string
-	err := BD.QueryRow("SELECT crud($1::text, $2::text, $3::text, $4::jsonb)",
+	err := BD.QueryRowContext(ctx, "SELECT crud($1::text, $2::text, $3::text, $4::jsonb)",
 		metodo, coleccion, idParam, cuerpoParam).Scan(&respuesta)
 	if err != nil {
+		log.Printf("error crud %s /%s (id=%v): %v", metodo, coleccion, idParam, err)
 		c.responder(500, []byte(`{"error":"fallo la consulta a la base de datos"}`))
 		return
 	}

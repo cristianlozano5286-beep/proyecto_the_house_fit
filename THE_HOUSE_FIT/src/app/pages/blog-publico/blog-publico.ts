@@ -185,7 +185,6 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
   vistaActual: 'noticias' | 'resenas' = 'noticias';
   noticiaSeleccionada: Noticia | null = null;
 
-  nuevoComentarioNombre: string = '';
   nuevoComentarioTexto: string = '';
 
   mostrarFormularioResena: boolean = false;
@@ -352,7 +351,6 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
       return;
     }
     this.noticiaSeleccionada = noticia;
-    this.nuevoComentarioNombre = '';
     this.nuevoComentarioTexto = '';
     this.progresoLectura = 0;
     document.body.style.overflow = 'hidden';
@@ -911,6 +909,18 @@ export class BlogPublicoComponent implements OnInit, OnDestroy {
   }
 
   // ===== UTILIDADES =====
+  trackById(_index: number, item: { id: number }): number {
+    return item.id;
+  }
+
+  trackByIndex(index: number): number {
+    return index;
+  }
+
+  trackByEstrella(_index: number, item: { estrellas: number }): number {
+    return item.estrellas;
+  }
+
   formatearFecha(fecha: string): string {
     const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
     const [anio, mes, dia] = fecha.split('-').map(Number);

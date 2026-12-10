@@ -153,16 +153,26 @@ func (c *AuthController) SerAnfitrion() {
 		return
 	}
 
-	usuario, err := buscarUsuarioPorCorreo(limpiarCorreo(solicitud.Correo))
+	correo := limpiarCorreo(solicitud.Correo)
+	claveRate := claveIntentoLogin(&c.Controller, correo)
+	if loginBloqueadoPorIntentos(claveRate) {
+		responderError(&c.Controller, 429, "Demasiados intentos fallidos. Espera unos minutos antes de volver a intentar.")
+		return
+	}
+
+	usuario, err := buscarUsuarioPorCorreo(correo)
 	if err != nil {
 		errorCrud(&c.Controller, err)
 		return
 	}
 
 	if usuario == nil || bcrypt.CompareHashAndPassword([]byte(usuario.Password), []byte(solicitud.Password)) != nil {
+		registrarFalloLogin(claveRate)
 		responderError(&c.Controller, 401, "Correo o contraseña incorrectos.")
 		return
 	}
+
+	limpiarFallosLogin(claveRate)
 
 	if !usuario.CorreoVerificado {
 		responderError(&c.Controller, 403, "Primero verifica tu correo.")

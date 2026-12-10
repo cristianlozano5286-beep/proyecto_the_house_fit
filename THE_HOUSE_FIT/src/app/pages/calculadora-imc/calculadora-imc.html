@@ -420,7 +420,7 @@
 
           <!-- MENÚ MODELO DE 3 TIEMPOS -->
           <div class="meals-list">
-            <div class="meal-row" *ngFor="let comida of planActual.comidas">
+            <div class="meal-row" *ngFor="let comida of planActual.comidas; trackBy: trackByComida">
               <span class="meal-time-badge">{{ comida.momento }}</span>
               <p class="meal-detail-text">{{ comida.detalle }}</p>
             </div>

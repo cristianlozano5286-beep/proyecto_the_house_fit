@@ -31,7 +31,7 @@
       </span>
       <span class="stat-info"><span class="stat-number">{{ cuenta.calificacion.toFixed(1) }}</span><span class="stat-label">Calificación</span></span>
       <span class="stat-stars" aria-hidden="true">
-        <span *ngFor="let llena of getEstrellas(calificacionPromedio)" [class.on]="llena">★</span>
+        <span *ngFor="let llena of getEstrellas(calificacionPromedio); trackBy: trackByIndex" [class.on]="llena">★</span>
       </span>
     </div>
     <div class="stat-box st-comments">
@@ -123,7 +123,7 @@
 
     <!-- Grid de noticias -->
     <div class="nw-grid">
-      <article class="nw-card" *ngFor="let n of noticiasGrid; let i = index"
+      <article class="nw-card" *ngFor="let n of noticiasGrid; let i = index; trackBy: trackById"
         [ngClass]="categoriaClase(n.categoria)" [style.animation-delay.ms]="i * 70"
         (click)="verNoticia(n)" tabindex="0" (keydown.enter)="verNoticia(n)">
         <div class="nw-card-art">
@@ -179,7 +179,7 @@
           <span class="rv-big-score">{{ calificacionPromedio.toFixed(1) }}</span>
           <div class="rv-big-meta">
             <div class="rv-big-stars" aria-hidden="true">
-              <span *ngFor="let llena of getEstrellas(calificacionPromedio)" [class.filled]="llena">★</span>
+              <span *ngFor="let llena of getEstrellas(calificacionPromedio); trackBy: trackByIndex" [class.filled]="llena">★</span>
             </div>
             <span class="rv-big-count">Basado en <strong>{{ totalResenas }}</strong> reseñas de la comunidad</span>
           </div>
@@ -191,7 +191,7 @@
       </div>
 
       <div class="rv-bars-col">
-        <div class="rv-bar-row" *ngFor="let item of distribucionEstrellas">
+        <div class="rv-bar-row" *ngFor="let item of distribucionEstrellas; trackBy: trackByEstrella">
           <span class="rv-bar-label">{{ item.estrellas }} ★</span>
           <div class="rv-bar-track"><div class="rv-bar-fill" [style.width.%]="item.porcentaje"></div></div>
           <span class="rv-bar-pct">{{ item.porcentaje }}%</span>
@@ -211,7 +211,7 @@
 
     <!-- Grid de reseñas -->
     <div class="rv-grid">
-      <article class="rv-card" *ngFor="let r of resenasFiltradas; let i = index"
+      <article class="rv-card" *ngFor="let r of resenasFiltradas; let i = index; trackBy: trackById"
         [ngClass]="claseGym(r.gimnasio)" [style.animation-delay.ms]="i * 60">
         <span class="rv-quote-mark" aria-hidden="true">“</span>
 
@@ -234,7 +234,7 @@
 
         <div class="rv-rating-row">
           <div class="rv-stars">
-            <span *ngFor="let llena of getEstrellas(r.calificacion)" [class.filled]="llena">★</span>
+            <span *ngFor="let llena of getEstrellas(r.calificacion); trackBy: trackByIndex" [class.filled]="llena">★</span>
           </div>
           <span class="rv-score-badge">{{ r.calificacion }}.0</span>
         </div>
@@ -395,7 +395,7 @@
           </div>
 
           <div class="nw-related-grid">
-            <button type="button" class="nw-related-card" *ngFor="let r of relacionadas" [ngClass]="categoriaClase(r.categoria)" (click)="abrirRelacionada(r, lector)">
+            <button type="button" class="nw-related-card" *ngFor="let r of relacionadas; trackBy: trackById" [ngClass]="categoriaClase(r.categoria)" (click)="abrirRelacionada(r, lector)">
               <span class="nw-related-cover">
                 <img [src]="imagenDe(r)" [alt]="r.titulo" loading="lazy" />
                 <span class="nw-related-badge">{{ r.categoria }}</span>

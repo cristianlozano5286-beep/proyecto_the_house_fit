@@ -158,16 +158,20 @@
                 </p>
               </div>
               <div class="draft-actions">
-                <button type="button" class="btn-card-edit" (click)="$event.stopPropagation(); iniciarEdicion(p)">
-                  ✏️ Editar
-                </button>
-                <button
-                  type="button"
-                  class="btn-card-delete"
-                  (click)="$event.stopPropagation(); eliminar(p)"
-                  title="Eliminar producto">
-                  🗑️
-                </button>
+                @if (puedeGestionarProducto(p)) {
+                  <button type="button" class="btn-card-edit" (click)="$event.stopPropagation(); iniciarEdicion(p)">
+                    ✏️ Editar
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-card-delete"
+                    (click)="$event.stopPropagation(); eliminar(p)"
+                    title="Eliminar producto">
+                    🗑️
+                  </button>
+                } @else {
+                  <span class="draft-badge">Catálogo oficial</span>
+                }
               </div>
             </div>
           }
