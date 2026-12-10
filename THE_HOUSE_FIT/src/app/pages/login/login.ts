@@ -10,8 +10,10 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth';
 import { CargaInicialService } from '../../services/carga-inicial';
+import { GimnasiosService } from '../../services/gimnasios';
 import { LegalConsentService, TipoDocumentoLegal } from '../../services/legal-consent';
 import { SocialAuthService } from '../../services/social-auth';
+import { Gimnasio } from '../../models/catalogo.models';
 import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle';
 
 export interface EscenaBleap {
@@ -27,6 +29,9 @@ export interface EscenaBleap {
   descripcion: string;
   imagenPrincipal: string;
   imagenSecundaria: string;
+  fotos: string[];
+  servicios: string[];
+  gimnasioId?: number;
   posicionY: string;
 }
 
@@ -65,9 +70,17 @@ export class LoginComponent implements OnInit, OnDestroy {
   private autoSlideTimer: any = null;
   pausarAutoSlide: boolean = false;
 
-  // 4 Escenas inspiradas en Bleap ("Everything • evolved") con las 4 fotos del usuario
+  // Escenas destacadas del hero y tarjetas: se alimentan con los gimnasios reales del catálogo
   indiceEscenaActiva: number = 0;
-  readonly escenasHero: EscenaBleap[] = [
+  indiceFotoActivaHero: number = 0;
+  private readonly imagenesFallback: string[] = [
+    'assets/login/focus-athlete.jpg',
+    'assets/login/winged-statue.jpg',
+    'assets/login/you-vs-you-gym.jpg',
+    'assets/login/legend-pose.jpg',
+  ];
+
+  private readonly escenasFallback: EscenaBleap[] = [
     {
       id: 'focus',
       numero: '01',
@@ -82,6 +95,8 @@ export class LoginComponent implements OnInit, OnDestroy {
         'Un ecosistema diseñado desde cero donde tus reservas, rutinas Pro y biometría convergen en un solo lugar.',
       imagenPrincipal: 'assets/login/focus-athlete.jpg',
       imagenSecundaria: 'assets/login/you-vs-you-gym.jpg',
+      fotos: ['assets/login/focus-athlete.jpg', 'assets/login/you-vs-you-gym.jpg'],
+      servicios: ['Sedes verificadas', 'Rutinas Pro', 'Biomecánica', 'Nutrición & IMC'],
       posicionY: '35%',
     },
     {
@@ -98,6 +113,8 @@ export class LoginComponent implements OnInit, OnDestroy {
         'Esculpe tu mejor versión con planes metabólicos exactos y seguimiento real de tu progreso serie tras serie.',
       imagenPrincipal: 'assets/login/winged-statue.jpg',
       imagenSecundaria: 'assets/login/focus-athlete.jpg',
+      fotos: ['assets/login/winged-statue.jpg', 'assets/login/focus-athlete.jpg'],
+      servicios: ['Sedes verificadas', 'Rutinas Pro', 'Biomecánica', 'Nutrición & IMC'],
       posicionY: '28%',
     },
     {
@@ -114,6 +131,8 @@ export class LoginComponent implements OnInit, OnDestroy {
         'Conecta con los gimnasios mejor equipados, entrenadores certificados y suplementación élite sin intermediarios.',
       imagenPrincipal: 'assets/login/you-vs-you-gym.jpg',
       imagenSecundaria: 'assets/login/legend-pose.jpg',
+      fotos: ['assets/login/you-vs-you-gym.jpg', 'assets/login/legend-pose.jpg'],
+      servicios: ['Sedes verificadas', 'Rutinas Pro', 'Biomecánica', 'Nutrición & IMC'],
       posicionY: '45%',
     },
     {
@@ -130,9 +149,13 @@ export class LoginComponent implements OnInit, OnDestroy {
         'Forja un legado que imponga respeto. Regístrate e inicia sesión para desbloquear todo el universo The House Fit.',
       imagenPrincipal: 'assets/login/legend-pose.jpg',
       imagenSecundaria: 'assets/login/winged-statue.jpg',
+      fotos: ['assets/login/legend-pose.jpg', 'assets/login/winged-statue.jpg'],
+      servicios: ['Sedes verificadas', 'Rutinas Pro', 'Biomecánica', 'Nutrición & IMC'],
       posicionY: '30%',
     },
   ];
+
+  escenasHero: EscenaBleap[] = [];
 
   // Interpolación suave (lerp) a 60fps para el movimiento 3D del ratón
   private targetMouseX = 0;
@@ -149,14 +172,25 @@ export class LoginComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private socialAuth: SocialAuthService,
     private cargaInicial: CargaInicialService,
+    private gimnasiosService: GimnasiosService,
     private legalConsent: LegalConsentService,
     private cdr: ChangeDetectorRef,
     private elRef: ElementRef<HTMLElement>,
     private ngZone: NgZone,
-  ) {}
+  ) {
+    this.escenasHero = this.construirEscenasDesdeGimnasios(this.gimnasiosService.listar());
+  }
 
   get escenaActual(): EscenaBleap {
-    return this.escenasHero[this.indiceEscenaActiva] || this.escenasHero[0];
+    return this.escenasHero[this.indiceEscenaActiva] || this.escenasHero[0] || this.escenasFallback[0];
+  }
+
+  get imagenActivaHero(): string {
+    const fotos = this.escenaActual.fotos;
+    if (fotos.length > 0) {
+      return fotos[this.indiceFotoActivaHero] || fotos[0];
+    }
+    return this.escenaActual.imagenPrincipal;
   }
 
   ngOnInit(): void {
@@ -169,6 +203,7 @@ export class LoginComponent implements OnInit, OnDestroy {
 
     // Ejecutamos la animación estilo Bleap cada vez que se entra a la página
     this.reproducirIntroBleap();
+    void this.cargarGimnasiosDestacados();
 
     this.route.queryParams.subscribe((params) => {
       if (params['email']) {
@@ -352,15 +387,165 @@ export class LoginComponent implements OnInit, OnDestroy {
       clearInterval(this.autoSlideTimer);
     }
     this.autoSlideTimer = setInterval(() => {
-      if (!this.pausarAutoSlide && !this.introActiva) {
+      if (!this.pausarAutoSlide && !this.introActiva && this.escenasHero.length > 1) {
         this.indiceEscenaActiva = (this.indiceEscenaActiva + 1) % this.escenasHero.length;
+        this.indiceFotoActivaHero = 0;
         this.cdr.markForCheck();
       }
     }, 5200);
   }
 
-  seleccionarEscena(index: number): void {
+  private async cargarGimnasiosDestacados(): Promise<void> {
+    await this.gimnasiosService.cargar();
+    const nuevas = this.construirEscenasDesdeGimnasios(this.gimnasiosService.listar());
+    if (nuevas.length > 0) {
+      this.escenasHero = nuevas;
+      if (this.indiceEscenaActiva >= this.escenasHero.length) {
+        this.indiceEscenaActiva = 0;
+      }
+      if (this.indiceFotoActivaHero >= this.escenaActual.fotos.length) {
+        this.indiceFotoActivaHero = 0;
+      }
+      this.cdr.markForCheck();
+    }
+  }
+
+  private construirEscenasDesdeGimnasios(lista: Gimnasio[]): EscenaBleap[] {
+    const activos = lista.filter((g) => g.activo !== false);
+    if (activos.length === 0) {
+      return [...this.escenasFallback];
+    }
+
+    // Evitamos duplicar tarjetas si existen sedes repetidas con el mismo nombre
+    const agrupados: { gym: Gimnasio; fotos: string[] }[] = [];
+    const nombresVistos = new Set<string>();
+
+    for (const gym of activos) {
+      const clave = (gym.nombre || '').trim().toLowerCase();
+      if (clave && nombresVistos.has(clave)) {
+        continue;
+      }
+
+      const fotosLimpias = [
+        ...new Set(
+          (gym.fotos || [])
+            .map((f) => (f || '').trim())
+            .filter((f) => f.length > 0),
+        ),
+      ];
+
+      if (clave) {
+        nombresVistos.add(clave);
+      }
+      agrupados.push({ gym, fotos: fotosLimpias });
+      if (agrupados.length >= 4) {
+        break;
+      }
+    }
+
+    const seleccionados = agrupados.slice(0, 4);
+    const fotosUsadasComoPortada = new Set<string>();
+
+    return seleccionados.map(({ gym, fotos }, idx) => {
+      const fallback = this.imagenesFallback[idx % this.imagenesFallback.length];
+      let portada = fotos.find((f) => !fotosUsadasComoPortada.has(f)) || fotos[0] || fallback;
+      fotosUsadasComoPortada.add(portada);
+
+      const galeriaOrdenada = [
+        portada,
+        ...fotos.filter((f) => f !== portada),
+      ].slice(0, 6);
+
+      const ciudad = (gym.ciudad || 'Colombia').trim();
+      const barrio = (gym.barrio || '').trim();
+      const etiquetaBase =
+        barrio && barrio.toLowerCase() !== ciudad.toLowerCase()
+          ? `${ciudad} · ${barrio}`
+          : ciudad;
+      const etiquetaCorta =
+        etiquetaBase.length <= 18 ? etiquetaBase.toUpperCase() : ciudad.toUpperCase();
+
+      const nombreLimpio = (gym.nombre || 'Sede Destacada').trim();
+      const ciudadYaEnNombre = nombreLimpio.toLowerCase().includes(ciudad.toLowerCase());
+      const precioTexto = this.formatearPrecioGimnasio(gym.precio, gym.moneda);
+      const serviciosValidos = (gym.servicios || [])
+        .map((s) => (s || '').trim())
+        .filter((s) => s.length > 0);
+      const serviciosTags =
+        serviciosValidos.length > 0
+          ? [ciudad, ...serviciosValidos].slice(0, 4)
+          : [ciudad, 'Sede verificada', 'Musculación', 'Cardio'];
+
+      const metricaLabel =
+        serviciosValidos.length > 0
+          ? serviciosValidos.slice(0, 2).join(' · ')
+          : barrio || 'Sede verificada';
+
+      const subtituloBento =
+        barrio && ciudad
+          ? `${barrio}, ${ciudad}`
+          : ciudad || 'Sede verificada The House Fit';
+
+      return {
+        id: `gym-${gym.id}-${idx}`,
+        numero: String(idx + 1).padStart(2, '0'),
+        etiquetaCorta,
+        palabraSans: nombreLimpio,
+        palabraSerif: ciudadYaEnNombre ? '' : `· ${ciudad}`,
+        palabraBento: nombreLimpio,
+        subtituloBento,
+        metricaValor: precioTexto,
+        metricaLabel,
+        descripcion:
+          gym.descripcion?.trim() ||
+          `Entrena en ${nombreLimpio} con equipamiento moderno y acceso inmediato desde The House Fit.`,
+        imagenPrincipal: portada,
+        imagenSecundaria: galeriaOrdenada[1] || fallback,
+        fotos: galeriaOrdenada,
+        servicios: serviciosTags,
+        gimnasioId: gym.id,
+        posicionY: '42%',
+      };
+    });
+  }
+
+  private formatearPrecioGimnasio(precio?: number, moneda?: string): string {
+    if (!precio || precio <= 0) {
+      return 'Sede verificada';
+    }
+    const divisa = (moneda || 'COP').toUpperCase();
+    const numero = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(precio);
+    if (divisa === 'EUR') return `€${numero}/mes`;
+    if (divisa === 'USD') return `US$${numero}/mes`;
+    return `$${numero}/mes`;
+  }
+
+  seleccionarEscena(index: number, desdeTarjeta: boolean = false): void {
+    if (index < 0 || index >= this.escenasHero.length) return;
     this.indiceEscenaActiva = index;
+    this.indiceFotoActivaHero = 0;
+    this.pausarAutoSlide = true;
+    this.cdr.markForCheck();
+
+    if (desdeTarjeta && typeof document !== 'undefined') {
+      const hero = this.elRef.nativeElement.querySelector('.thf-hero-banner');
+      if (hero) {
+        const rect = hero.getBoundingClientRect();
+        if (rect.bottom < 80) {
+          hero.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+    }
+
+    setTimeout(() => {
+      this.pausarAutoSlide = false;
+    }, 9000);
+  }
+
+  seleccionarFotoHero(fotoIndex: number): void {
+    const total = this.escenaActual.fotos.length;
+    if (fotoIndex < 0 || fotoIndex >= total) return;
+    this.indiceFotoActivaHero = fotoIndex;
     this.pausarAutoSlide = true;
     this.cdr.markForCheck();
     setTimeout(() => {
@@ -368,13 +553,22 @@ export class LoginComponent implements OnInit, OnDestroy {
     }, 9000);
   }
 
+  onImagenError(event: Event, index: number): void {
+    const img = event.target as HTMLImageElement | null;
+    if (!img || img.dataset['fallbackApplied'] === '1') return;
+    img.dataset['fallbackApplied'] = '1';
+    img.src = this.imagenesFallback[index % this.imagenesFallback.length];
+  }
+
   escenaAnterior(): void {
     const total = this.escenasHero.length;
+    if (total === 0) return;
     this.seleccionarEscena((this.indiceEscenaActiva - 1 + total) % total);
   }
 
   escenaSiguiente(): void {
     const total = this.escenasHero.length;
+    if (total === 0) return;
     this.seleccionarEscena((this.indiceEscenaActiva + 1) % total);
   }
 

@@ -1048,6 +1048,63 @@
   z-index: 2;
 }
 
+.thf-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.thf-hero-gallery-thumbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 11px;
+  background: rgba(12, 14, 20, 0.58);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  flex-shrink: 0;
+}
+
+.thf-hero-thumb-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  background: #14161e;
+  cursor: pointer;
+  opacity: 0.78;
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease,
+    opacity 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.thf-hero-thumb-btn:hover {
+  opacity: 1;
+  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.thf-hero-thumb-btn.is-active {
+  opacity: 1;
+  border-color: #ff6a33;
+  box-shadow: 0 0 0 1px rgba(255, 106, 51, 0.45);
+}
+
+.thf-hero-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .thf-hero-tags {
   display: flex;
   flex-wrap: wrap;
@@ -1222,6 +1279,7 @@
 
 .thf-hero-dots {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 7px;
@@ -1283,6 +1341,7 @@
   font-weight: 500;
   color: var(--thf-text-2);
   cursor: pointer;
+  white-space: nowrap;
   transition: color 0.16s ease;
 }
 
@@ -1360,15 +1419,38 @@
   position: absolute;
   top: 10px;
   left: 10px;
+  max-width: calc(100% - 64px);
   padding: 3px 8px;
   border-radius: 6px;
   background: rgba(12, 14, 20, 0.64);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   color: #e4e4ea;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.thf-pillar-photo-count {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: rgba(12, 14, 20, 0.68);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+  font-variant-numeric: tabular-nums;
 }
 
 .thf-pillar-card.is-active .thf-pillar-badge {
@@ -1388,11 +1470,14 @@
 }
 
 .thf-pillar-caption strong {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   letter-spacing: -0.015em;
   color: #ffffff;
   line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .thf-pillar-caption span {
@@ -2071,8 +2156,13 @@
   }
 
   .thf-hero-banner {
-    height: 260px;
+    height: 280px;
     padding: 14px 16px 16px;
+  }
+
+  .thf-hero-thumb-btn {
+    width: 30px;
+    height: 30px;
   }
 
   .thf-pillars-grid {
@@ -2081,7 +2171,28 @@
   }
 
   .thf-pillar-card {
-    height: 128px;
+    height: 132px;
+  }
+
+  .thf-pillar-badge {
+    top: 8px;
+    left: 8px;
+    max-width: calc(100% - 54px);
+    padding: 3px 6px;
+    font-size: 9.5px;
+  }
+
+  .thf-pillar-photo-count {
+    top: 8px;
+    right: 8px;
+    padding: 3px 6px;
+    font-size: 9.5px;
+  }
+
+  .thf-pillar-caption {
+    left: 10px;
+    right: 10px;
+    bottom: 9px;
   }
 }
 

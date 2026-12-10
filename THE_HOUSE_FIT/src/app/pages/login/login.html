@@ -276,21 +276,21 @@
         <article class="thf-hero-banner">
           @for (esc of escenasHero; track esc.id; let i = $index) {
             <img
-              [src]="esc.imagenPrincipal"
+              [src]="indiceEscenaActiva === i ? imagenActivaHero : esc.imagenPrincipal"
               [alt]="esc.palabraBento"
               class="thf-hero-bg"
               [class.is-active]="indiceEscenaActiva === i"
               [style.object-position]="'center ' + esc.posicionY"
+              (error)="onImagenError($event, i)"
             />
           }
           <div class="thf-hero-scrim" aria-hidden="true"></div>
 
           <div class="thf-hero-top">
             <div class="thf-hero-tags">
-              <span class="thf-tag-pill">Sedes verificadas</span>
-              <span class="thf-tag-pill">Rutinas Pro</span>
-              <span class="thf-tag-pill">Biomecánica</span>
-              <span class="thf-tag-pill">Nutrición &amp; IMC</span>
+              @for (tag of escenaActual.servicios; track $index) {
+                <span class="thf-tag-pill">{{ tag }}</span>
+              }
               <button
                 type="button"
                 class="thf-tag-pill thf-tag-plus"
@@ -301,12 +301,37 @@
                 +
               </button>
             </div>
+
+            @if (escenaActual.fotos.length > 1) {
+              <div class="thf-hero-gallery-thumbs" role="group" aria-label="Fotos de la sede seleccionada">
+                @for (foto of escenaActual.fotos.slice(0, 5); track $index; let fIdx = $index) {
+                  <button
+                    type="button"
+                    class="thf-hero-thumb-btn"
+                    [class.is-active]="indiceFotoActivaHero === fIdx"
+                    (click)="seleccionarFotoHero(fIdx)"
+                    [attr.aria-label]="'Ver foto ' + (fIdx + 1) + ' de ' + escenaActual.palabraBento"
+                    [attr.aria-pressed]="indiceFotoActivaHero === fIdx"
+                  >
+                    <img
+                      [src]="foto"
+                      [alt]="escenaActual.palabraBento + ' foto ' + (fIdx + 1)"
+                      loading="lazy"
+                      (error)="onImagenError($event, fIdx)"
+                    />
+                  </button>
+                }
+              </div>
+            }
           </div>
 
           <div class="thf-hero-bottom">
             <div class="thf-hero-identity">
               <h1 class="thf-hero-title">
-                {{ escenaActual.palabraSans }} {{ escenaActual.palabraSerif }}
+                {{ escenaActual.palabraSans }}
+                @if (escenaActual.palabraSerif) {
+                  <span>{{ escenaActual.palabraSerif }}</span>
+                }
               </h1>
               <p class="thf-hero-sub">{{ escenaActual.descripcion }}</p>
 
@@ -327,7 +352,7 @@
                 type="button"
                 class="thf-arrow-btn"
                 (click)="escenaAnterior()"
-                aria-label="Escena anterior"
+                aria-label="Sede anterior"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polyline points="15 18 9 12 15 6"></polyline>
@@ -337,7 +362,7 @@
                 type="button"
                 class="thf-arrow-btn"
                 (click)="escenaSiguiente()"
-                aria-label="Siguiente escena"
+                aria-label="Siguiente sede"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polyline points="9 18 15 12 9 6"></polyline>
@@ -347,7 +372,7 @@
           </div>
         </article>
 
-        <div class="thf-hero-dots" role="tablist" aria-label="Cambiar escena destacada">
+        <div class="thf-hero-dots" role="tablist" aria-label="Cambiar gimnasio destacado">
           @for (esc of escenasHero; track esc.id; let i = $index) {
             <button
               type="button"
@@ -356,16 +381,16 @@
               [class.is-active]="indiceEscenaActiva === i"
               [attr.aria-selected]="indiceEscenaActiva === i"
               (click)="seleccionarEscena(i)"
-              [attr.aria-label]="'Escena ' + esc.etiquetaCorta"
+              [attr.aria-label]="'Gimnasio ' + esc.palabraBento"
             ></button>
           }
         </div>
       </div>
 
-      <!-- FILA INFERIOR DE 4 TARJETAS LIMPIAS (ESTILO "SEDES DESTACADAS") -->
+      <!-- FILA DE 4 GIMNASIOS DESTACADOS CON IMÁGENES REALES -->
       <div class="thf-pillars-section">
         <div class="thf-section-head">
-          <h2>Explora el ecosistema</h2>
+          <h2>Gimnasios destacados</h2>
           <button type="button" class="thf-section-link" (click)="intentarIrASeccion('/gimnasios', 'Sedes')">
             Explorar catálogo →
           </button>
@@ -377,12 +402,27 @@
               type="button"
               class="thf-pillar-card"
               [class.is-active]="indiceEscenaActiva === i"
-              (click)="seleccionarEscena(i)"
+              (click)="seleccionarEscena(i, true)"
               [attr.aria-label]="'Ver ' + esc.palabraBento"
             >
-              <img [src]="esc.imagenPrincipal" [alt]="esc.palabraBento" loading="lazy" />
+              <img
+                [src]="esc.imagenPrincipal"
+                [alt]="esc.palabraBento"
+                loading="lazy"
+                (error)="onImagenError($event, i)"
+              />
               <div class="thf-pillar-scrim" aria-hidden="true"></div>
               <span class="thf-pillar-badge">{{ esc.etiquetaCorta }}</span>
+              @if (esc.fotos.length > 1) {
+                <span class="thf-pillar-photo-count" [attr.aria-label]="esc.fotos.length + ' fotos'">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="5" width="18" height="14" rx="2" ry="2"></rect>
+                    <circle cx="8.5" cy="10.5" r="1.5"></circle>
+                    <polyline points="21 15 16 10 5 19"></polyline>
+                  </svg>
+                  {{ esc.fotos.length }}
+                </span>
+              }
               <div class="thf-pillar-caption">
                 <strong>{{ esc.palabraBento }}</strong>
                 <span>{{ esc.metricaValor }} · {{ esc.metricaLabel }}</span>
