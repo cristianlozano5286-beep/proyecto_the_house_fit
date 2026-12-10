@@ -662,8 +662,11 @@ export class GymDetailModalComponent implements OnDestroy {
     this.reservaExitoMensaje.set('');
     const scroller = this.modalScrollerRef?.nativeElement;
     const card = scroller?.querySelector('#gym-booking-sidebar') as HTMLElement | null;
-    if (card && scroller && scroller.scrollTop > 520) {
-      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    const esMovil = typeof window !== 'undefined' && window.innerWidth <= 920;
+    if (card && scroller && (esMovil || scroller.scrollTop > 520)) {
+      setTimeout(() => {
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 30);
     }
   }
 
