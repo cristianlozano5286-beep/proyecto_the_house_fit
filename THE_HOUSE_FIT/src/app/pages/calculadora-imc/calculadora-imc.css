@@ -1576,7 +1576,7 @@
    ========================================================================== */
 @media (max-width: 1100px) {
   .imc-hero {
-    padding: 24px 28px 36px;
+    padding: calc(var(--public-nav-height, 152px) + 24px) 28px 36px;
   }
 
   .imc-hero-split {
@@ -1595,11 +1595,33 @@
 
 @media (max-width: 768px) {
   .imc-hero {
-    padding: 20px 18px 28px;
+    padding: calc(var(--public-nav-height, 120px) + 18px) 16px 24px;
+  }
+
+  .imc-breadcrumb {
+    margin-bottom: 12px;
+    font-size: 12px;
+  }
+
+  .lab-eyebrow-pill {
+    padding: 5px 11px;
+    font-size: 10px;
+    margin-bottom: 10px;
+    max-width: 100%;
+  }
+
+  .imc-hero-title {
+    font-size: clamp(23px, 6.5vw, 30px);
+    margin-bottom: 10px;
+  }
+
+  .imc-hero-desc {
+    font-size: 13.5px;
+    line-height: 1.55;
   }
 
   .imc-main-container {
-    padding: 22px 18px 0;
+    padding: 18px 16px 0;
   }
 
   .imc-hero-kpis,

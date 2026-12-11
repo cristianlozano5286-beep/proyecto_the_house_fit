@@ -586,6 +586,7 @@
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.38);
   backdrop-filter: blur(4px);
+  pointer-events: none;
 }
 
 .carousel-dot {

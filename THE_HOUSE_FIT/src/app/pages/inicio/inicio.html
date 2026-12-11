@@ -249,7 +249,22 @@
         <article class="airbnb-card-item" [style.--stagger-idx]="idx" (click)="abrirModalDetalle(gym)">
           <!-- MEDIA / CARRUSEL -->
           <div class="card-media-wrapper">
-            <img [src]="fotoActualDe(gym)" [alt]="gym.nombre" loading="lazy" />
+            <div
+              class="card-carousel-track"
+              #carouselTrack
+              (scroll)="alDeslizarCarrusel($event, gym)"
+            >
+              @for (foto of fotosDe(gym); track $index) {
+                <div class="card-carousel-slide">
+                  <img
+                    [src]="foto"
+                    [alt]="gym.nombre + ' foto ' + ($index + 1)"
+                    loading="lazy"
+                    draggable="false"
+                  />
+                </div>
+              }
+            </div>
 
             <!-- Badge "Favorito entre atletas" estilo Airbnb -->
             @if (esFavoritoAtletas(gym.id)) {
@@ -260,11 +275,11 @@
             }
 
             <!-- Flechas de navegación rápida en la tarjeta -->
-            @if (gym.fotos.length > 1) {
+            @if (fotosDe(gym).length > 1) {
               <button
                 type="button"
                 class="carousel-nav-btn prev-btn"
-                (click)="anteriorFotoTarjeta($event, gym)"
+                (click)="anteriorFotoTarjeta($event, gym, carouselTrack)"
                 aria-label="Foto anterior"
               >
                 ‹
@@ -272,7 +287,7 @@
               <button
                 type="button"
                 class="carousel-nav-btn next-btn"
-                (click)="siguienteFotoTarjeta($event, gym)"
+                (click)="siguienteFotoTarjeta($event, gym, carouselTrack)"
                 aria-label="Foto siguiente"
               >
                 ›
@@ -280,7 +295,7 @@
 
               <!-- Puntos indicadores del carrusel -->
               <div class="card-carousel-dots" aria-hidden="true">
-                @for (f of gym.fotos; track $index) {
+                @for (f of fotosDe(gym); track $index) {
                   <span class="carousel-dot" [class.active]="$index === indiceFotoActual(gym)"></span>
                 }
               </div>

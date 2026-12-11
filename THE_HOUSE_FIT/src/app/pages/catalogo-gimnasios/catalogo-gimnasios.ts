@@ -46,6 +46,7 @@ export class CatalogoGimnasiosComponent implements OnInit {
 
   // Fotos de tarjetas
   fotosPorTarjeta: { [gymId: number]: number } = {};
+  private ultimoSwipeCarruselMs = 0;
 
   // Feedback Toast
   mensajeToast: string = '';
@@ -211,21 +212,52 @@ export class CatalogoGimnasiosComponent implements OnInit {
   }
 
   // Carrusel por tarjeta
+  fotosDe(gym: Gimnasio): string[] {
+    return gym.fotos && gym.fotos.length > 0
+      ? gym.fotos
+      : ['https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=80'];
+  }
+
   fotoActualDe(gym: Gimnasio): string {
+    const fotos = this.fotosDe(gym);
     const idx = this.fotosPorTarjeta[gym.id] || 0;
-    return gym.fotos[idx] || gym.fotos[0];
+    return fotos[idx] || fotos[0];
   }
 
-  siguienteFotoTarjeta(event: Event, gym: Gimnasio): void {
-    event.stopPropagation();
-    const actual = this.fotosPorTarjeta[gym.id] || 0;
-    this.fotosPorTarjeta[gym.id] = (actual + 1) % gym.fotos.length;
+  alDeslizarCarrusel(event: Event, gym: Gimnasio): void {
+    const track = event.target as HTMLElement | null;
+    if (!track || track.clientWidth <= 0) return;
+    const total = this.fotosDe(gym).length;
+    if (total <= 1) return;
+    const idx = Math.max(0, Math.min(total - 1, Math.round(track.scrollLeft / track.clientWidth)));
+    if ((this.fotosPorTarjeta[gym.id] || 0) !== idx) {
+      this.fotosPorTarjeta[gym.id] = idx;
+      this.ultimoSwipeCarruselMs = Date.now();
+    }
   }
 
-  anteriorFotoTarjeta(event: Event, gym: Gimnasio): void {
+  siguienteFotoTarjeta(event: Event, gym: Gimnasio, track?: HTMLElement): void {
     event.stopPropagation();
+    const total = this.fotosDe(gym).length;
+    if (total <= 1) return;
     const actual = this.fotosPorTarjeta[gym.id] || 0;
-    this.fotosPorTarjeta[gym.id] = (actual - 1 + gym.fotos.length) % gym.fotos.length;
+    const siguiente = (actual + 1) % total;
+    this.fotosPorTarjeta[gym.id] = siguiente;
+    if (track) {
+      track.scrollTo({ left: siguiente * track.clientWidth, behavior: 'smooth' });
+    }
+  }
+
+  anteriorFotoTarjeta(event: Event, gym: Gimnasio, track?: HTMLElement): void {
+    event.stopPropagation();
+    const total = this.fotosDe(gym).length;
+    if (total <= 1) return;
+    const actual = this.fotosPorTarjeta[gym.id] || 0;
+    const anterior = (actual - 1 + total) % total;
+    this.fotosPorTarjeta[gym.id] = anterior;
+    if (track) {
+      track.scrollTo({ left: anterior * track.clientWidth, behavior: 'smooth' });
+    }
   }
 
   // Dropdown Servicio
@@ -345,6 +377,9 @@ export class CatalogoGimnasiosComponent implements OnInit {
   }
 
   verDetalle(gimnasio: Gimnasio): void {
+    if (Date.now() - this.ultimoSwipeCarruselMs < 260) {
+      return;
+    }
     this.gimnasioSeleccionado = gimnasio;
   }
 
