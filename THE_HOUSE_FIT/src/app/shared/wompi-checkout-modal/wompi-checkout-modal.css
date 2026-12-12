@@ -7,13 +7,16 @@ dialog.wmp-dialog {
   padding: 0;
   width: min(490px, calc(100vw - 24px));
   max-width: 490px;
+  max-height: min(92dvh, 740px);
+  box-sizing: border-box;
   border-radius: 22px;
   border: 1px solid var(--thf-border-default);
   background: linear-gradient(165deg, var(--thf-modal-bg-start) 0%, var(--thf-modal-bg-end) 100%);
   color: var(--thf-text-1);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   box-shadow: 0 32px 84px var(--thf-shadow-color-lg);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   opacity: 0;
   transition-property: opacity, transform, display, overlay;
   transition-duration: 0.22s;
@@ -56,6 +59,9 @@ dialog.wmp-dialog[open] {
 
 .wmp-shell {
   padding: 22px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -65,18 +71,26 @@ dialog.wmp-dialog[open] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
 }
 
 .wmp-brand {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.wmp-brand > div {
+  min-width: 0;
 }
 
 .wmp-logo-mark {
   width: 38px;
   height: 38px;
+  flex-shrink: 0;
   border-radius: 11px;
   background: linear-gradient(135deg, #10b981, #059669);
   color: #ffffff;
@@ -90,7 +104,8 @@ dialog.wmp-dialog[open] {
 .wmp-title-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
 }
 
 .wmp-title-row strong {
@@ -184,11 +199,16 @@ dialog.wmp-dialog[open] {
 
 .wmp-methods-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 9px;
+  width: 100%;
+  min-width: 0;
 }
 
 .wmp-method-btn {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
   padding: 11px 12px;
   border-radius: 12px;
   border: 1px solid var(--thf-border-default);
@@ -220,22 +240,30 @@ dialog.wmp-dialog[open] {
 }
 
 .wmp-form-panel {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 14px;
   border-radius: 14px;
   border: 1px solid var(--thf-border-subtle);
   background: var(--thf-surface-2);
+  overflow: hidden;
 }
 
 .wmp-card-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  width: 100%;
+  min-width: 0;
 }
 
 .wmp-field {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
+  width: 100%;
 }
 
 .wmp-field.full {
@@ -250,13 +278,17 @@ dialog.wmp-dialog[open] {
 
 .wmp-field input,
 .wmp-field select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   border: 1px solid var(--thf-border-input);
   border-radius: 10px;
-  padding: 9px 11px;
+  padding: 10px 12px;
   background: var(--thf-surface-input);
   color: var(--thf-text-1);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
   outline: none;
 }
 
@@ -407,4 +439,35 @@ dialog.wmp-dialog[open] {
 
 .wmp-receipt-list dd.ok {
   color: var(--thf-success-text);
+}
+
+@media (max-width: 520px) {
+  dialog.wmp-dialog {
+    width: calc(100vw - 20px);
+    border-radius: 18px;
+  }
+
+  .wmp-shell {
+    padding: 16px;
+    gap: 13px;
+  }
+
+  .wmp-summary-box {
+    padding: 12px 13px;
+    gap: 10px;
+  }
+
+  .wmp-summary-price strong {
+    font-size: 15.5px;
+  }
+
+  .wmp-form-panel {
+    padding: 12px;
+  }
+
+  .wmp-field input,
+  .wmp-field select {
+    font-size: 16px;
+    padding: 10px 11px;
+  }
 }
