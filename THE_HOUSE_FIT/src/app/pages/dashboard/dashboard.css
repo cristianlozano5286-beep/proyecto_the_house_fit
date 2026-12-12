@@ -354,6 +354,33 @@
   min-width: 0;
 }
 
+.steam-hero-track {
+  display: flex;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  border-radius: 16px;
+}
+
+.steam-hero-track::-webkit-scrollbar {
+  display: none;
+}
+
+.steam-hero-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  box-sizing: border-box;
+}
+
 .steam-hero-banner {
   position: relative;
   width: 100%;
@@ -376,6 +403,8 @@
   height: 100%;
   object-fit: cover;
   object-position: center;
+  user-select: none;
+  -webkit-user-drag: none;
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 

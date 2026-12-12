@@ -571,10 +571,16 @@ export class DashboardComponent implements OnInit {
     return (filtradas.length ? filtradas : base).slice(0, 5);
   }
 
+  get indiceHeroActivo(): number {
+    const total = this.sedesHero.length;
+    if (total === 0) return 0;
+    return this.indiceHeroGym % total;
+  }
+
   get gymHeroActivo(): Gimnasio | null {
     const lista = this.sedesHero;
     if (!lista.length) return null;
-    return lista[this.indiceHeroGym % lista.length];
+    return lista[this.indiceHeroActivo];
   }
 
   get sedesOfertaDestacadas(): Gimnasio[] {
@@ -590,9 +596,28 @@ export class DashboardComponent implements OnInit {
     return (filtradas.length ? filtradas : base).slice(0, 4);
   }
 
-  seleccionarGymHero(idx: number): void {
-    this.indiceHeroGym = idx;
+  seleccionarGymHero(idx: number, track?: HTMLElement): void {
+    const total = this.sedesHero.length;
+    if (total === 0) return;
+    const clamped = Math.max(0, Math.min(total - 1, idx));
+    this.indiceHeroGym = clamped;
     this.indiceFotoHero = 0;
+    if (track && track.clientWidth > 0) {
+      track.scrollTo({ left: clamped * track.clientWidth, behavior: 'smooth' });
+    }
+  }
+
+  alDeslizarHero(event: Event): void {
+    const track = event.target as HTMLElement | null;
+    if (!track || track.clientWidth <= 0) return;
+    const total = this.sedesHero.length;
+    if (total <= 1) return;
+    const idx = Math.max(0, Math.min(total - 1, Math.round(track.scrollLeft / track.clientWidth)));
+    if (this.indiceHeroGym !== idx) {
+      this.indiceHeroGym = idx;
+      this.indiceFotoHero = 0;
+      this.cdr.markForCheck();
+    }
   }
 
   alternarFotoHero(fotoIdx: number): void {
