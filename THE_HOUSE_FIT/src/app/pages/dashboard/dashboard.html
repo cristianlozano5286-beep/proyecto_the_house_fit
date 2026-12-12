@@ -119,51 +119,65 @@
             @if (gymHeroActivo; as hero) {
                 <section class="steam-hero-section" aria-label="Sede destacada">
                     <div class="steam-hero-split">
-                        <!-- Izquierda: Banner visual principal + dots inferiores -->
+                        <!-- Izquierda: Carrusel deslizable de sedes + dots inferiores -->
                         <div class="steam-hero-stage">
-                            <article class="steam-hero-banner">
-                                <img
-                                    class="steam-hero-bg"
-                                    [src]="fotoDeGym(hero, indiceFotoHero)"
-                                    [alt]="hero.nombre"
-                                />
-                                <div class="steam-hero-scrim" aria-hidden="true"></div>
+                            <div
+                                class="steam-hero-track"
+                                #heroTrack
+                                (scroll)="alDeslizarHero($event)"
+                                aria-label="Desliza horizontalmente para ver más gimnasios"
+                            >
+                                @for (sede of sedesHero; track sede.id; let idx = $index) {
+                                    <article class="steam-hero-banner steam-hero-slide">
+                                        <img
+                                            class="steam-hero-bg"
+                                            [src]="fotoDeGym(sede, idx === indiceHeroActivo ? indiceFotoHero : 0)"
+                                            [alt]="sede.nombre"
+                                            draggable="false"
+                                        />
+                                        <div class="steam-hero-scrim" aria-hidden="true"></div>
 
-                                <div class="steam-hero-top">
-                                    <div class="steam-hero-tags">
-                                        @for (serv of (hero.servicios || ['Fuerza', 'HIIT', 'Functional']).slice(0, 4); track serv) {
-                                            <span class="steam-tag-pill">{{ serv }}</span>
-                                        }
-                                        <a routerLink="/gimnasios" class="steam-tag-pill steam-tag-plus" title="Ver todas las sedes">+</a>
-                                    </div>
-                                </div>
-
-                                <div class="steam-hero-bottom">
-                                    <div class="steam-hero-identity">
-                                        <h1 class="steam-hero-title" tabindex="-1">{{ hero.nombre }}</h1>
-                                        <p class="steam-hero-sub">
-                                            {{ hero.barrio || hero.ciudad }} · {{ hero.ciudad }} · {{ hero.horario || 'Lun - Dom 5:00 - 22:00' }}
-                                        </p>
-                                    </div>
-
-                                    <div class="steam-hero-members">
-                                        <div class="steam-avatar-stack" aria-hidden="true">
-                                            @for (ini of avataresHero; track $index) {
-                                                <span class="steam-mini-avatar">{{ ini }}</span>
-                                            }
+                                        <div class="steam-hero-top">
+                                            <div class="steam-hero-tags">
+                                                @for (serv of (sede.servicios || ['Fuerza', 'HIIT', 'Functional']).slice(0, 4); track $index) {
+                                                    <span class="steam-tag-pill">{{ serv }}</span>
+                                                }
+                                                <a routerLink="/gimnasios" class="steam-tag-pill steam-tag-plus" title="Ver todas las sedes">+</a>
+                                            </div>
                                         </div>
-                                        <span class="steam-members-pill">{{ Estadisticas.Usuarios || 12 }} atletas activos · ★ 4.9</span>
-                                    </div>
-                                </div>
-                            </article>
+
+                                        <div class="steam-hero-bottom">
+                                            <div class="steam-hero-identity">
+                                                @if (idx === 0) {
+                                                    <h1 class="steam-hero-title" tabindex="-1">{{ sede.nombre }}</h1>
+                                                } @else {
+                                                    <h2 class="steam-hero-title">{{ sede.nombre }}</h2>
+                                                }
+                                                <p class="steam-hero-sub">
+                                                    {{ sede.barrio || sede.ciudad }} · {{ sede.ciudad }} · {{ sede.horario || 'Lun - Dom 5:00 - 22:00' }}
+                                                </p>
+                                            </div>
+
+                                            <div class="steam-hero-members">
+                                                <div class="steam-avatar-stack" aria-hidden="true">
+                                                    @for (ini of avataresHero; track $index) {
+                                                        <span class="steam-mini-avatar">{{ ini }}</span>
+                                                    }
+                                                </div>
+                                                <span class="steam-members-pill">{{ Estadisticas.Usuarios || 12 }} atletas activos · ★ 4.9</span>
+                                            </div>
+                                        </div>
+                                    </article>
+                                }
+                            </div>
 
                             <div class="steam-hero-dots" role="tablist" aria-label="Cambiar sede destacada">
                                 @for (sede of sedesHero; track sede.id; let idx = $index) {
                                     <button
                                         type="button"
                                         class="steam-hero-dot"
-                                        [class.is-active]="idx === (indiceHeroGym % sedesHero.length)"
-                                        (click)="seleccionarGymHero(idx)"
+                                        [class.is-active]="idx === indiceHeroActivo"
+                                        (click)="seleccionarGymHero(idx, heroTrack)"
                                         [attr.aria-label]="'Destacar ' + sede.nombre"
                                     ></button>
                                 }

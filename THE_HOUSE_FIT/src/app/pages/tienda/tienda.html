@@ -707,7 +707,7 @@
        DRAWER LATERAL: BOLSA DE COMPRAS Y CHECKOUT
        ===================================================================== -->
   @if (bolsaAbierta) {
-    <div class="st-overlay st-drawer-overlay" (click)="cerrarBolsa()">
+    <div class="st-overlay st-drawer-overlay" [class.st-wompi-active]="wompiAbierto" (click)="cerrarBolsa()">
       <aside class="st-drawer" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Bolsa de compras">
         <header class="st-drawer-head">
           <div>
@@ -811,7 +811,33 @@
         <!-- PASO 2: PAGO -->
         @if (pasoBolsa === 'pago') {
           <div class="st-drawer-items st-pay-body">
-            <p class="st-pay-label">Método de pago</p>
+            <!-- PASARELA OFICIAL WOMPI SANDBOX (WIDGET CHECKOUT) -->
+            <div class="st-wompi-card">
+              <div class="st-wompi-head">
+                <span class="st-wompi-badge">PASARELA OFICIAL · WOMPI SANDBOX</span>
+                <span class="st-wompi-secure">SHA-256</span>
+              </div>
+              <p class="st-wompi-desc">
+                Abre el checkout oficial de Wompi para pagar en pruebas con <strong>Nequi, PSE, Bancolombia, Daviplata o Tarjeta</strong>.
+              </p>
+              <button
+                type="button"
+                class="st-btn-primary full st-wompi-btn"
+                [disabled]="procesandoWompi || procesandoPago"
+                (click)="pagarConWidgetWompi()"
+              >
+                {{ procesandoWompi ? 'Conectando con Wompi...' : 'Pagar con Widget Wompi · ' + formatearPrecio(total) }}
+              </button>
+              @if (avisoWompi) {
+                <p class="st-wompi-notice">{{ avisoWompi }}</p>
+              }
+            </div>
+
+            <div class="st-pay-divider">
+              <span>o usa el pago simulado local</span>
+            </div>
+
+            <p class="st-pay-label">Método de pago local</p>
             <div class="st-pay-grid">
               @for (m of metodosPago; track m.id) {
                 <button
@@ -933,10 +959,10 @@
             <button
               type="button"
               class="st-btn-primary full"
-              [disabled]="!pagoValido || procesandoPago"
+              [disabled]="!pagoValido || procesandoPago || procesandoWompi"
               (click)="procesarPago()"
             >
-              {{ procesandoPago ? 'Procesando pago...' : 'Confirmar pago · ' + formatearPrecio(total) }}
+              {{ procesandoPago ? 'Procesando pago...' : 'Confirmar pago simulado · ' + formatearPrecio(total) }}
             </button>
           </footer>
         }
@@ -947,6 +973,9 @@
             <div class="st-success-badge">✓</div>
             <h3>¡Pedido confirmado!</h3>
             <span class="st-order-ref">Orden #{{ numeroOrden }}</span>
+            @if (wompiTransaccionId) {
+              <span class="st-wompi-tx-ref">Wompi Tx: {{ wompiTransaccionId }}</span>
+            }
             <p>Registramos tu compra por <strong>{{ formatearPrecio(totalPagado) }}</strong>. Ya puedes ver el comprobante en tu historial de pagos.</p>
             <button type="button" class="st-btn-primary" (click)="cerrarBolsa()">Seguir en la tienda</button>
           </div>

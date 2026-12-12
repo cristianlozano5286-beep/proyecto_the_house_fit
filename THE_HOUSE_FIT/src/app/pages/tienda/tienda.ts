@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { ApiService } from '../../services/api';
 import { AuthService } from '../../services/auth';
 import { PagosService } from '../../services/pagos';
+import { WompiWidgetService } from '../../services/wompi-widget';
 import {
   CATALOGO_TIENDA,
   CategoriaTienda,
@@ -57,6 +58,7 @@ const COSTO_ENVIO = 9900;
 export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
   private readonly api = inject(ApiService);
   private readonly pagosService = inject(PagosService);
+  private readonly wompiWidget = inject(WompiWidgetService);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
@@ -122,8 +124,12 @@ export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
   metodoPago: MetodoPago = 'nequi';
   datosPago: DatosPago = this.datosPagoVacios();
   procesandoPago = false;
+  procesandoWompi = false;
+  wompiAbierto = false;
+  avisoWompi = '';
   errorPago = '';
   numeroOrden = '';
+  wompiTransaccionId = '';
   totalPagado = 0;
 
   // ---------- Toast ----------
@@ -731,6 +737,7 @@ export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
     }
     this.pasoBolsa = 'pago';
     this.errorPago = '';
+    this.avisoWompi = '';
   }
 
   volverABolsa(): void {
@@ -814,15 +821,113 @@ export class TiendaComponent implements OnInit, DoCheck, OnDestroy {
     }
   }
 
+  async pagarConWidgetWompi(): Promise<void> {
+    if (!this.authService.estaAutenticado()) {
+      this.redirigirARegistroTienda();
+      return;
+    }
+    if (this.bolsa.length === 0 || this.procesandoPago || this.procesandoWompi) return;
+
+    this.procesandoWompi = true;
+    this.errorPago = '';
+    this.avisoWompi = '';
+
+    const referencia = `HF-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+    const resumen = this.bolsa
+      .map((i) => {
+        const p = this.productoDe(i);
+        const variante = this.descripcionSeleccion(i);
+        return `${i.cantidad}x ${p?.nombre ?? i.slug}${variante ? ` (${variante})` : ''}`;
+      })
+      .join(', ');
+    const monto = this.total;
+
+    const sesion = await this.wompiWidget.solicitarSesion(
+      monto,
+      `Tienda The House Fit (${referencia}): ${resumen}`,
+      referencia,
+    );
+
+    if (typeof sesion === 'string') {
+      this.procesandoWompi = false;
+      this.errorPago = sesion || 'No fue posible iniciar la sesión con Wompi.';
+      return;
+    }
+
+    if (!sesion.habilitado) {
+      this.procesandoWompi = false;
+      this.avisoWompi =
+        sesion.mensaje ||
+        'Configura wompi_public_key y wompi_integrity_secret en thehousefit_mid/conf/app.conf para abrir el Widget oficial de Wompi Sandbox.';
+      return;
+    }
+
+    this.wompiAbierto = true;
+    const respuestaWidget = await this.wompiWidget.abrirWidget(sesion, {
+      email: this.datosPago.email || this.authService.obtenerCorreo(),
+      fullName: this.datosPago.nombre || this.datosPago.nombreTarjeta || this.authService.obtenerNombre(),
+      phoneNumber: this.datosPago.telefono,
+      legalId: this.datosPago.numeroDocumento,
+      legalIdType: this.datosPago.tipoDocumento || 'CC',
+    });
+    this.wompiAbierto = false;
+
+    if (respuestaWidget.estado === 'CANCELLED') {
+      this.procesandoWompi = false;
+      this.avisoWompi = respuestaWidget.mensaje || 'Pago cancelado antes de completarse en Wompi.';
+      return;
+    }
+
+    if (respuestaWidget.estado !== 'APPROVED' || !respuestaWidget.transaccionId) {
+      this.procesandoWompi = false;
+      this.errorPago =
+        respuestaWidget.mensaje ||
+        `Wompi devolvió estado ${respuestaWidget.estado}. Puedes intentarlo nuevamente con otro método de prueba.`;
+      return;
+    }
+
+    const metodoReal = respuestaWidget.metodoPago
+      ? `Wompi Sandbox · ${respuestaWidget.metodoPago.toUpperCase()}`
+      : 'Wompi Sandbox · Widget';
+
+    const resultado = await this.pagosService.confirmarPagoPasarela({
+      concepto: `Tienda The House Fit (${respuestaWidget.referencia}): ${resumen}`,
+      monto,
+      metodoNombre: metodoReal,
+      pasarela: sesion.ambiente === 'produccion' ? 'Wompi' : 'Wompi Sandbox',
+      referencia: respuestaWidget.referencia,
+      wompiTransaccionId: respuestaWidget.transaccionId,
+      cedula: this.datosPago.numeroDocumento || undefined,
+      correo: this.datosPago.email || this.authService.obtenerCorreo() || undefined,
+    });
+
+    this.procesandoWompi = false;
+
+    if (typeof resultado === 'string') {
+      this.errorPago = resultado || 'No pudimos verificar el pago con Wompi.';
+      return;
+    }
+
+    this.numeroOrden = respuestaWidget.referencia;
+    this.wompiTransaccionId = respuestaWidget.transaccionId;
+    this.totalPagado = monto;
+    this.bolsa = [];
+    this.guardarBolsa();
+    this.datosPago = this.datosPagoVacios();
+    this.pasoBolsa = 'exito';
+  }
+
   async procesarPago(): Promise<void> {
     if (!this.authService.estaAutenticado()) {
       this.redirigirARegistroTienda();
       return;
     }
-    if (this.bolsa.length === 0 || this.procesandoPago || !this.pagoValido) return;
+    if (this.bolsa.length === 0 || this.procesandoPago || this.procesandoWompi || !this.pagoValido) return;
 
     this.procesandoPago = true;
     this.errorPago = '';
+    this.avisoWompi = '';
+    this.wompiTransaccionId = '';
 
     const referencia = 'HF-' + Math.floor(100000 + Math.random() * 900000);
     const resumen = this.bolsa

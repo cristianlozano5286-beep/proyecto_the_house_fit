@@ -7,7 +7,15 @@
 :host {
   display: block;
   width: 100%;
-  font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  max-width: 100%;
+  overflow-x: clip;
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.steam-page-shell {
+  max-width: 100%;
+  overflow-x: clip;
+  box-sizing: border-box;
 }
 
 .pagos-page-container {
@@ -218,23 +226,35 @@
 }
 
 /* --------------------------------------------------------------------------
-   2. GRID PRINCIPAL (DOS COLUMNAS AMPLIAS)
+   2. GRID PRINCIPAL (DOS COLUMNAS AMPLIAS SIN DESBORDAMIENTO)
    -------------------------------------------------------------------------- */
 .pagos-main-grid {
   display: grid;
-  grid-template-columns: 1.08fr 1fr;
-  gap: 28px;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+  gap: 24px;
   align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+}
+
+.checkout-column,
+.history-column {
+  min-width: 0;
+  width: 100%;
 }
 
 /* --------------------------------------------------------------------------
    3. COLUMNA 1: FORMULARIO CHECKOUT
    -------------------------------------------------------------------------- */
 .checkout-card {
-  border-radius: 16px;
-  padding: 26px 28px;
+  border-radius: 22px;
+  padding: 26px 26px;
   position: relative;
   box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--thf-border-default);
+  box-shadow: 0 22px 46px -24px var(--thf-shadow-color-lg), inset 0 1px 0 var(--thf-specular-inset);
 }
 
 .checkout-card::before {
@@ -244,16 +264,21 @@
 .card-header {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 24px;
+  gap: 14px;
+  margin-bottom: 22px;
   padding-bottom: 0;
   border-bottom: none;
+  min-width: 0;
+}
+
+.card-header > div {
+  min-width: 0;
 }
 
 .card-icon-box {
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
   background: var(--thf-accent-soft-bg);
   border: 1px solid var(--thf-border-accent);
   display: flex;
@@ -261,11 +286,12 @@
   justify-content: center;
   font-size: 20px;
   flex-shrink: 0;
+  box-shadow: 0 8px 20px -10px rgba(255, 85, 32, 0.45);
 }
 
 .card-icon-box.history-box {
-  background: var(--thf-info-bg);
-  border-color: var(--thf-info-border);
+  background: var(--thf-accent-soft-bg);
+  border-color: var(--thf-border-accent);
 }
 
 .card-header h3 {
@@ -667,33 +693,190 @@
    4. COLUMNA 2: HISTORIAL DE TRANSACCIONES
    -------------------------------------------------------------------------- */
 .history-card {
-  border-radius: 16px;
-  padding: 26px 28px;
+  border-radius: 22px;
+  padding: 26px 26px;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--thf-border-default);
+  box-shadow: 0 22px 46px -24px var(--thf-shadow-color-lg), inset 0 1px 0 var(--thf-specular-inset);
 }
 
 .history-header-flex {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   width: 100%;
+  min-width: 0;
+}
+
+.history-title-copy {
+  min-width: 0;
+  flex: 1;
 }
 
 .history-badge {
   background: var(--thf-accent-soft-bg);
   color: var(--thf-accent-text);
   border: 1px solid var(--thf-border-accent);
-  padding: 5px 14px;
+  padding: 5px 13px;
   border-radius: 9999px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.history-kpi-item {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--thf-surface-2);
+  border: 1px solid var(--thf-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.history-kpi-item.accent {
+  background: linear-gradient(155deg, var(--thf-accent-soft-bg), var(--thf-surface-2));
+  border-color: var(--thf-border-accent);
+}
+
+.history-kpi-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--thf-text-3);
+}
+
+.history-kpi-val {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--thf-text-1);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-kpi-item.accent .history-kpi-val {
+  color: var(--thf-accent-text);
 }
 
 .table-responsive-box {
   overflow-x: auto;
-  margin-top: 6px;
+  margin-top: 2px;
+  width: 100%;
+}
+
+.mobile-tx-list {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mobile-tx-card {
+  padding: 14px 15px;
+  border-radius: 16px;
+  background: var(--thf-surface-2);
+  border: 1px solid var(--thf-border-subtle);
+  box-shadow: inset 0 1px 0 var(--thf-specular-inset);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
+}
+
+.mobile-tx-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mobile-tx-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.mobile-tx-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--thf-text-1);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.mobile-tx-ref {
+  font-size: 11.5px;
+  color: var(--thf-text-3);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.mobile-tx-amount {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--thf-text-1);
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-tx-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--thf-border-subtle);
+  flex-wrap: wrap;
+}
+
+.mobile-tx-meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--thf-text-2);
+  min-width: 0;
+}
+
+.mobile-tx-method {
+  font-weight: 600;
+  color: var(--thf-text-2);
+}
+
+.mobile-tx-dot {
+  opacity: 0.5;
+}
+
+.mobile-tx-date {
+  color: var(--thf-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-empty-card {
+  border-radius: 16px;
+  padding: 34px 16px !important;
 }
 
 .history-table {
@@ -887,37 +1070,142 @@
 }
 
 /* --------------------------------------------------------------------------
-   5. RESPONSIVE DESIGN
+   5. RESPONSIVE DESIGN (SIN DESBORDAMIENTOS EN MÓVIL Y TABLET)
    -------------------------------------------------------------------------- */
-@media (max-width: 1024px) {
+@media (max-width: 1120px) {
   .pagos-main-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+}
+
+@media (max-width: 820px) {
+  .desktop-tx-view {
+    display: none;
+  }
+
+  .mobile-tx-list {
+    display: flex;
   }
 }
 
 @media (max-width: 640px) {
+  .floating-toast {
+    top: auto;
+    bottom: 18px;
+    left: 14px;
+    right: 14px;
+    max-width: none;
+    padding: 13px 16px;
+  }
+
   .pagos-page-container {
-    padding: 16px 14px 40px;
+    padding: 14px 12px 40px;
   }
 
-  .pagos-header {
-    padding: 24px 20px;
+  .checkout-card,
+  .history-card {
+    padding: 18px 16px;
+    border-radius: 18px;
   }
 
-  .header-titles h1 {
-    font-size: 26px;
+  .card-header {
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .card-icon-box {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+
+  .card-header h3 {
+    font-size: 17.5px;
+  }
+
+  .card-header p {
+    font-size: 12.5px;
   }
 
   .plans-chips-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .plan-chip-btn {
+    padding: 12px 13px;
+    border-radius: 14px;
+  }
+
+  .chip-name {
+    font-size: 13px;
+  }
+
+  .chip-price {
+    font-size: 14.5px;
+  }
+
+  .input-wrapper {
+    padding: 12px 14px;
+    border-radius: 14px;
+  }
+
+  .custom-text-input {
+    font-size: 16px;
+  }
+
+  .amount-input {
+    font-size: 18px !important;
   }
 
   .metodos-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .metodo-item-card {
+    padding: 14px 10px;
+    border-radius: 14px;
+    gap: 8px;
+  }
+
+  .metodo-icon-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    font-size: 19px;
+  }
+
+  .metodo-title {
+    font-size: 12.5px;
+  }
+
+  .metodo-desc {
+    font-size: 11px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .btn-pay-action {
+    height: 48px;
+    font-size: 14px;
+    padding: 0 14px;
+    border-radius: 14px;
+  }
+
+  .history-kpi-val {
+    font-size: 15.5px;
   }
 
   .security-guarantee-box {
     flex-direction: column;
     align-items: flex-start;
+    gap: 10px;
+    padding: 14px;
+    margin-top: 18px;
+    border-radius: 14px;
   }
 }

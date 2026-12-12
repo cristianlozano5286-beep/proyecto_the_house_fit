@@ -20,3 +20,9 @@ smtp_remitente=
 google_client_id=
 apple_client_id=
 apple_redirect_uri=
+
+# Pasarela Wompi Sandbox / Producción (también soporta THF_WOMPI_PUBLIC_KEY, THF_WOMPI_INTEGRITY_SECRET, THF_WOMPI_API_URL)
+# Crea tu cuenta Sandbox gratis en https://comercios.wompi.co y pega tus llaves pub_test_... y test_integrity_...
+wompi_public_key=
+wompi_integrity_secret=
+wompi_api_url=https://sandbox.wompi.co/v1
