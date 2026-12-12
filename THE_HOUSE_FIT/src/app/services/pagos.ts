@@ -56,6 +56,7 @@ export class PagosService {
     metodoNombre: string;
     pasarela: string;
     referencia: string;
+    wompiTransaccionId?: string;
     usuario?: string;
     cedula?: string;
     correo?: string;

@@ -112,6 +112,7 @@ func init() {
 	beego.Router("/api/v1/pagos/transacciones", &controllers.PagosController{}, "get:MisTransacciones")
 	beego.Router("/api/v1/pagos", &controllers.PagosController{}, "post:Pagar")
 	beego.Router("/api/v1/pagos/pasarela", &controllers.PagosController{}, "post:ConfirmarPasarela")
+	beego.Router("/api/v1/pagos/wompi/sesion", &controllers.PagosController{}, "post:CrearSesionWompi")
 
 	// ---------- contabilidad de membresias e ingresos por cedula ----------
 	beego.Router("/api/v1/membresias", &controllers.MembresiasController{}, "get:Listar;post:Crear")

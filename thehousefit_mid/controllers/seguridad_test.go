@@ -257,6 +257,41 @@ func TestPagosPasarelaExigeSesion(t *testing.T) {
 	}
 }
 
+func TestWompiSesionExigeSesionYGeneraFirmaSHA256(t *testing.T) {
+	configurarEntornoPrueba(t, crudMockBasico)
+	tokUsuario := generarTokenPrueba(t, "3", "atleta@test.com", "Atleta", "Usuario")
+
+	cuerpo := []byte(`{"monto":159900,"referencia":"HF-123456"}`)
+
+	// Sin sesión -> 401
+	rec := ejecutarControlador(http.MethodPost, "/api/v1/pagos/wompi/sesion", "", cuerpo, nil, func(ctx *context.Context) {
+		ctrl := &PagosController{}
+		ctrl.Init(ctx, "PagosController", "CrearSesionWompi", ctrl)
+		ctrl.CrearSesionWompi()
+	})
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("esperaba 401 en /pagos/wompi/sesion sin sesión, obtuvo %d", rec.Code)
+	}
+
+	// Con llaves de prueba -> 200 con firma SHA-256 exacta
+	t.Setenv("THF_WOMPI_PUBLIC_KEY", "pub_test_demo123")
+	t.Setenv("THF_WOMPI_INTEGRITY_SECRET", "test_integrity_demo456")
+
+	rec = ejecutarControlador(http.MethodPost, "/api/v1/pagos/wompi/sesion", tokUsuario, cuerpo, nil, func(ctx *context.Context) {
+		ctrl := &PagosController{}
+		ctrl.Init(ctx, "PagosController", "CrearSesionWompi", ctrl)
+		ctrl.CrearSesionWompi()
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("esperaba 200 en /pagos/wompi/sesion, obtuvo %d: %s", rec.Code, rec.Body.String())
+	}
+	firmaEsperada := generarFirmaIntegridadWompi("HF-123456", 15990000, "COP", "test_integrity_demo456")
+	body := rec.Body.String()
+	if !strings.Contains(body, `"habilitado":true`) || !strings.Contains(body, firmaEsperada) {
+		t.Fatalf("esperaba habilitado=true y firma %s, obtuvo: %s", firmaEsperada, body)
+	}
+}
+
 func TestPermisosUsuariosInstructoresNoticias(t *testing.T) {
 	configurarEntornoPrueba(t, crudMockBasico)
 	tokAdmin := generarTokenPrueba(t, "1", "admin@test.com", "Admin", "Administrador")
