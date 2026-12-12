@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/auth';
 import { PagosService } from '../../services/pagos';
 import { WompiPasarelaService } from '../../services/wompi-pasarela';
+import { WompiWidgetService } from '../../services/wompi-widget';
 import { MetodoPago, Transaccion } from '../../models/pagos.models';
 
 export interface PlanRapido {
@@ -43,8 +44,29 @@ export class PagosComponent implements OnInit {
   constructor(private pagosService: PagosService) {}
 
   private readonly wompiService = inject(WompiPasarelaService);
+  private readonly wompiWidget = inject(WompiWidgetService);
   private readonly authService = inject(AuthService);
   private readonly cdr = inject(ChangeDetectorRef);
+
+  get totalAcumulado(): number {
+    return this.transacciones.reduce((acc, t) => acc + (Number(t.monto) || 0), 0);
+  }
+
+  tituloTransaccion(t: Transaccion): string {
+    const bruto = (t.concepto || 'Pago The House Fit').trim();
+    const sinCorchetes = bruto.replace(/\s*\[[^\]]*\]\s*$/, '').trim();
+    return sinCorchetes || bruto;
+  }
+
+  subtituloTransaccion(t: Transaccion): string {
+    const bruto = (t.concepto || '').trim();
+    const match = bruto.match(/\[([^\]]+)\]/);
+    if (match && match[1]) {
+      return match[1].replace(/\s*·\s*Pagado$/i, '').trim();
+    }
+    const ref = t.referencia || `Ref #${t.id}`;
+    return `${ref} · ${t.pasarela || 'The House Fit'}`;
+  }
 
   async ngOnInit(): Promise<void> {
     try {
@@ -96,8 +118,65 @@ export class PagosComponent implements OnInit {
     this.cdr.markForCheck();
 
     const usr = this.authService.obtenerUsuario();
+    const conceptoLimpio = this.concepto.trim();
+
+    // Si el backend tiene llaves Wompi Sandbox activas, abre primero el Widget oficial firmado con SHA-256
+    const sesionWompi = await this.wompiWidget.solicitarSesion(this.monto, conceptoLimpio);
+    if (typeof sesionWompi !== 'string' && sesionWompi.habilitado) {
+      const resWidget = await this.wompiWidget.abrirWidget(sesionWompi, {
+        email: usr?.correo,
+        fullName: usr?.nombre,
+      });
+
+      if (resWidget.estado === 'CANCELLED') {
+        this.procesando = false;
+        this.mostrarToast('info', resWidget.mensaje || 'Pago cancelado en Wompi.');
+        this.cdr.markForCheck();
+        return;
+      }
+
+      if (resWidget.estado !== 'APPROVED' || !resWidget.transaccionId) {
+        this.procesando = false;
+        this.mostrarToast('error', resWidget.mensaje || `Pago no aprobado por Wompi (${resWidget.estado}).`);
+        this.cdr.markForCheck();
+        return;
+      }
+
+      const metodoWidget = resWidget.metodoPago
+        ? `Wompi Sandbox · ${resWidget.metodoPago.toUpperCase()}`
+        : this.metodoSeleccionado.nombre;
+
+      const respuestaWidget = await this.pagosService.confirmarPagoPasarela({
+        concepto: conceptoLimpio,
+        monto: this.monto,
+        metodoPagoId: this.metodoSeleccionado.id,
+        metodoNombre: metodoWidget,
+        pasarela: sesionWompi.ambiente === 'produccion' ? 'Wompi' : 'Wompi Sandbox',
+        referencia: resWidget.referencia,
+        wompiTransaccionId: resWidget.transaccionId,
+        usuario: usr?.nombre,
+        correo: usr?.correo,
+      });
+
+      this.procesando = false;
+      if (typeof respuestaWidget === 'string') {
+        this.mostrarToast('error', respuestaWidget);
+        this.cdr.markForCheck();
+        return;
+      }
+
+      this.transaccionExitosa = respuestaWidget;
+      this.mostrarToast(
+        'exito',
+        `Pago verificado con Wompi (${resWidget.transaccionId}) y guardado en PostgreSQL.`
+      );
+      this.cargarTransacciones();
+      this.cdr.markForCheck();
+      return;
+    }
+
     const resPasarela = await this.wompiService.pagarConSandbox({
-      concepto: this.concepto.trim(),
+      concepto: conceptoLimpio,
       monto: this.monto,
       moneda: 'COP',
       usuario: usr?.nombre,
@@ -112,7 +191,7 @@ export class PagosComponent implements OnInit {
     }
 
     const respuesta = await this.pagosService.confirmarPagoPasarela({
-      concepto: this.concepto.trim(),
+      concepto: conceptoLimpio,
       monto: this.monto,
       metodoPagoId: this.metodoSeleccionado.id,
       metodoNombre: resPasarela.metodoNombre,
