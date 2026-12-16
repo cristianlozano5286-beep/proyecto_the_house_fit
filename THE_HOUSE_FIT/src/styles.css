@@ -74,8 +74,12 @@ body.thf-modal-open .airbnb-mobile-bar {
   --thf-surface-overlay-dark: rgba(4, 6, 12, 0.82);
   --thf-surface-input-light: #f7f6f2;
   --thf-surface-input-dark: rgba(14, 16, 24, 0.74);
+  --thf-surface-input-solid-light: #f7f6f2;
+  --thf-surface-input-solid-dark: #11141d;
   --thf-surface-input-focus-light: #ffffff;
   --thf-surface-input-focus-dark: rgba(22, 26, 38, 0.92);
+  --thf-surface-input-focus-solid-light: #ffffff;
+  --thf-surface-input-focus-solid-dark: #171b27;
   --thf-surface-hover-light: rgba(17, 19, 26, 0.05);
   --thf-surface-hover-dark: rgba(255, 255, 255, 0.06);
   --thf-surface-hover-strong-light: rgba(17, 19, 26, 0.085);
@@ -180,7 +184,9 @@ body.thf-modal-open .airbnb-mobile-bar {
   --thf-surface-glass-strong: var(--thf-surface-glass-strong-light);
   --thf-surface-overlay: var(--thf-surface-overlay-light);
   --thf-surface-input: var(--thf-surface-input-light);
+  --thf-surface-input-solid: var(--thf-surface-input-solid-light);
   --thf-surface-input-focus: var(--thf-surface-input-focus-light);
+  --thf-surface-input-focus-solid: var(--thf-surface-input-focus-solid-light);
   --thf-surface-hover: var(--thf-surface-hover-light);
   --thf-surface-hover-strong: var(--thf-surface-hover-strong-light);
   --thf-surface-chip: var(--thf-surface-chip-light);
@@ -235,7 +241,9 @@ body.thf-modal-open .airbnb-mobile-bar {
     --thf-surface-glass-strong: var(--thf-surface-glass-strong-dark);
     --thf-surface-overlay: var(--thf-surface-overlay-dark);
     --thf-surface-input: var(--thf-surface-input-dark);
+    --thf-surface-input-solid: var(--thf-surface-input-solid-dark);
     --thf-surface-input-focus: var(--thf-surface-input-focus-dark);
+    --thf-surface-input-focus-solid: var(--thf-surface-input-focus-solid-dark);
     --thf-surface-hover: var(--thf-surface-hover-dark);
     --thf-surface-hover-strong: var(--thf-surface-hover-strong-dark);
     --thf-surface-chip: var(--thf-surface-chip-dark);
@@ -303,7 +311,9 @@ body.thf-modal-open .airbnb-mobile-bar {
     --thf-surface-glass-strong: light-dark(var(--thf-surface-glass-strong-light), var(--thf-surface-glass-strong-dark));
     --thf-surface-overlay: light-dark(var(--thf-surface-overlay-light), var(--thf-surface-overlay-dark));
     --thf-surface-input: light-dark(var(--thf-surface-input-light), var(--thf-surface-input-dark));
+    --thf-surface-input-solid: light-dark(var(--thf-surface-input-solid-light), var(--thf-surface-input-solid-dark));
     --thf-surface-input-focus: light-dark(var(--thf-surface-input-focus-light), var(--thf-surface-input-focus-dark));
+    --thf-surface-input-focus-solid: light-dark(var(--thf-surface-input-focus-solid-light), var(--thf-surface-input-focus-solid-dark));
     --thf-surface-hover: light-dark(var(--thf-surface-hover-light), var(--thf-surface-hover-dark));
     --thf-surface-hover-strong: light-dark(var(--thf-surface-hover-strong-light), var(--thf-surface-hover-strong-dark));
     --thf-surface-chip: light-dark(var(--thf-surface-chip-light), var(--thf-surface-chip-dark));
@@ -404,7 +414,9 @@ body.thf-modal-open .airbnb-mobile-bar {
     --thf-surface-glass-strong: var(--thf-surface-glass-strong-dark);
     --thf-surface-overlay: var(--thf-surface-overlay-dark);
     --thf-surface-input: var(--thf-surface-input-dark);
+    --thf-surface-input-solid: var(--thf-surface-input-solid-dark);
     --thf-surface-input-focus: var(--thf-surface-input-focus-dark);
+    --thf-surface-input-focus-solid: var(--thf-surface-input-focus-solid-dark);
     --thf-surface-hover: var(--thf-surface-hover-dark);
     --thf-surface-hover-strong: var(--thf-surface-hover-strong-dark);
     --thf-surface-chip: var(--thf-surface-chip-dark);

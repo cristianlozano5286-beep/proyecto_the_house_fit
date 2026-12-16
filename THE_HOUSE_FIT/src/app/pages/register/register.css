@@ -870,13 +870,18 @@
   height: 40px;
   padding: 0 11px;
   border-radius: 10px;
-  background: var(--thf-surface-input);
+  overflow: hidden;
+  background-color: var(--thf-surface-input-solid);
   border: 1px solid var(--thf-border-input);
   transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 
+.thf-input-wrap:has(input:is(:autofill, :-webkit-autofill)) {
+  border-color: var(--thf-border-strong);
+}
+
 .thf-input-wrap:focus-within {
-  background: var(--thf-surface-input-focus);
+  background-color: var(--thf-surface-input-focus-solid);
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgba(255, 85, 32, 0.14);
 }
@@ -914,14 +919,23 @@
   color: var(--thf-text-3);
 }
 
-.thf-input-wrap input:-webkit-autofill,
-.thf-input-wrap input:-webkit-autofill:hover,
-.thf-input-wrap input:-webkit-autofill:focus,
-.thf-input-wrap input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px var(--thf-surface-1-solid) inset !important;
-  -webkit-text-fill-color: var(--thf-text-1) !important;
-  caret-color: var(--thf-text-1) !important;
+.thf-input-wrap input:is(:autofill, :-webkit-autofill),
+.thf-input-wrap input:is(:autofill, :-webkit-autofill):hover,
+.thf-input-wrap input:is(:autofill, :-webkit-autofill):active {
+  box-shadow: inset 0 0 0 100vmax var(--thf-surface-input-solid);
+  -webkit-box-shadow: inset 0 0 0 100vmax var(--thf-surface-input-solid);
+  -webkit-text-fill-color: var(--thf-text-1);
+  caret-color: var(--thf-text-1);
+  border-radius: 0;
   transition: background-color 9999s ease-in-out 0s;
+}
+
+.thf-input-wrap:focus-within input:is(:autofill, :-webkit-autofill),
+.thf-input-wrap input:is(:autofill, :-webkit-autofill):focus {
+  box-shadow: inset 0 0 0 100vmax var(--thf-surface-input-focus-solid);
+  -webkit-box-shadow: inset 0 0 0 100vmax var(--thf-surface-input-focus-solid);
+  -webkit-text-fill-color: var(--thf-text-1);
+  caret-color: var(--thf-text-1);
 }
 
 .thf-pwd-toggle {

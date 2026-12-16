@@ -455,18 +455,33 @@
             </div>
 
             <div class="st-modal-perks">
-              <span>Envío gratis desde {{ formatearPrecio(umbralEnvioGratis) }}</span>
-              <span>·</span>
-              <span>Garantía oficial The House Fit</span>
+              <div class="st-perk-chip">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="1" y="3" width="15" height="13" rx="2"></rect>
+                  <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                  <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                  <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                </svg>
+                <span>Envío gratis desde {{ formatearPrecio(umbralEnvioGratis) }}</span>
+              </div>
+              <div class="st-perk-chip">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  <polyline points="9 12 11 14 15 10"></polyline>
+                </svg>
+                <span>Garantía oficial The House Fit</span>
+              </div>
             </div>
           </div>
 
           <!-- Derecha: Configurador -->
           <div class="st-modal-config">
             <div class="st-modal-meta">
-              <span class="st-kicker is-orange">{{ det.etiqueta || det.categoria | uppercase }}</span>
-              <span class="st-rating">
-                <span class="st-star">★</span> {{ det.rating.toFixed(1) }} ({{ det.resenas }} reseñas)
+              <span class="st-modal-badge">{{ det.etiqueta || det.categoria | uppercase }}</span>
+              <span class="st-modal-rating-pill">
+                <span class="st-star">★</span>
+                <strong>{{ det.rating.toFixed(1) }}</strong>
+                <span class="st-modal-rating-count">({{ det.resenas }} reseñas)</span>
               </span>
             </div>
 
@@ -474,11 +489,14 @@
             <p class="st-modal-sub">{{ det.subtitulo }}</p>
 
             <div class="st-modal-price-row">
-              <span class="st-modal-price">{{ formatearPrecio(precioDetalle) }}</span>
-              @if (precioAntesConSeleccion(det, seleccion); as antes) {
-                <span class="st-price-old">{{ formatearPrecio(antes) }}</span>
-              }
+              <div class="st-modal-price-stack">
+                <span class="st-modal-price">{{ formatearPrecio(precioDetalle) }}</span>
+                @if (precioAntesConSeleccion(det, seleccion); as antes) {
+                  <span class="st-price-old">{{ formatearPrecio(antes) }}</span>
+                }
+              </div>
               <span class="st-stock-tag" [class.out]="det.stock === 0">
+                <span class="st-stock-dot" aria-hidden="true"></span>
                 {{ det.stock > 0 ? det.stock + ' disponibles' : 'Agotado' }}
               </span>
             </div>

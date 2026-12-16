@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth';
+import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle';
 
 interface AvatarPreset {
   id: string;
@@ -13,7 +14,7 @@ interface AvatarPreset {
 @Component({
   selector: 'app-perfil',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, ThemeToggleComponent],
   templateUrl: './perfil.html',
   styleUrl: './perfil.css',
 })

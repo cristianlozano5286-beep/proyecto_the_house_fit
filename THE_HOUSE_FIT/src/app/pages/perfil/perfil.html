@@ -41,12 +41,33 @@
             </a>
           </li>
           <li>
+            <a routerLink="/mi-espacio/noticias" class="steam-nav-link">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"></path>
+                <path d="M18 14h-8"></path>
+                <path d="M18 18h-8"></path>
+                <path d="M18 10h-8"></path>
+              </svg>
+              <span>Noticias</span>
+            </a>
+          </li>
+          <li>
             <a routerLink="/mi-espacio/pagos" class="steam-nav-link">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
                 <line x1="1" y1="10" x2="23" y2="10"></line>
               </svg>
               <span>Pagos</span>
+            </a>
+          </li>
+          <li>
+            <a routerLink="/mi-espacio/tienda" class="steam-nav-link">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <path d="M16 10a4 4 0 0 1-8 0"></path>
+              </svg>
+              <span>Tienda</span>
             </a>
           </li>
         } @else {
@@ -86,11 +107,22 @@
               <span>Productos</span>
             </a>
           </li>
+          <li>
+            <a routerLink="/mi-espacio/tienda" class="steam-nav-link">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <path d="M16 10a4 4 0 0 1-8 0"></path>
+              </svg>
+              <span>Tienda</span>
+            </a>
+          </li>
         }
       </ul>
     </nav>
 
     <div class="steam-nav-actions">
+      <app-theme-toggle variante="compact"></app-theme-toggle>
       <a routerLink="/inicio" class="steam-btn-ghost">Ir al inicio</a>
       <button type="button" class="steam-btn-ember-soft" (click)="salirAlPanel()">Salir al panel</button>
     </div>
